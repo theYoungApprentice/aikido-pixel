@@ -13,6 +13,8 @@ Ambito del primo prototipo: programma 6°–4° kyu di `../my-dojo/criteria.txt`
   `<tipo>` = `combo` | `move` | `attack`; stato `draft` o `reviewed`.
 - `tools/` – Python: `build_taxonomy.py`, `validate.py` (coverage report), test;
   `tools/blender/make_humans.py` genera i corpi.
+- `solver/` – risolutore di traiettoria (Drake): la tecnica come un unico problema vincolato invece che un
+  fotogramma per volta, con la continuita' fra fotogrammi come vincolo. Vedi `solver/README.md`.
 - `web/` – Vite + Three.js: viewer (retargeting sul rig, mani, pass pixelart, player, UI).
 - `web/public/models/<tori|uke>.glb` – corpi MakeHuman/MPFB2 (asset CC0) con rig "game_engine" (53 ossa, 15 per mano).
 
@@ -186,6 +188,12 @@ node scripts/probe-grip.mjs 0 uke r       # misura una presa: dita e pollice att
 node scripts/shot.mjs out.png 1100 760 "" "?t=2.3&zoom=hands&z=6&ui=0"   # screenshot
 ```
 
+```bash
+# Risolutore di traiettoria (dalla radice del progetto, vedi solver/README.md)
+solver/.venv/bin/python solver/fit_trajectory.py   # la traiettoria come problema unico
+solver/.venv/bin/python solver/export_dense.py     # la traccia densa, per il viewer
+```
+
 Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso, front, side, top),
 `zoom=hands`, `z` (ingrandimento), `ui=0` (solo la scena).
 
@@ -199,4 +207,13 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
 - Task 1–4 completati; corpo e mani rifatti su modello riggato (MPFB) dopo la revisione dell'istruttore.
 - Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 19 keyframe, con fasi e regole)
   e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni dell'istruttore, da rivedere.
-- Prossimo: Task 5 (editor pose) e Task 6 (spike di estrazione pose da video).
+- **Risolutore di traiettoria** (`solver/`, Drake): la fase di raccolta (1,69–2,72 s) e' risolta come un
+  unico problema vincolato invece che un fotogramma per volta. Il salto massimo di un angolo fra due
+  fotogrammi scende da 64 gradi (1928 gradi/s) a 12, senza perdere aderenza (3,8 cm in entrambi i casi), e
+  non viola nessuna regola delle fasi. La traccia densa sta in
+  `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`. Vedi `solver/README.md`.
+- `npm test`: 103 test su 107 passano. I 4 rossi sono in `src/rig/phases.test.js` e verificano indicazioni
+  **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile): vanno
+  riscritti sulle regole attuali, vedi `refs/problemi_e_soluzioni.md` sezione 4.
+- Prossimo: orientamento della mano come vincolo del risolutore (oggi il palmo non e' un bersaglio), poi il
+  resto della tecnica; Task 5 (editor pose) e Task 6 (spike di estrazione pose da video).

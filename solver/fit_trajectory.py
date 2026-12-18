@@ -1,0 +1,434 @@
+"""Risolve l'INTERA traiettoria come un unico problema vincolato (punto 4 della pipeline).
+
+Il gate (`fit_sequence.py`) ha mostrato che risolvendo un fotogramma per volta, anche partendo dal
+precedente, un angolo salta fino a 64 gradi fra due fotogrammi (1928 gradi/s): la continuita' non si ottiene
+suggerendo il punto di partenza, perche' nessun vincolo lega due fotogrammi vicini. Qui le variabili sono le
+pose di TUTTI i nodi insieme (31 x 68 numeri), la continuita' e' un vincolo fra nodi vicini e i limiti sono
+vincoli di percorso validi in ogni nodo.
+
+Uso:  solver/.venv/bin/python solver/fit_trajectory.py [intervallo]      (predefinito 1.69-2.72)
+
+Dati in ingresso:
+  solver/models/<attore>.urdf            modello cinematico, generato da make-urdf.mjs
+  solver/targets/<intervallo>.json       bersagli e regole di fase, esportati da export-targets.mjs
+  solver/targets/fit-<intervallo>.json   soluzione per fotogramma, se c'e': inizializzazione (fit_sequence.py)
+In uscita:
+  solver/targets/traj-<intervallo>.json  la traiettoria risolta (q per nodo), da convertire con export_dense.py
+"""
+import json
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+from pydrake.multibody.inverse_kinematics import (
+    AddUnitQuaternionConstraintOnPlant,
+    MinimumDistanceLowerBoundConstraint,
+    PointToPointDistanceConstraint,
+    PositionConstraint,
+    PositionCost,
+)
+from pydrake.solvers import (
+    MathematicalProgram,
+    QuadraticConstraint,
+    SnoptSolver,
+    Solve,
+    SolverOptions,
+)
+
+from fit_frame import (
+    ACTORS,
+    FOOT_TOL,
+    INFLUENCE,
+    PEN_BOUND,
+    build,
+    fit,
+    point_of,
+    weight_of,
+    worst_overlap,
+    yup2z,
+)
+
+ROOT = Path(__file__).resolve().parent
+FEET = tuple(f"{s}{p}" for s in "lr" for p in ("Ankle", "Toe"))
+
+# --- Continuita': quanto puo' cambiare una variabile da un nodo al successivo.
+# Le velocita' delle regole di fase (handTwistRate, legRotation, turnRate, jointSpeed) sono il capitolato e
+# arrivano dal file dei bersagli; qui stanno solo i valori per cio' che nessuna regola nomina.
+#
+# Giunto senza regola propria: la piu' permissiva fra quelle che le fasi dichiarano (handTwistRate, 360
+# gradi/s). E' una scelta nostra, non una fonte: serve a escludere i salti (il peggiore misurato in sequenza
+# era 1928 gradi/s), non a descrivere la velocita' di un'articolazione vera.
+DEFAULT_RATE_DEG_S = 360.0
+# Il bacino non si teletrasporta: stessa velocita' massima che le fasi gia' dichiarano per un giunto
+# (jointSpeed, 2,5 m/s sui polsi).
+PELVIS_SPEED_MS = 2.5
+# Addolcimento: peso del costo sulla differenza seconda degli angoli. Tarato perche' resti circa un decimo
+# del costo di aderenza (il resoconto stampa i due addendi, cosi' il rapporto si vede).
+SMOOTH_W = 5.0
+
+
+def load_targets(range_name):
+    return json.loads((ROOT / "targets" / f"{range_name}.json").read_text())
+
+
+def phase_of(data, t):
+    """La fase che contiene l'istante `t` (la prima, se due fasi si toccano sul confine)."""
+    return next(p for p in data["phases"] if p["time"][0] <= t <= p["time"][1])
+
+
+def hinge_index(plant, models):
+    """{(attore, nome del giunto): indice in q} per i giunti a cerniera (un grado di liberta')."""
+    out = {}
+    for jid in plant.GetJointIndices():
+        j = plant.get_joint(jid)
+        if j.num_positions() == 1:
+            out[(plant.GetModelInstanceName(j.model_instance()), j.name())] = j.position_start()
+    return out
+
+
+def step_bounds(plant, models, data):
+    """Variazione massima ammessa per ciascuna variabile di q fra due nodi vicini.
+
+    E' il vincolo di continuita': lineare nelle variabili, quindi non costa nulla al risolutore. Le velocita'
+    arrivano dalle regole della fase piu' permissiva fra quelle attraversate (il vincolo deve valere su tutto
+    l'intervallo); il resoconto verifica poi fase per fase che le regole vere siano rispettate.
+    """
+    hz = data["hz"]
+    idx = hinge_index(plant, models)
+    rates = {key: DEFAULT_RATE_DEG_S for key in idx}
+
+    def relax(key, deg_per_sec):
+        """Tetto di un giunto che una regola nomina: la prima regola sostituisce il valore predefinito, le
+        successive (altre fasi) lo alzano, perche' il vincolo e' uno solo per tutto l'intervallo e deve
+        ammettere anche la fase piu' permissiva."""
+        if key in rates:
+            rates[key] = max(rates[key], deg_per_sec) if key in seen else deg_per_sec
+            seen.add(key)
+
+    seen = set()
+    side = {"l": "left", "r": "right"}
+    turn_deg_s = 0.0
+    for ph in data["phases"]:
+        # Prono-supinazione: e' il palmo che gira attorno al proprio avambraccio.
+        for r in ph.get("handTwistRate", []):
+            relax((r["actor"], f"{side[r['limb']]}_forearm_pron"), r["maxDegPerSec"])
+        # Rotazione assiale della gamba: il terzo asse dell'anca, quello che il ginocchio mostra.
+        for r in ph.get("legRotation", []):
+            if r.get("maxRateDeg") is not None:
+                relax((r["actor"], f"{side[r['leg']]}_hip_3"), r["maxRateDeg"])
+        for r in ph.get("turnRate", []):
+            if r.get("max") is not None:
+                turn_deg_s = max(turn_deg_s, r["max"])
+
+    step = np.full(plant.num_positions(), np.inf)
+    for key, i in idx.items():
+        step[i] = np.radians(rates[key]) / hz
+
+    # Bacino: 4 componenti di quaternione + 3 di traslazione per attore.
+    # Fra due quaternioni unitari che differiscono di un angolo theta, ||q1 - q0|| = 2 sin(theta/4). Qui il
+    # limite e' PER COMPONENTE: e' il rilassamento lineare del vincolo vero (la norma puo' arrivare a due
+    # volte tanto), che solve_trajectory impone a parte sulla norma. Serve comunque, perche' tiene il
+    # quaternione sullo stesso segno: q e -q sono la stessa rotazione, ma non la stessa norma di differenza.
+    if turn_deg_s == 0.0:
+        turn_deg_s = DEFAULT_RATE_DEG_S
+    dquat = 2 * np.sin(np.radians(turn_deg_s) / hz / 4)
+    for actor in ACTORS:
+        start = plant.GetJointByName("pelvis", models[actor]).position_start()
+        step[start:start + 4] = dquat
+        step[start + 4:start + 7] = PELVIS_SPEED_MS / hz
+    return step, dquat
+
+
+def initial_guess(range_name, data, built):
+    """Inizializzazione: una traiettoria gia' risolta se c'e', altrimenti la soluzione per fotogramma."""
+    n = len(data["frames"])
+    for name, what in ((f"traj-{range_name}.json", "traiettoria di una esecuzione precedente"),
+                       (f"fit-{range_name}.json", "soluzione per fotogramma")):
+        saved = ROOT / "targets" / name
+        if not saved.exists():
+            continue
+        q = np.array(json.loads(saved.read_text())["q"], dtype=float)
+        if q.shape[0] == n:
+            print(f"inizializzazione: {name} ({what})")
+            return q
+    print("inizializzazione: niente di salvato, calcolo la soluzione per fotogramma adesso")
+    first = fit(0, verbose=False, skip_collisions=True, max_seconds=60, built=built)
+    prev = fit(0, verbose=False, q_init=first["q"], max_seconds=60, built=built)
+    rows = [prev["q"]]
+    for i in range(1, n):
+        prev = fit(i, verbose=False, q_init=rows[-1], max_seconds=60, built=built)
+        rows.append(prev["q"])
+    return np.array(rows, dtype=float)
+
+
+def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=600, built=None):
+    """Un solo problema per tutti i nodi: aderenza come costo, tutto il resto come vincolo."""
+    diagram, plant, scene_graph, models, jointmaps = built
+    data = load_targets(range_name)
+    frames = data["frames"]
+    n = len(frames)
+    nq = plant.num_positions()
+    world = plant.world_frame()
+
+    # Un contesto per nodo: i vincoli di Drake tengono lo stato nel contesto che ricevono, e condividerne uno
+    # solo fra nodi diversi azzera la cache a ogni valutazione.
+    diagram_ctx = [diagram.CreateDefaultContext() for _ in range(n)]
+    plant_ctx = [plant.GetMyContextFromRoot(c) for c in diagram_ctx]
+
+    prog = MathematicalProgram()
+    Q = prog.NewContinuousVariables(n, nq, "q")
+
+    lo, hi = plant.GetPositionLowerLimits(), plant.GetPositionUpperLimits()
+    adherence = []
+    for k, fr in enumerate(frames):
+        phase = phase_of(data, fr["t"])
+        # --- limiti articolari come vincolo di percorso: valgono in OGNI nodo, non solo nei keyframe.
+        prog.AddBoundingBoxConstraint(lo, hi, Q[k])
+        AddUnitQuaternionConstraintOnPlant(plant, Q[k], prog)
+
+        for actor in ACTORS:
+            for joint, target in fr[actor]["joints"].items():
+                # --- aderenza ai bersagli del builder a keyframe: costo, non vincolo.
+                frame_b, p_bq = point_of(plant, models, jointmaps, actor, joint)
+                adherence.append(prog.AddCost(
+                    PositionCost(plant, world, yup2z(target), frame_b, p_bq,
+                                 np.eye(3) * weight_of(joint), plant_ctx[k]),
+                    Q[k],
+                ))
+            # --- piedi a terra.
+            for joint in FEET:
+                target = yup2z(fr[actor]["joints"][joint])
+                frame_b, p_bq = point_of(plant, models, jointmaps, actor, joint)
+                prog.AddConstraint(
+                    PositionConstraint(plant, world, target - FOOT_TOL, target + FOOT_TOL,
+                                       frame_b, p_bq, plant_ctx[k]),
+                    Q[k],
+                )
+        # --- contatti dichiarati dalla fase (musubi).
+        for c in phase.get("contact", []):
+            fa, pa = point_of(plant, models, jointmaps, *c["a"].split("."))
+            fb, pb = point_of(plant, models, jointmaps, *c["b"].split("."))
+            prog.AddConstraint(
+                PointToPointDistanceConstraint(plant, fa, pa, fb, pb,
+                                               c.get("min", 0.0), c["max"], plant_ctx[k]),
+                Q[k],
+            )
+        # --- nessuna compenetrazione.
+        if with_collisions and phase.get("noPenetration"):
+            prog.AddConstraint(
+                MinimumDistanceLowerBoundConstraint(plant, PEN_BOUND, plant_ctx[k], None, INFLUENCE),
+                Q[k],
+            )
+
+    # --- continuita': il vincolo che il risolutore per fotogramma non poteva nemmeno esprimere.
+    step, dquat = step_bounds(plant, models, data)
+    moving = np.isfinite(step)
+    for k in range(n - 1):
+        d = Q[k + 1][moving] - Q[k][moving]
+        prog.AddLinearConstraint(d, -step[moving], step[moving])
+    # Rotazione del bacino: il limite vero (turnRate, gradi/s) e' sull'ANGOLO fra due orientamenti vicini,
+    # non sulle singole componenti del quaternione; sulla norma della differenza e' esatto.
+    for actor in ACTORS:
+        start = plant.GetJointByName("pelvis", models[actor]).position_start()
+        for k in range(n - 1):
+            d = Q[k + 1][start:start + 4] - Q[k][start:start + 4]
+            prog.AddQuadraticConstraint(d.dot(d), 0.0, dquat ** 2,
+                                        QuadraticConstraint.HessianType.kPositiveSemidefinite)
+
+    # --- addolcimento: differenza seconda degli angoli, cosi' la velocita' non rimbalza dentro il vincolo.
+    hinges = np.array(sorted(hinge_index(plant, models).values()))
+    smooth = []
+    for k in range(1, n - 1):
+        d2 = Q[k + 1][hinges] - 2 * Q[k][hinges] + Q[k - 1][hinges]
+        smooth.append(prog.AddQuadraticCost(SMOOTH_W * d2.dot(d2), is_convex=True))
+
+    prog.SetInitialGuess(Q, q_init)
+    opts = SolverOptions()
+    # Quello che conta e' la FATTIBILITA' (i vincoli sono il capitolato), non l'ultima cifra dell'ottimo:
+    # con la tolleranza di ottimalita' di serie le due passate finivano il monte iterazioni (500) lasciando
+    # 1,5 cm di compenetrazione. Allentarla a 1e-3 lascia il risolutore chiudere sui vincoli.
+    opts.SetOption(SnoptSolver.id(), "Major optimality tolerance", 1e-3)
+    opts.SetOption(SnoptSolver.id(), "Major feasibility tolerance", 1e-6)
+    opts.SetOption(SnoptSolver.id(), "Major iterations limit", 2000)
+    opts.SetOption(SnoptSolver.id(), "Time limit", float(max_seconds))
+    prog.SetSolverOptions(opts)
+
+    print(f"problema: {n} nodi x {nq} variabili = {prog.num_vars()}, "
+          f"{len(prog.GetAllConstraints())} vincoli, {len(prog.GetAllCosts())} addendi di costo "
+          f"({'con' if with_collisions else 'senza'} non compenetrazione)")
+    t0 = time.time()
+    result = Solve(prog)
+    elapsed = time.time() - t0
+    qs = result.GetSolution(Q)
+    costs = {
+        "aderenza": float(sum(result.EvalBinding(b)[0] for b in adherence)),
+        "addolcimento": float(sum(result.EvalBinding(b)[0] for b in smooth)),
+    }
+    print(f"{result.get_solver_id().name()}: {'successo' if result.is_success() else result.get_solution_result()}"
+          f" in {elapsed:.0f} s | costo {result.get_optimal_cost():.3f} "
+          f"(aderenza {costs['aderenza']:.3f} + addolcimento {costs['addolcimento']:.3f})")
+    return {"ok": result.is_success(), "q": qs, "secondi": elapsed, "costi": costs,
+            "stato": str(result.get_solution_result()), "step": step}
+
+
+def measure(qs, range_name, built):
+    """Verifica indipendente: che il risolutore dica 'successo' non basta, i vincoli si rimisurano sulla posa."""
+    diagram, plant, scene_graph, models, jointmaps = built
+    data = load_targets(range_name)
+    frames = data["frames"]
+    hz = data["hz"]
+    world = plant.world_frame()
+    ctx = diagram.CreateDefaultContext()
+    pc = plant.GetMyContextFromRoot(ctx)
+
+    rows = []
+    for k, fr in enumerate(frames):
+        plant.SetPositions(pc, qs[k])
+        phase = phase_of(data, fr["t"])
+        errs = {}
+        points = {}
+        box = {}
+        for actor in ACTORS:
+            for joint, target in fr[actor]["joints"].items():
+                frame_b, p_bq = point_of(plant, models, jointmaps, actor, joint)
+                got = plant.CalcPointsPositions(pc, frame_b, p_bq, world).flatten()
+                points[f"{actor}.{joint}"] = got
+                errs[f"{actor}.{joint}"] = float(np.linalg.norm(got - yup2z(target)))
+                # Lo scostamento per asse: i piedi sono vincolati con una scatola, non con una sfera.
+                box[f"{actor}.{joint}"] = float(np.max(np.abs(got - yup2z(target))))
+        contacts = {}
+        for c in phase.get("contact", []):
+            d = float(np.linalg.norm(points[c["a"]] - points[c["b"]]))
+            contacts[f"{c['a']}-{c['b']}"] = (d, c.get("min", 0.0), c["max"])
+        pen = worst_overlap(scene_graph, ctx)
+        rows.append({
+            "t": fr["t"], "fase": phase["id"], "errs": errs, "points": points, "contacts": contacts,
+            "pen": pen,
+            "scarto_medio": float(np.mean(list(errs.values()))),
+            "scarto_peggiore": (max(errs, key=errs.get), max(errs.values())),
+            "piedi": max(box[f"{a}.{j}"] for a in ACTORS for j in FEET),
+        })
+
+    # --- continuita' misurata sulla soluzione, giunto per giunto e fotogramma per fotogramma.
+    idx = hinge_index(plant, models)
+    dq = np.abs(np.diff(qs[:, sorted(idx.values())], axis=0))
+    names = [k for k, _ in sorted(idx.items(), key=lambda kv: kv[1])]
+    worst_i = np.unravel_index(np.argmax(dq), dq.shape)
+    cont = {
+        "salto_max_deg": float(np.degrees(dq.max())),
+        "dove": f"{names[worst_i[1]][0]}.{names[worst_i[1]][1]} a t={frames[worst_i[0] + 1]['t']}",
+        "per_giunto": {f"{a}.{j}": float(np.degrees(dq[:, i].max())) for i, (a, j) in enumerate(names)},
+    }
+    # Rotazione del bacino: angolo vero fra due orientamenti vicini (la regola turnRate e' in gradi/s).
+    turn = {}
+    for actor in ACTORS:
+        start = plant.GetJointByName("pelvis", models[actor]).position_start()
+        quats = qs[:, start:start + 4]
+        quats = quats / np.linalg.norm(quats, axis=1, keepdims=True)
+        d = np.abs(np.sum(quats[1:] * quats[:-1], axis=1)).clip(-1, 1)
+        turn[actor] = np.degrees(2 * np.arccos(d)) * hz
+    # Velocita' cartesiana dei giunti (la regola jointSpeed e' in m/s).
+    speeds = {}
+    for key in rows[0]["points"]:
+        p = np.array([r["points"][key] for r in rows])
+        speeds[key] = float(np.max(np.linalg.norm(np.diff(p, axis=0), axis=1)) * hz)
+    return {"nodi": rows, "continuita": cont, "turn": turn, "speeds": speeds}
+
+
+def verdict(m, data):
+    """Confronta le misure con le regole che le fasi dichiarano. Restituisce la lista delle violazioni.
+
+    Le soglie sono quelle IMPOSTE al problema, con un millimetro (o un grado) di tolleranza numerica: un
+    risolutore soddisfa i vincoli a meno della propria precisione, non esattamente.
+    """
+    bad = []
+    for r in m["nodi"]:
+        for name, (d, lo, hi) in r["contacts"].items():
+            if not (lo - 1e-3 <= d <= hi + 1e-3):
+                bad.append(f"contatto {name} a t={r['t']}: {100 * d:.1f} cm fuori da [{100 * lo:.0f}, {100 * hi:.0f}]")
+        if r["pen"] > -PEN_BOUND + 1e-3:
+            bad.append(f"compenetrazione a t={r['t']}: {100 * r['pen']:.1f} cm")
+        if r["piedi"] > FOOT_TOL + 1e-3:
+            bad.append(f"piede fuori posto a t={r['t']}: {100 * r['piedi']:.1f} cm su un asse")
+    side = {"l": "left", "r": "right"}
+    for ph in data["phases"]:
+        for r in ph.get("handTwistRate", []):
+            got = m["continuita"]["per_giunto"][f"{r['actor']}.{side[r['limb']]}_forearm_pron"] * data["hz"]
+            if got > r["maxDegPerSec"] + 1:
+                bad.append(f"handTwistRate {r['actor']}.{r['limb']}: {got:.0f} gradi/s > {r['maxDegPerSec']}")
+        for r in ph.get("legRotation", []):
+            if r.get("maxRateDeg") is None:
+                continue
+            got = m["continuita"]["per_giunto"][f"{r['actor']}.{side[r['leg']]}_hip_3"] * data["hz"]
+            if got > r["maxRateDeg"] + 1:
+                bad.append(f"legRotation {r['actor']}.{r['leg']}: {got:.0f} gradi/s > {r['maxRateDeg']}")
+        for r in ph.get("turnRate", []):
+            got = float(np.max(m["turn"][r["actor"]]))
+            if r.get("max") is not None and got > r["max"] + 1:
+                bad.append(f"turnRate {r['actor']}: il bacino ruota a {got:.0f} gradi/s > {r['max']}")
+        for r in ph.get("jointSpeed", []):
+            got = m["speeds"][f"{r['actor']}.{r['joint']}"]
+            if got > r["max"] + 0.01:
+                bad.append(f"jointSpeed {r['actor']}.{r['joint']}: {got:.1f} m/s > {r['max']}")
+    return bad
+
+
+def main(range_name):
+    built = build()
+    data = load_targets(range_name)
+    n = len(data["frames"])
+    print(f"{n} fotogrammi da {data['from']} a {data['to']} s ({data['hz']} Hz)\n")
+    q0 = initial_guess(range_name, data, built)
+
+    # Due passate, come per il singolo fotogramma: la prima senza il vincolo di non compenetrazione porta la
+    # traiettoria dentro continuita' e contatti, la seconda aggiunge le collisioni partendo da li'.
+    print("\npassata 1 di 2: aderenza, continuita', contatti e limiti (senza non compenetrazione)")
+    first = solve_trajectory(range_name, with_collisions=False, q_init=q0, max_seconds=1500, built=built)
+    print("\npassata 2 di 2: tutti i vincoli, partendo dalla traiettoria trovata")
+    res = solve_trajectory(range_name, with_collisions=True, q_init=first["q"], max_seconds=1500, built=built)
+
+    m = measure(res["q"], range_name, built)
+    hinges = np.array(sorted(hinge_index(built[1], built[3]).values()))
+    dq_frame = np.degrees(np.abs(np.diff(res["q"][:, hinges], axis=0))).max(axis=1)
+    print(f"\n{'t':>5} {'fase':>8} {'scarto medio':>13} {'peggiore':>22} {'contatto':>9} {'pen.':>6} {'dq max':>7}")
+    for i, r in enumerate(m["nodi"]):
+        contact = next(iter(r["contacts"].values()), (float("nan"),))[0]
+        dq = 0.0 if i == 0 else dq_frame[i - 1]
+        print(f"{r['t']:5.2f} {r['fase']:>8} {100 * r['scarto_medio']:12.1f} "
+              f"{r['scarto_peggiore'][0] + ' ' + format(100 * r['scarto_peggiore'][1], '.0f'):>22} "
+              f"{100 * contact:9.1f} {100 * r['pen']:6.1f} {dq:7.1f}")
+
+    cont = m["continuita"]
+    print(f"\nscarto medio complessivo: {100 * np.mean([r['scarto_medio'] for r in m['nodi']]):.1f} cm")
+    print(f"salto massimo di un angolo fra due fotogrammi: {cont['salto_max_deg']:.1f} gradi "
+          f"({cont['salto_max_deg'] * data['hz']:.0f} gradi/s) su {cont['dove']}")
+    for actor in ACTORS:
+        t = m["turn"][actor]
+        print(f"rotazione del bacino di {actor}: da {t.min():.0f} a {t.max():.0f} gradi/s")
+    fast = max(m["speeds"], key=m["speeds"].get)
+    print(f"giunto piu' veloce: {fast} a {m['speeds'][fast]:.1f} m/s")
+    print(f"contatto fra i polsi: da {100 * min(v[0] for r in m['nodi'] for v in r['contacts'].values()):.1f} "
+          f"a {100 * max(v[0] for r in m['nodi'] for v in r['contacts'].values()):.1f} cm")
+    print(f"compenetrazione peggiore: {100 * max(r['pen'] for r in m['nodi']):.1f} cm")
+    print(f"piedi, scarto massimo: {100 * max(r['piedi'] for r in m['nodi']):.1f} cm")
+
+    bad = verdict(m, data)
+    print("\nregole delle fasi violate:", "nessuna" if not bad else "")
+    for b in bad:
+        print(" -", b)
+
+    out = ROOT / "targets" / f"traj-{range_name}.json"
+    out.write_text(json.dumps({
+        "id": data["id"], "from": data["from"], "to": data["to"], "hz": data["hz"],
+        "ok": bool(res["ok"]), "stato": res["stato"], "secondi": round(res["secondi"], 1),
+        "violazioni": bad,
+        "t": [r["t"] for r in m["nodi"]],
+        "q": [[float(x) for x in row] for row in res["q"]],
+    }, indent=1) + "\n")
+    print("\ntraiettoria salvata in", out)
+    return 0 if res["ok"] and not bad else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1] if len(sys.argv) > 1 else "1.69-2.72"))

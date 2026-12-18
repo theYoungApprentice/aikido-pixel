@@ -29,6 +29,21 @@ senza stato: ricalcola ogni fotogramma da zero. Sono stati tutti trovati misuran
 dello stato a *t-dt*. Le regole aggiunte li *verificano* (e bloccano il build) ma non li *impediscono*: la
 prevenzione richiede o un passaggio sequenziale con memoria, o la traiettoria intera come unico problema.
 
+**Esito (dicembre, `solver/fit_trajectory.py`).** La traiettoria intera li impedisce per costruzione, e il
+passaggio sequenziale no. Misurato sulla fase di raccolta (1,69-2,72 s, 30 Hz, due attori):
+
+| | per fotogramma, con warm start | traiettoria intera |
+|---|---|---|
+| salto massimo di un angolo fra due fotogrammi | 64,3 gradi (**1928 gradi/s**) | 12,0 gradi (360 gradi/s, il tetto imposto) |
+| rotazione del bacino di tori | fino a **513 gradi/s** | 14-110 gradi/s (tetto 110) |
+| scarto medio dai bersagli | 3,8 cm | 3,8 cm |
+| regole delle fasi violate | 6 | nessuna |
+
+Il warm start dal fotogramma precedente non basta perche' non e' un vincolo: suggerisce da dove partire, non
+dove si puo' arrivare. Nella traiettoria intera la continuita' e' una disuguaglianza fra nodi vicini, quindi
+la velocita' eccessiva non e' una soluzione peggiore, e' una soluzione **non ammessa**. L'aderenza non ne
+soffre: resta 3,8 cm. Dettaglio, provenienza dei limiti e tabella completa in `../solver/README.md`.
+
 ## 2. Difetti di VINCOLO NON IMPOSTO (il modello permetteva pose impossibili)
 
 | difetto | misura | stato |
@@ -64,6 +79,8 @@ Questi sono il contenuto tecnico vero e proprio: valgono per qualunque implement
 
 ## 4. Punti ancora aperti alla data di questo documento
 
+Del builder a keyframe (la via sostituita dal risolutore di traiettoria):
+
 - Pronazione della destra di tori a -117 gradi a fine raccolta (t=2,68).
 - Polso sinistro di tori fuori dalla finestra delle spalle di 8 cm (t=2,72).
 - Rotazione del gomito di uke ferma a 26 gradi contro i 30 richiesti dalla regola.
@@ -71,7 +88,27 @@ Questi sono il contenuto tecnico vero e proprio: valgono per qualunque implement
   orientamento: il contatto fra i polsi si rompe (18,7 cm) e la coscia di tori entra nel petto di uke.
 - Compenetrazioni dall'appoggio in poi: tori sta in piedi dove uke atterra.
 - `src/rig/phases.test.js`: quattro test riflettono indicazioni superate (braccio che si alza nell'uscita,
-  piede dietro immobile, piega del gomito bloccata) e vanno riscritti sulle regole attuali.
+  piede dietro immobile, piega del gomito bloccata) e vanno riscritti sulle regole attuali. **Falliscono
+  tuttora** e sono l'unico rosso di `npm test` (4 su 107): dicono il contrario di quanto ha chiesto
+  l'istruttore, quindi vanno riscritti, non "fatti passare".
+
+Del risolutore di traiettoria:
+
+- **L'orientamento della mano non e' un bersaglio.** Flessione, deviazione e prono-supinazione non spostano
+  nessuno dei 18 giunti anatomici, quindi il problema non ha nulla da dire su dove punta il palmo: la traccia
+  densa tiene le dichiarazioni dell'authoring. Finche' manca, la domanda «come fa la mano di tori a ruotare
+  sull'asse del polso?» non ha risposta dal risolutore. Serve un vincolo su `aim`/`palm` (`handorient.js`),
+  cioe' un bersaglio di **orientamento** accanto a quelli di posizione.
+- **Limiti di spalla ancora per asse** (manca il reach cone), come alla voce corrispondente della sezione 2.
+- Solo la fase di raccolta e' risolta come traiettoria (1,69-2,72 s): il resto della tecnica no.
+- Lo scarto peggiore dai bersagli resta sui ginocchi (14-18 cm): il modello ha il ginocchio come cerniera a
+  un asse, il rig lo posiziona con un polo. Le due pose non coincidono per costruzione, non per errore.
+
+Correzione di misura trovata strada facendo: la compenetrazione si misura con la **distanza con segno** fra le
+capsule (distanza fra i segmenti meno la somma dei raggi, la definizione di `collision.js`), non con
+`ComputePointPairPenetration`, che per due capsule sghembe riporta una profondita' lungo la normale di
+contatto e numeri piu' grandi (1,9 cm dove la distanza con segno dice 1,0). Il numero "1,9 cm" del primo
+resoconto del gate va letto cosi'.
 
 ## 5. Cosa si riusa in una riscrittura
 

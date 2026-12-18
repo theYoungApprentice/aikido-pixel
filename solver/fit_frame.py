@@ -32,6 +32,34 @@ from pydrake.multibody.inverse_kinematics import InverseKinematics
 ROOT = Path(__file__).resolve().parent
 ACTORS = ("tori", "uke")
 
+# Pesi dell'aderenza ai bersagli: i piedi e il bacino tengono la posa a terra, le braccia seguono la
+# tecnica, il resto accompagna. Condivisi con fit_trajectory.py: una sola fonte di verita'.
+TARGET_WEIGHTS = {"Ankle": 40.0, "Toe": 20.0, "pelvis": 20.0, "Wrist": 10.0, "Elbow": 4.0, "Shoulder": 4.0}
+# Scostamento ammesso ai piedi (m): chi non fa passi non scivola.
+FOOT_TOL = 0.02
+# Soglia di compenetrazione (m, negativa = sovrapposizione ammessa): nel progetto un arto appoggiato conta
+# come contatto, non come compenetrazione (TOLERANCE in collision.js).
+PEN_BOUND = -0.01
+INFLUENCE = 0.05
+
+
+def weight_of(joint):
+    """Peso dell'aderenza per un giunto anatomico."""
+    return next((v for k, v in TARGET_WEIGHTS.items() if joint.endswith(k) or joint == k), 1.0)
+
+
+def worst_overlap(scene_graph, diagram_context):
+    """Compenetrazione peggiore (m, positiva = sovrapposizione), misurata come la definisce collision.js:
+    distanza fra i segmenti delle capsule meno la somma dei raggi, cioe' la distanza con segno.
+
+    NON e' ComputePointPairPenetration: per due capsule sghembe quella riporta una profondita' misurata lungo
+    la normale di contatto e da' numeri piu' grandi (1,5 cm dove la distanza con segno e' 1,0), cioe' un
+    numero che contraddice il vincolo imposto al risolutore, che sulla distanza con segno e' soddisfatto.
+    """
+    query = scene_graph.get_query_output_port().Eval(scene_graph.GetMyContextFromRoot(diagram_context))
+    pairs = query.ComputeSignedDistancePairwiseClosestPoints(0.05)
+    return max([-p.distance for p in pairs], default=0.0)
+
 
 def yup2z(p):
     """Da Y-alto (x, y, z) a Z-alto (x, -z, y): stessa formula di make-urdf.mjs."""
@@ -75,11 +103,9 @@ def fit(frame_index=0, verbose=True, skip_collisions=False, q_init=None, max_sec
     world = plant.world_frame()
 
     # --- 1. aderenza ai bersagli: costo quadratico su ogni giunto anatomico.
-    # Pesi: i piedi e il bacino tengono la posa a terra, le braccia seguono la tecnica, il resto accompagna.
-    weights = {"Ankle": 40.0, "Toe": 20.0, "pelvis": 20.0, "Wrist": 10.0, "Elbow": 4.0, "Shoulder": 4.0}
     for actor in ACTORS:
         for joint, target in fr[actor]["joints"].items():
-            w = next((v for k, v in weights.items() if joint.endswith(k) or joint == k), 1.0)
+            w = weight_of(joint)
             frame_b, p_bq = point_of(plant, models, jointmaps, actor, joint)
             ik.AddPositionCost(
                 frameA=world,
@@ -96,7 +122,7 @@ def fit(frame_index=0, verbose=True, skip_collisions=False, q_init=None, max_sec
             frame_b, p_bq = point_of(plant, models, jointmaps, actor, joint)
             ik.AddPositionConstraint(
                 frameB=frame_b, p_BQ=p_bq, frameA=world,
-                p_AQ_lower=target - 0.02, p_AQ_upper=target + 0.02,
+                p_AQ_lower=target - FOOT_TOL, p_AQ_upper=target + FOOT_TOL,
             )
 
     # --- 3. contatti dichiarati dalla fase (musubi): distanza fra due giunti entro [min, max].
@@ -114,11 +140,9 @@ def fit(frame_index=0, verbose=True, skip_collisions=False, q_init=None, max_sec
         )
 
     # --- 4. nessuna compenetrazione fra i corpi (capsule del modello).
-    # La soglia e' -1 cm, non 0: nel progetto un arto appoggiato conta come contatto, non come
-    # compenetrazione (TOLERANCE in collision.js). Le coppie che si toccano per costruzione sono gia'
-    # escluse dai filtri dichiarati nell'URDF.
+    # Le coppie che si toccano per costruzione sono gia' escluse dai filtri dichiarati nell'URDF.
     if phase.get("noPenetration") and not skip_collisions:
-        ik.AddMinimumDistanceLowerBoundConstraint(-0.01, influence_distance_offset=0.05)
+        ik.AddMinimumDistanceLowerBoundConstraint(PEN_BOUND, influence_distance_offset=INFLUENCE)
 
     # --- 5. inizializzazione: la posa del builder a keyframe (warm start).
     context = plant_context
@@ -166,10 +190,7 @@ def fit(frame_index=0, verbose=True, skip_collisions=False, q_init=None, max_sec
         pb_w = plant.CalcPointsPositions(context, fb, pb, world).flatten()
         d = float(np.linalg.norm(pa_w - pb_w))
         checks[f"contatto {c['a']}-{c['b']} (cm)"] = [round(100 * d, 1), [100 * c.get("min", 0), 100 * c["max"]]]
-    query = scene_graph.get_query_output_port().Eval(
-        scene_graph.GetMyContextFromRoot(diagram_context))
-    pens = query.ComputePointPairPenetration()
-    checks["compenetrazione massima (cm)"] = round(100 * max([p.depth for p in pens], default=0.0), 1)
+    checks["compenetrazione massima (cm)"] = round(100 * worst_overlap(scene_graph, diagram_context), 1)
     feet = max(errs[f"{a}.{s}{p}"] for a in ACTORS for s in "lr" for p in ("Ankle", "Toe"))
     checks["piedi, scarto massimo (cm)"] = round(100 * feet, 1)
     # Giunti al limite: quelli entro mezzo grado dal fondo corsa (la posa "spinge" contro il vincolo).
