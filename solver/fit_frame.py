@@ -59,8 +59,8 @@ def point_of(plant, models, jointmaps, actor, joint):
     return frame, np.array(off, dtype=float)
 
 
-def fit(frame_index=0, verbose=True):
-    diagram, plant, scene_graph, models, jointmaps = build()
+def fit(frame_index=0, verbose=True, skip_collisions=False, q_init=None, max_seconds=90, built=None):
+    diagram, plant, scene_graph, models, jointmaps = built or build()
     data = json.loads((ROOT / "targets" / "1.69-2.72.json").read_text())
     fr = data["frames"][frame_index]
     phase = next(p for p in data["phases"] if p["time"][0] <= fr["t"] <= p["time"][1])
@@ -114,8 +114,11 @@ def fit(frame_index=0, verbose=True):
         )
 
     # --- 4. nessuna compenetrazione fra i corpi (capsule del modello).
-    if phase.get("noPenetration"):
-        ik.AddMinimumDistanceLowerBoundConstraint(0.005, influence_distance_offset=0.05)
+    # La soglia e' -1 cm, non 0: nel progetto un arto appoggiato conta come contatto, non come
+    # compenetrazione (TOLERANCE in collision.js). Le coppie che si toccano per costruzione sono gia'
+    # escluse dai filtri dichiarati nell'URDF.
+    if phase.get("noPenetration") and not skip_collisions:
+        ik.AddMinimumDistanceLowerBoundConstraint(-0.01, influence_distance_offset=0.05)
 
     # --- 5. inizializzazione: la posa del builder a keyframe (warm start).
     context = plant_context
@@ -124,8 +127,14 @@ def fit(frame_index=0, verbose=True):
         plant.SetFreeBodyPose(
             context, pelvis, RigidTransform(RotationMatrix(), yup2z(fr[actor]["joints"]["pelvis"]))
         )
-    q0 = plant.GetPositions(context)
+    q0 = q_init if q_init is not None else plant.GetPositions(context)
     prog.SetInitialGuess(q, q0)
+    # Limite di tempo: serve a sapere che non converge invece di aspettare.
+    from pydrake.solvers import SnoptSolver, CommonSolverOption, SolverOptions
+    opts = SolverOptions()
+    opts.SetOption(SnoptSolver.id(), "Major iterations limit", 400)
+    opts.SetOption(SnoptSolver.id(), "Time limit", float(max_seconds))
+    prog.SetSolverOptions(opts)
 
     t0 = time.time()
     result = Solve(prog)
@@ -134,7 +143,8 @@ def fit(frame_index=0, verbose=True):
     qs = result.GetSolution(q)
     plant.SetPositions(context, qs)
     report = {"t": fr["t"], "ok": result.is_success(), "solver": result.get_solver_id().name(),
-              "secondi": round(elapsed, 2), "costo": round(result.get_optimal_cost(), 4)}
+              "secondi": round(elapsed, 2), "costo": round(result.get_optimal_cost(), 4),
+              "collisioni": "escluse" if skip_collisions else "imposte"}
     # Scarto fra posa ottenuta e bersaglio, giunto per giunto.
     errs = {}
     for actor in ACTORS:
@@ -144,8 +154,39 @@ def fit(frame_index=0, verbose=True):
             errs[f"{actor}.{joint}"] = float(np.linalg.norm(got - yup2z(target)))
     report["scarto_medio_cm"] = round(100 * float(np.mean(list(errs.values()))), 1)
     report["scarto_peggiore"] = (max(errs, key=errs.get), round(100 * max(errs.values()), 1))
+
+    # --- verifica indipendente dei vincoli: che il risolutore dica "successo" non basta.
+    checks = {}
+    for c in phase.get("contact", []):
+        a_actor, a_joint = c["a"].split(".")
+        b_actor, b_joint = c["b"].split(".")
+        fa, pa = point_of(plant, models, jointmaps, a_actor, a_joint)
+        fb, pb = point_of(plant, models, jointmaps, b_actor, b_joint)
+        pa_w = plant.CalcPointsPositions(context, fa, pa, world).flatten()
+        pb_w = plant.CalcPointsPositions(context, fb, pb, world).flatten()
+        d = float(np.linalg.norm(pa_w - pb_w))
+        checks[f"contatto {c['a']}-{c['b']} (cm)"] = [round(100 * d, 1), [100 * c.get("min", 0), 100 * c["max"]]]
+    query = scene_graph.get_query_output_port().Eval(
+        scene_graph.GetMyContextFromRoot(diagram_context))
+    pens = query.ComputePointPairPenetration()
+    checks["compenetrazione massima (cm)"] = round(100 * max([p.depth for p in pens], default=0.0), 1)
+    feet = max(errs[f"{a}.{s}{p}"] for a in ACTORS for s in "lr" for p in ("Ankle", "Toe"))
+    checks["piedi, scarto massimo (cm)"] = round(100 * feet, 1)
+    # Giunti al limite: quelli entro mezzo grado dal fondo corsa (la posa "spinge" contro il vincolo).
+    at_limit = []
+    for jid in plant.GetJointIndices():
+        j = plant.get_joint(jid)
+        if j.num_positions() != 1:
+            continue
+        v = qs[j.position_start()]
+        lo, hi = j.position_lower_limits()[0], j.position_upper_limits()[0]
+        if min(abs(v - lo), abs(v - hi)) < np.radians(0.5):
+            at_limit.append(f"{plant.GetModelInstanceName(j.model_instance())}.{j.name()}")
+    checks["giunti al fondo corsa"] = at_limit
+    report["vincoli"] = checks
+    report["q"] = qs
     if verbose:
-        print(json.dumps(report, ensure_ascii=False, indent=1))
+        print(json.dumps({k: v for k, v in report.items() if k != "q"}, ensure_ascii=False, indent=1))
         print("scarti per giunto (cm), i dieci peggiori:")
         for k in sorted(errs, key=errs.get, reverse=True)[:10]:
             print(f"  {k:18s} {100 * errs[k]:6.1f}")
@@ -153,4 +194,11 @@ def fit(frame_index=0, verbose=True):
 
 
 if __name__ == "__main__":
-    fit(int(sys.argv[1]) if len(sys.argv) > 1 else 0)
+    idx = int(sys.argv[1]) if len(sys.argv) > 1 else 0
+    # Due passate: la prima senza il vincolo di non compenetrazione (porta la posa vicino al bersaglio in
+    # fretta), la seconda partendo da li' con tutti i vincoli. Partire dalla posa a angoli zero, lontanissima,
+    # mandava il risolutore oltre i cinque minuti senza concludere.
+    print("passata 1 di 2: aderenza ai bersagli, senza il vincolo di non compenetrazione")
+    first = fit(idx, skip_collisions=True, max_seconds=60)
+    print("\npassata 2 di 2: tutti i vincoli, partendo dalla posa trovata")
+    fit(idx, q_init=first["q"], max_seconds=120)

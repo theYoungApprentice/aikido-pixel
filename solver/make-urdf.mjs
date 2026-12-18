@@ -132,7 +132,9 @@ function urdfFor(name) {
     const S = s === 'l' ? 'left' : 'right';
     // ---- braccio: spalla (3) + gomito (1) + avambraccio (1) + polso (2)
     link(`${S}_upper_arm`, { capsule: [[0, 0, 0], seg(`${s}Elbow`), BODY_RADII.upperArm] });
-    ball(`${S}_shoulder`, 'chest', `${S}_upper_arm`, toZup(sub(R[`${s}Shoulder`], R.neck)),
+    // L'origine del link `chest` e' il punto `spine`, non `neck`: lo scostamento della spalla va misurato da
+    // li' (con `neck` le spalle finivano 34 cm troppo in alto).
+    ball(`${S}_shoulder`, 'chest', `${S}_upper_arm`, off(`${s}Shoulder`),
       [L.shoulderFlex, L.shoulderAdd, L.shoulderRot]);
     link(`${S}_forearm`, { capsule: [[0, 0, 0], seg(`${s}Wrist`), BODY_RADII.forearm] });
     joint(`${S}_elbow`, `${S}_upper_arm`, `${S}_forearm`, off(`${s}Elbow`), AX.y, L.elbowFlex);
@@ -150,6 +152,32 @@ function urdfFor(name) {
     joint(`${S}_knee`, `${S}_thigh`, `${S}_shank`, off(`${s}Knee`), AX.y, L.kneeFlex);
     link(`${S}_foot`, { capsule: [[0, 0, 0], seg(`${s}Toe`), 0.03] });
     joint(`${S}_ankle`, `${S}_shank`, `${S}_foot`, off(`${s}Ankle`), AX.y, L.ankleDorsi);
+  }
+  p(`  <!-- Coppie che si toccano per COSTRUZIONE: vanno escluse dal controllo delle compenetrazioni, altrimenti
+       il vincolo e' impossibile da soddisfare. Drake filtra da solo i corpi uniti da un giunto, ma qui i giunti
+       sferici sono catene di tre revolute con link fittizi in mezzo, quindi petto e braccio (per esempio) non
+       risultano adiacenti. Misurato senza questi filtri: 14 coppie compenetrate nella posa a angoli zero, fino
+       a 21 cm (bacino contro petto). Restano controllate le coppie che contano: braccio contro gamba, braccio
+       contro braccio dell'altro lato, e tutto fra i due attori. -->`);
+  p(`  <drake:collision_filter_group name="torso_chain">`);
+  p(`    <drake:member link="pelvis"/><drake:member link="chest"/><drake:member link="head"/>`);
+  p(`    <drake:ignored_collision_filter_group name="torso_chain"/>`);
+  p(`  </drake:collision_filter_group>`);
+  for (const s of ['l', 'r']) {
+    const S = s === 'l' ? 'left' : 'right';
+    // Il braccio tocca il proprio busto (braccio lungo il fianco, avambraccio che preme sul petto: nel
+    // builder a keyframe questo caso aveva una tolleranza piu' larga, SELF_TORSO_TOLERANCE).
+    p(`  <drake:collision_filter_group name="${S}_arm_torso">`);
+    p(`    <drake:member link="pelvis"/><drake:member link="chest"/>`);
+    p(`    <drake:member link="${S}_upper_arm"/><drake:member link="${S}_forearm"/><drake:member link="${S}_hand"/>`);
+    p(`    <drake:ignored_collision_filter_group name="${S}_arm_torso"/>`);
+    p(`  </drake:collision_filter_group>`);
+    // La gamba tocca il bacino, e le due cosce si toccano fra loro in piedi.
+    p(`  <drake:collision_filter_group name="${S}_leg_pelvis">`);
+    p(`    <drake:member link="pelvis"/><drake:member link="left_thigh"/><drake:member link="right_thigh"/>`);
+    p(`    <drake:member link="${S}_shank"/><drake:member link="${S}_foot"/>`);
+    p(`    <drake:ignored_collision_filter_group name="${S}_leg_pelvis"/>`);
+    p(`  </drake:collision_filter_group>`);
   }
   p(`</robot>`);
   return lines.join('\n') + '\n';

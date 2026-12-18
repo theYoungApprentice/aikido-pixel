@@ -83,7 +83,7 @@
   <!-- left_shoulder_1: [-90, 180] gradi - OpenSim Rajagopal2016 arm_flex, esteso in flessione -->
   <joint name="left_shoulder_1" type="revolute">
     <parent link="chest"/><child link="left_shoulder_a"/>
-    <origin xyz="0.1922 -0.0064 -0.1037" rpy="0 0 0"/>
+    <origin xyz="0.1922 -0.0454 0.2385" rpy="0 0 0"/>
     <axis xyz="0 1 0"/>
     <limit lower="-1.5708" upper="3.1416" effort="100" velocity="10"/>
   </joint>
@@ -251,7 +251,7 @@
   <!-- right_shoulder_1: [-90, 180] gradi - OpenSim Rajagopal2016 arm_flex, esteso in flessione -->
   <joint name="right_shoulder_1" type="revolute">
     <parent link="chest"/><child link="right_shoulder_a"/>
-    <origin xyz="-0.1922 -0.0064 -0.1037" rpy="0 0 0"/>
+    <origin xyz="-0.1922 -0.0454 0.2385" rpy="0 0 0"/>
     <axis xyz="0 1 0"/>
     <limit lower="-1.5708" upper="3.1416" effort="100" velocity="10"/>
   </joint>
@@ -398,4 +398,34 @@
     <axis xyz="0 1 0"/>
     <limit lower="-0.9599" upper="0.6981" effort="100" velocity="10"/>
   </joint>
+  <!-- Coppie che si toccano per COSTRUZIONE: vanno escluse dal controllo delle compenetrazioni, altrimenti
+       il vincolo e' impossibile da soddisfare. Drake filtra da solo i corpi uniti da un giunto, ma qui i giunti
+       sferici sono catene di tre revolute con link fittizi in mezzo, quindi petto e braccio (per esempio) non
+       risultano adiacenti. Misurato senza questi filtri: 14 coppie compenetrate nella posa a angoli zero, fino
+       a 21 cm (bacino contro petto). Restano controllate le coppie che contano: braccio contro gamba, braccio
+       contro braccio dell'altro lato, e tutto fra i due attori. -->
+  <drake:collision_filter_group name="torso_chain">
+    <drake:member link="pelvis"/><drake:member link="chest"/><drake:member link="head"/>
+    <drake:ignored_collision_filter_group name="torso_chain"/>
+  </drake:collision_filter_group>
+  <drake:collision_filter_group name="left_arm_torso">
+    <drake:member link="pelvis"/><drake:member link="chest"/>
+    <drake:member link="left_upper_arm"/><drake:member link="left_forearm"/><drake:member link="left_hand"/>
+    <drake:ignored_collision_filter_group name="left_arm_torso"/>
+  </drake:collision_filter_group>
+  <drake:collision_filter_group name="left_leg_pelvis">
+    <drake:member link="pelvis"/><drake:member link="left_thigh"/><drake:member link="right_thigh"/>
+    <drake:member link="left_shank"/><drake:member link="left_foot"/>
+    <drake:ignored_collision_filter_group name="left_leg_pelvis"/>
+  </drake:collision_filter_group>
+  <drake:collision_filter_group name="right_arm_torso">
+    <drake:member link="pelvis"/><drake:member link="chest"/>
+    <drake:member link="right_upper_arm"/><drake:member link="right_forearm"/><drake:member link="right_hand"/>
+    <drake:ignored_collision_filter_group name="right_arm_torso"/>
+  </drake:collision_filter_group>
+  <drake:collision_filter_group name="right_leg_pelvis">
+    <drake:member link="pelvis"/><drake:member link="left_thigh"/><drake:member link="right_thigh"/>
+    <drake:member link="right_shank"/><drake:member link="right_foot"/>
+    <drake:ignored_collision_filter_group name="right_leg_pelvis"/>
+  </drake:collision_filter_group>
 </robot>
