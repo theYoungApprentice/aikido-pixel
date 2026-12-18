@@ -43,7 +43,7 @@ const L = {
   shoulderAdd: [-120, 90, 'OpenSim Rajagopal2016 arm_add'],
   shoulderRot: [-90, 90, 'OpenSim Rajagopal2016 arm_rot (era una stima nostra)'],
   elbowFlex: [8, 145, 'Zwerus 2019, flessione attiva; il minimo 8 tiene definito il piano di flessione'],
-  forearmPron: [-5, 175, 'Zwerus 2019, arco pronazione+supinazione'],
+  forearmPron: [-5, 180, 'Zwerus 2019, arco pronazione+supinazione; 180 = fondo corsa, palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13)'],
   wristFlex: [-60, 70, 'Fan 2019 (estensione tenuta piu' + 'stretta dei dati, vedi arm.js)'],
   wristDev: [-35, 20, 'Fan 2019 / Schiefer 2015'],
   hipFlex: [-35, 150, 'Roaas 1982, massimi osservati'],

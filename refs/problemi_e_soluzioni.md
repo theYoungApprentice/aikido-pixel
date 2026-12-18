@@ -18,8 +18,7 @@ senza stato: ricalcola ogni fotogramma da zero. Sono stati tutti trovati misuran
 
 | difetto | misura | causa | vincolo equivalente |
 |---|---|---|---|
-| palmo che gira attorno all'avambraccio | **3652 gradi/s** (170 gradi in 0,08 s) | la mano passa da "libera" (direzione lungo il proprio avambraccio) ad "appoggiata" (direzione lungo l'arto dell'altro) in un segmento di 0,09 s | velocita' di prono-supinazione limitata (`handTwistRate`, 360 gradi/s) |
-| mano che si teletrasporta | **7,4 m/s** (34 cm in 40 ms) | la presa veniva dichiarata in un keyframe in cui la mano era ancora a 54 cm dal punto di presa | velocita' di un giunto limitata (`jointSpeed`, 2,5 m/s) |
+| palmo che gira attorno all'avambraccio | **3652 gradi/s** (170 gradi in 0,08 s) | la mano passa da "libera" (direzione lungo il proprio avambraccio) ad "appoggiata" (direzione lungo l'arto dell'altro) in un segmento di 0,09 s | velocita' di prono-supinazione limitata (`handTwistRate`, 360 gradi/s) || mano che si teletrasporta | **7,4 m/s** (34 cm in 40 ms) | la presa veniva dichiarata in un keyframe in cui la mano era ancora a 54 cm dal punto di presa | velocita' di un giunto limitata (`jointSpeed`, 2,5 m/s) |
 | gomito che si ribalta | punta del gomito da 1,07 a 1,36 m in 0,09 s, omero 56 gradi in un fotogramma | con il braccio ripiegato il gomito ha molta liberta' di ruotare attorno all'asse: il costo di continuita' non bastava | divieto di ribaltamento oltre 40 gradi rispetto al fotogramma precedente (`solveArm`) |
 | gamba che si avvita | da 0 a **100 gradi** di rotazione d'anca in 0,12 s | il "polo" del ginocchio cambiava di colpo al confine fra due fasi | rotazione assiale della gamba limitata in valore e in velocita' (`legRotation`) |
 | bacino a scatti | velocita' fra 22 e 73 gradi/s **con il periodo dei keyframe** | lo smoothstep era applicato DENTRO ogni segmento: ogni keyframe era un arresto | addolcimento sui tratti fra keyframe maggiori (`easedTime`), piu' `turnRate` con un minimo |
@@ -43,6 +42,25 @@ Il warm start dal fotogramma precedente non basta perche' non e' un vincolo: sug
 dove si puo' arrivare. Nella traiettoria intera la continuita' e' una disuguaglianza fra nodi vicini, quindi
 la velocita' eccessiva non e' una soluzione peggiore, e' una soluzione **non ammessa**. L'aderenza non ne
 soffre: resta 3,8 cm. Dettaglio, provenienza dei limiti e tabella completa in `../solver/README.md`.
+
+**Il palmo (regola 13, fondo corsa della prono-supinazione).** Con il bersaglio sull'orientamento della mano
+il difetto si chiude e l'accoppiamento previsto dall'istruttore compare da se', senza modellarlo:
+
+| | senza bersaglio sul palmo | con bersaglio |
+|---|---|---|
+| palmo della destra di tori, scarto dal richiesto | **99 gradi medi, 153 peggiore** | 15 medi, 32 peggiore |
+| palmo di tori.l / uke.r | 48 / 60 medi | 4,0 / 5,7 medi |
+| prono-supinazione della destra di tori | ferma a **0 gradi**, mai usata | 127,8-180, **16 fotogrammi su 31 a fondo corsa** |
+| aderenza alle posizioni | 3,8 cm | 4,3 cm |
+
+Due cose imparate, utili a chiunque rifaccia questo pezzo:
+- l'asse del palmo nel modello non si deduce dalle posizioni dei giunti (le torsioni non le spostano): va
+  ancorato a una posa riconoscibile. Il test di accettazione della regola 13 (braccio avanti, palmo parallelo
+  al pavimento, pollice all'interno -> prono-supinazione 175-180) lo decide in un colpo solo; sul nostro
+  modello da' **180** con la normale del palmo a -X del link della mano;
+- il costo dell'orientamento `c*(1-cos(theta))` ha gradiente **nullo** a 180 gradi: se il palmo parte
+  capovolto il risolutore non sa da che parte girare e si ferma a 68 gradi di errore. I tre angoli del polso
+  vanno messi prima per enumerazione (`warm_start_wrists`, 1 secondo per 93 mani).
 
 ## 2. Difetti di VINCOLO NON IMPOSTO (il modello permetteva pose impossibili)
 
@@ -94,15 +112,18 @@ Del builder a keyframe (la via sostituita dal risolutore di traiettoria):
 
 Del risolutore di traiettoria:
 
-- **L'orientamento della mano non e' un bersaglio.** Flessione, deviazione e prono-supinazione non spostano
-  nessuno dei 18 giunti anatomici, quindi il problema non ha nulla da dire su dove punta il palmo: la traccia
-  densa tiene le dichiarazioni dell'authoring. Finche' manca, la domanda «come fa la mano di tori a ruotare
-  sull'asse del polso?» non ha risposta dal risolutore. Serve un vincolo su `aim`/`palm` (`handorient.js`),
-  cioe' un bersaglio di **orientamento** accanto a quelli di posizione.
 - **Limiti di spalla ancora per asse** (manca il reach cone), come alla voce corrispondente della sezione 2.
-- Solo la fase di raccolta e' risolta come traiettoria (1,69-2,72 s): il resto della tecnica no.
-- Lo scarto peggiore dai bersagli resta sui ginocchi (14-18 cm): il modello ha il ginocchio come cerniera a
+- Solo la fase di raccolta e' risolta come traiettoria (1,69-2,72 s). L'ultimo terzo (irimi, caduta, osae) ha
+  i bersagli esportati in `solver/targets/2.72-6.31.json` ma **senza i campi di orientamento della mano**:
+  vanno riesportati con `export-targets.mjs` aggiornato prima di risolverli.
+- L'`aim` della mano (polso -> nocche) resta piu' impreciso del palmo: 27 gradi medi sulla destra di tori
+  contro 15 del palmo. L'aim e' quasi deciso dalle posizioni di gomito e polso, quindi il costo puo' poco.
+- Lo scarto peggiore dai bersagli resta sui ginocchi (14-17 cm): il modello ha il ginocchio come cerniera a
   un asse, il rig lo posiziona con un polo. Le due pose non coincidono per costruzione, non per errore.
+- Il `Time limit` di SNOPT **non viene applicato** (una passata dichiarata a 30 s ha girato oltre 600 s, e in
+  un'occasione ha tenuto la macchina occupata fino a farla piantare). Le passate escono per limite di
+  iterazioni, quindi la soluzione va **sempre** rimisurata con `measure()`/`verdict()` invece di fidarsi
+  dell'esito dichiarato dal risolutore.
 
 Correzione di misura trovata strada facendo: la compenetrazione si misura con la **distanza con segno** fra le
 capsule (distanza fra i segmenti meno la somma dei raggi, la definizione di `collision.js`), non con

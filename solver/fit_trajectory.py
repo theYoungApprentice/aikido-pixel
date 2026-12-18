@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 from pydrake.multibody.inverse_kinematics import (
     AddUnitQuaternionConstraintOnPlant,
+    AngleBetweenVectorsCost,
     MinimumDistanceLowerBoundConstraint,
     PointToPointDistanceConstraint,
     PositionConstraint,
@@ -51,6 +52,24 @@ from fit_frame import (
 
 ROOT = Path(__file__).resolve().parent
 FEET = tuple(f"{s}{p}" for s in "lr" for p in ("Ankle", "Toe"))
+SIDE = {"l": "left", "r": "right"}
+
+# --- Orientamento della mano: assi nel riferimento del link `<lato>_hand`.
+# `aim` (polso -> nocche) e' l'asse della capsula della mano scritta da make-urdf.mjs, cioe' -Z.
+# La normale del palmo e' -X, verificato sul modello: a angoli zero i riferimenti dei link sono allineati al
+# mondo, e una flessione del polso di +70 gradi (che per arm.js va VERSO IL PALMO) sposta le nocche di
+# -7,5 cm lungo X. I bersagli arrivano da handOrientation() in export-targets.mjs: la stessa funzione che
+# usa il rig, cosi' palmo e presa non si misurano in due modi diversi.
+AIM_AXIS = np.array([0.0, 0.0, -1.0])
+PALM_AXIS = np.array([-1.0, 0.0, 0.0])
+# Pesi del costo c*(1-cos(theta)): a 30 gradi di errore il palmo costa 0,07, cioe' quanto una decina di
+# centimetri di scarto su un giunto secondario. Tarati perche' il palmo pesi senza vincere sulle posizioni.
+PALM_W = 0.5
+AIM_W = 0.25
+# Tetto di tempo per passata (s). Il problema con l'orientamento e le collisioni non converge sempre entro
+# il monte iterazioni: oltre questo tempo si prende quello che c'e' e lo si VERIFICA, invece di tenere la
+# macchina occupata a oltranza.
+PASS_SECONDS = 420
 
 # --- Continuita': quanto puo' cambiare una variabile da un nodo al successivo.
 # Le velocita' delle regole di fase (handTwistRate, legRotation, turnRate, jointSpeed) sono il capitolato e
@@ -162,8 +181,99 @@ def initial_guess(range_name, data, built):
     return np.array(rows, dtype=float)
 
 
-def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=600, built=None):
-    """Un solo problema per tutti i nodi: aderenza come costo, tutto il resto come vincolo."""
+def warm_start_wrists(qs, range_name, built, verbose=True):
+    """Mette i tre gradi di liberta' del polso dove il palmo guarda gia' nella direzione richiesta.
+
+    Serve perche' il costo dell'orientamento, c*(1-cos(theta)), ha gradiente NULLO a theta = 180 gradi: se il
+    palmo parte capovolto (misurato: 99 gradi medi, fino a 153, quando nessuno lo vincolava) il risolutore si
+    trova su un massimo piatto e non sa da che parte girare. Qui la rotazione attorno all'avambraccio la si
+    cerca per enumerazione, che su tre angoli con un arco noto e' sia esatta sia veloce, e il risolutore poi
+    riconcilia il resto della catena.
+
+    La ricerca e' in ordine di tempo e preferisce, a parita' di errore, la soluzione vicina al fotogramma
+    precedente: cosi' il punto di partenza e' gia' continuo invece di saltare da un fotogramma all'altro.
+    """
+    diagram, plant, scene_graph, models, jointmaps = built
+    data = load_targets(range_name)
+    pc = plant.GetMyContextFromRoot(diagram.CreateDefaultContext())
+    world = plant.world_frame()
+    out = np.array(qs, dtype=float)
+
+    # Archi da enumerare, dai limiti del modello: grossolano e poi rifinito attorno al migliore.
+    def grid(joint, coarse, fine=None, around=None):
+        lo = float(joint.position_lower_limits()[0])
+        hi = float(joint.position_upper_limits()[0])
+        if around is None:
+            return np.arange(lo, hi + 1e-9, np.radians(coarse))
+        g = np.arange(around - np.radians(coarse), around + np.radians(coarse) + 1e-9, np.radians(fine))
+        return g[(g >= lo) & (g <= hi)]
+
+    prev = {}
+    moved = []
+    for k, fr in enumerate(data["frames"]):
+        for actor in ACTORS:
+            for s in ("l", "r"):
+                h = fr["hands"][actor][s]
+                if not (h.get("aim") and h.get("palmDir")):
+                    continue
+                key = f"{actor}.{s}"
+                want_aim = yup2z(h["aim"]) / np.linalg.norm(yup2z(h["aim"]))
+                want_palm = yup2z(h["palmDir"]) / np.linalg.norm(yup2z(h["palmDir"]))
+                joints = [plant.GetJointByName(f"{SIDE[s]}_{n}", models[actor])
+                          for n in ("forearm_pron", "wrist_flex", "wrist_dev")]
+                hand_frame = plant.GetFrameByName(f"{SIDE[s]}_hand", models[actor])
+                plant.SetPositions(pc, out[k])
+                before = None
+
+                def cost_of(angles, pen_prev=True):
+                    for j, a in zip(joints, angles):
+                        j.set_angle(pc, a)
+                    R = plant.CalcRelativeTransform(pc, world, hand_frame).rotation().matrix()
+                    c = (PALM_W * (1 - float(np.dot(R @ PALM_AXIS, want_palm)))
+                         + AIM_W * (1 - float(np.dot(R @ AIM_AXIS, want_aim))))
+                    if pen_prev and key in prev:
+                        # continuita': a parita' di errore, sta vicino al fotogramma precedente
+                        c += 0.05 * float(np.sum((np.array(angles) - prev[key]) ** 2))
+                    return c
+
+                before = cost_of([j.get_angle(pc) for j in joints], pen_prev=False)
+                best, best_c = None, np.inf
+                for p in grid(joints[0], 6):
+                    for f in grid(joints[1], 20):
+                        for dv in grid(joints[2], 18):
+                            c = cost_of([p, f, dv])
+                            if c < best_c:
+                                best, best_c = (p, f, dv), c
+                # rifinitura attorno al migliore
+                for p in grid(joints[0], 6, 1.5, best[0]):
+                    for f in grid(joints[1], 20, 5, best[1]):
+                        for dv in grid(joints[2], 18, 6, best[2]):
+                            c = cost_of([p, f, dv])
+                            if c < best_c:
+                                best, best_c = (p, f, dv), c
+                for j, a in zip(joints, best):
+                    out[k][j.position_start()] = a
+                prev[key] = np.array(best)
+                moved.append((before, best_c))
+    if verbose and moved:
+        b = np.array(moved)
+        print(f"avvio del polso: costo di orientamento {b[:, 0].sum():.2f} -> {b[:, 1].sum():.2f} "
+              f"su {len(moved)} mani")
+    return out
+
+
+def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=600, built=None,
+                     palms=True, palm_axis=None, solver="snopt"):
+    """Un solo problema per tutti i nodi: aderenza come costo, tutto il resto come vincolo.
+
+    `palms` aggiunge i bersagli di orientamento della mano; `palm_axis` serve solo all'esperimento che
+    verifica quale asse del link e' la normale del palmo. `solver` sceglie fra SNOPT (active-set: va bene
+    per le sole posizioni) e IPOPT (punto interno: regge meglio le 2108 variabili quando l'orientamento
+    della mano libera molte superbasiche, dove SNOPT si fermava a 19 s con kIterationLimit).
+    """
+    global PALM_AXIS
+    if palm_axis is not None:
+        PALM_AXIS = np.array(palm_axis, dtype=float)
     diagram, plant, scene_graph, models, jointmaps = built
     data = load_targets(range_name)
     frames = data["frames"]
@@ -181,6 +291,7 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
 
     lo, hi = plant.GetPositionLowerLimits(), plant.GetPositionUpperLimits()
     adherence = []
+    orientation = []
     for k, fr in enumerate(frames):
         phase = phase_of(data, fr["t"])
         # --- limiti articolari come vincolo di percorso: valgono in OGNI nodo, non solo nei keyframe.
@@ -205,6 +316,24 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
                                        frame_b, p_bq, plant_ctx[k]),
                     Q[k],
                 )
+            # --- orientamento della mano: dove punta il palmo, non solo dove sta il polso.
+            # Sono COSTI, non vincoli: la fisica e' che una direzione del palmo si raggiunge, ma
+            # «portandosi dietro il resto delle articolazioni di gomito ed eventualmente spalla». Con un
+            # costo il risolutore fa proprio questo (muove gomito e spalla per ridurre l'errore del palmo);
+            # con un vincolo rigido, dove la catena non arriva, il problema sarebbe solo infattibile.
+            if palms:
+                for s in ("l", "r"):
+                    h = fr["hands"][actor][s]
+                    if not (h.get("aim") and h.get("palmDir")):
+                        continue  # orientamento non ricavabile dalla posa: niente bersaglio inventato
+                    hand = plant.GetFrameByName(f"{SIDE[s]}_hand", models[actor])
+                    for axis, target_dir, w in ((AIM_AXIS, h["aim"], AIM_W),
+                                                (PALM_AXIS, h["palmDir"], PALM_W)):
+                        orientation.append(prog.AddCost(
+                            AngleBetweenVectorsCost(plant, hand, axis, world, yup2z(target_dir), w,
+                                                    plant_ctx[k]),
+                            Q[k],
+                        ))
         # --- contatti dichiarati dalla fase (musubi).
         for c in phase.get("contact", []):
             fa, pa = point_of(plant, models, jointmaps, *c["a"].split("."))
@@ -250,7 +379,19 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
     # 1,5 cm di compenetrazione. Allentarla a 1e-3 lascia il risolutore chiudere sui vincoli.
     opts.SetOption(SnoptSolver.id(), "Major optimality tolerance", 1e-3)
     opts.SetOption(SnoptSolver.id(), "Major feasibility tolerance", 1e-6)
-    opts.SetOption(SnoptSolver.id(), "Major iterations limit", 2000)
+    # Tetto al LAVORO, non al tempo: il "Time limit" di SNOPT qui non viene applicato (verificato: una
+    # passata dichiarata a 30 s ha girato oltre 600 s, ed e' cosi' che la macchina si e' piantata). L'unico
+    # limite che morde e' il numero di iterazioni maggiori, e con i vincoli di collisione ogni iterazione
+    # costa molto di piu', quindi il tetto e' piu' basso. La qualita' si recupera con le passate e gli avvii
+    # (warm_start_wrists), non lasciando correre il risolutore.
+    opts.SetOption(SnoptSolver.id(), "Major iterations limit", 60 if with_collisions else 120)
+    # Monte iterazioni MINORI: il valore di serie dipende dalla taglia del problema e con 2108 variabili si
+    # esauriva in 19 secondi, facendo tornare kIterationLimit con il palmo ancora a 40-60 gradi dal
+    # bersaglio. Era questo il limite che fermava le passate, non quello maggiore.
+    opts.SetOption(SnoptSolver.id(), "Iterations limit", 500000)
+    opts.SetOption(SnoptSolver.id(), "Minor iterations limit", 5000)
+    # L'orientamento della mano libera parecchie variabili superbasiche: con il limite di serie SNOPT si ferma.
+    opts.SetOption(SnoptSolver.id(), "Superbasics limit", 3000)
     opts.SetOption(SnoptSolver.id(), "Time limit", float(max_seconds))
     prog.SetSolverOptions(opts)
 
@@ -263,11 +404,13 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
     qs = result.GetSolution(Q)
     costs = {
         "aderenza": float(sum(result.EvalBinding(b)[0] for b in adherence)),
+        "orientamento": float(sum(result.EvalBinding(b)[0] for b in orientation)),
         "addolcimento": float(sum(result.EvalBinding(b)[0] for b in smooth)),
     }
     print(f"{result.get_solver_id().name()}: {'successo' if result.is_success() else result.get_solution_result()}"
           f" in {elapsed:.0f} s | costo {result.get_optimal_cost():.3f} "
-          f"(aderenza {costs['aderenza']:.3f} + addolcimento {costs['addolcimento']:.3f})")
+          f"(aderenza {costs['aderenza']:.3f} + orientamento {costs['orientamento']:.3f} "
+          f"+ addolcimento {costs['addolcimento']:.3f})")
     return {"ok": result.is_success(), "q": qs, "secondi": elapsed, "costi": costs,
             "stato": str(result.get_solution_result()), "step": step}
 
@@ -301,10 +444,26 @@ def measure(qs, range_name, built):
         for c in phase.get("contact", []):
             d = float(np.linalg.norm(points[c["a"]] - points[c["b"]]))
             contacts[f"{c['a']}-{c['b']}"] = (d, c.get("min", 0.0), c["max"])
+        # Orientamento della mano: scarto angolare fra il palmo (e l'aim) ottenuti e quelli richiesti.
+        hands = {}
+        for actor in ACTORS:
+            for s in ("l", "r"):
+                h = fr["hands"][actor][s]
+                if not (h.get("aim") and h.get("palmDir")):
+                    continue
+                R = plant.CalcRelativeTransform(pc, world, plant.GetFrameByName(f"{SIDE[s]}_hand",
+                                                                               models[actor])).rotation()
+                got_palm = R.matrix() @ PALM_AXIS
+                got_aim = R.matrix() @ AIM_AXIS
+                ang = lambda a, b: float(np.degrees(np.arccos(np.clip(np.dot(a, b), -1, 1))))
+                hands[f"{actor}.{s}"] = {
+                    "palmo": ang(got_palm, yup2z(h["palmDir"]) / np.linalg.norm(yup2z(h["palmDir"]))),
+                    "aim": ang(got_aim, yup2z(h["aim"]) / np.linalg.norm(yup2z(h["aim"]))),
+                }
         pen = worst_overlap(scene_graph, ctx)
         rows.append({
             "t": fr["t"], "fase": phase["id"], "errs": errs, "points": points, "contacts": contacts,
-            "pen": pen,
+            "pen": pen, "mani": hands,
             "scarto_medio": float(np.mean(list(errs.values()))),
             "scarto_peggiore": (max(errs, key=errs.get), max(errs.values())),
             "piedi": max(box[f"{a}.{j}"] for a in ACTORS for j in FEET),
@@ -333,7 +492,20 @@ def measure(qs, range_name, built):
     for key in rows[0]["points"]:
         p = np.array([r["points"][key] for r in rows])
         speeds[key] = float(np.max(np.linalg.norm(np.diff(p, axis=0), axis=1)) * hz)
-    return {"nodi": rows, "continuita": cont, "turn": turn, "speeds": speeds}
+    # Prono-supinazione: dove sta nel suo arco e quante volte e' a fondo corsa. E' la catena descritta
+    # dall'istruttore: finito l'arco dell'avambraccio, il palmo si raggiunge solo muovendo gomito e spalla.
+    pron = {}
+    for actor in ACTORS:
+        for s in ("l", "r"):
+            j = plant.GetJointByName(f"{SIDE[s]}_forearm_pron", models[actor])
+            v = np.degrees(qs[:, j.position_start()])
+            lo_j = float(np.degrees(j.position_lower_limits()[0]))
+            hi_j = float(np.degrees(j.position_upper_limits()[0]))
+            pron[f"{actor}.{s}"] = {
+                "min": float(v.min()), "max": float(v.max()), "limiti": [lo_j, hi_j],
+                "a_fondo_corsa": int(np.sum(np.minimum(np.abs(v - lo_j), np.abs(v - hi_j)) < 1.0)),
+            }
+    return {"nodi": rows, "continuita": cont, "turn": turn, "speeds": speeds, "pronazione": pron}
 
 
 def verdict(m, data):
@@ -381,12 +553,23 @@ def main(range_name):
     print(f"{n} fotogrammi da {data['from']} a {data['to']} s ({data['hz']} Hz)\n")
     q0 = initial_guess(range_name, data, built)
 
-    # Due passate, come per il singolo fotogramma: la prima senza il vincolo di non compenetrazione porta la
-    # traiettoria dentro continuita' e contatti, la seconda aggiunge le collisioni partendo da li'.
-    print("\npassata 1 di 2: aderenza, continuita', contatti e limiti (senza non compenetrazione)")
-    first = solve_trajectory(range_name, with_collisions=False, q_init=q0, max_seconds=1500, built=built)
-    print("\npassata 2 di 2: tutti i vincoli, partendo dalla traiettoria trovata")
-    res = solve_trajectory(range_name, with_collisions=True, q_init=first["q"], max_seconds=1500, built=built)
+    # Tre passate, ognuna inizializzata dalla precedente: separare i problemi e' quello che li rende
+    # trattabili. L'orientamento della mano e' la parte che costa (accoppia tutta la catena del braccio),
+    # quindi entra da solo, e la non compenetrazione per ultima. Ogni passata ha un tetto di tempo: meglio
+    # una soluzione verificata in piedi che un risolutore che non molla la macchina.
+    print("\npassata 1 di 3: posizioni, continuita', contatti e limiti")
+    a = solve_trajectory(range_name, with_collisions=False, palms=False, q_init=q0,
+                         max_seconds=PASS_SECONDS, built=built)
+    # Il polso va messo dove il palmo guarda gia' quasi giusto PRIMA di dare il bersaglio al risolutore:
+    # a 180 gradi di errore il costo dell'orientamento ha gradiente nullo (vedi warm_start_wrists).
+    print("\navvio analitico del polso sui bersagli di orientamento")
+    q_warm = warm_start_wrists(a["q"], range_name, built)
+    print("\npassata 2 di 3: + orientamento della mano (dove punta il palmo)")
+    b = solve_trajectory(range_name, with_collisions=False, palms=True, q_init=q_warm,
+                         max_seconds=PASS_SECONDS, built=built)
+    print("\npassata 3 di 3: + non compenetrazione")
+    res = solve_trajectory(range_name, with_collisions=True, palms=True, q_init=b["q"],
+                           max_seconds=PASS_SECONDS, built=built)
 
     m = measure(res["q"], range_name, built)
     hinges = np.array(sorted(hinge_index(built[1], built[3]).values()))
@@ -411,7 +594,19 @@ def main(range_name):
     print(f"contatto fra i polsi: da {100 * min(v[0] for r in m['nodi'] for v in r['contacts'].values()):.1f} "
           f"a {100 * max(v[0] for r in m['nodi'] for v in r['contacts'].values()):.1f} cm")
     print(f"compenetrazione peggiore: {100 * max(r['pen'] for r in m['nodi']):.1f} cm")
-    print(f"piedi, scarto massimo: {100 * max(r['piedi'] for r in m['nodi']):.1f} cm")
+    print(f"piedi, scarto massimo su un asse: {100 * max(r['piedi'] for r in m['nodi']):.1f} cm")
+
+    print("\norientamento della mano (scarto dal bersaglio, gradi):")
+    for key in sorted({k for r in m["nodi"] for k in r["mani"]}):
+        vals = [r["mani"][key] for r in m["nodi"] if key in r["mani"]]
+        print(f"  {key:8s} palmo: medio {np.mean([v['palmo'] for v in vals]):5.1f} "
+              f"peggiore {max(v['palmo'] for v in vals):5.1f} | "
+              f"aim: medio {np.mean([v['aim'] for v in vals]):5.1f} "
+              f"peggiore {max(v['aim'] for v in vals):5.1f}  ({len(vals)} fotogrammi)")
+    print("prono-supinazione dell'avambraccio (gradi, e fotogrammi a fondo corsa):")
+    for key, p in m["pronazione"].items():
+        print(f"  {key:8s} da {p['min']:7.1f} a {p['max']:7.1f}  limiti {p['limiti']}  "
+              f"a fondo corsa: {p['a_fondo_corsa']}")
 
     bad = verdict(m, data)
     print("\nregole delle fasi violate:", "nessuna" if not bad else "")

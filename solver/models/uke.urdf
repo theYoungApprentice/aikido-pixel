@@ -122,12 +122,12 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- left_forearm_pron: [-5, 175] gradi - Zwerus 2019, arco pronazione+supinazione -->
+  <!-- left_forearm_pron: [-5, 180] gradi - Zwerus 2019, arco pronazione+supinazione; 180 = fondo corsa, palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13) -->
   <joint name="left_forearm_pron" type="revolute">
     <parent link="left_forearm"/><child link="left_forearm_rot"/>
     <origin xyz="0.1312 -0.1871 -0.1255" rpy="0 0 0"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-0.0873" upper="3.0543" effort="100" velocity="10"/>
+    <limit lower="-0.0873" upper="3.1416" effort="100" velocity="10"/>
   </joint>
   <link name="left_hand">
       <inertial><mass value="1"/>
@@ -290,12 +290,12 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- right_forearm_pron: [-5, 175] gradi - Zwerus 2019, arco pronazione+supinazione -->
+  <!-- right_forearm_pron: [-5, 180] gradi - Zwerus 2019, arco pronazione+supinazione; 180 = fondo corsa, palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13) -->
   <joint name="right_forearm_pron" type="revolute">
     <parent link="right_forearm"/><child link="right_forearm_rot"/>
     <origin xyz="-0.1312 -0.1871 -0.1255" rpy="0 0 0"/>
     <axis xyz="0 0 1"/>
-    <limit lower="-0.0873" upper="3.0543" effort="100" velocity="10"/>
+    <limit lower="-0.0873" upper="3.1416" effort="100" velocity="10"/>
   </joint>
   <link name="right_hand">
       <inertial><mass value="1"/>

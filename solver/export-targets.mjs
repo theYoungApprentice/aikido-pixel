@@ -10,6 +10,7 @@ import { fileURLToPath } from 'node:url';
 import { compileAnimation } from '../web/src/rig/builder.js';
 import { sample } from '../web/src/anim/player.js';
 import { handSpec } from '../web/src/rig/handposes.js';
+import { handOrientation } from '../web/src/rig/handorient.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const spec = JSON.parse(readFileSync(join(here, '..', 'data', 'authoring', 'combo', 'tachi.katate-dori-ai-hanmi.ikkyo.spec.json'), 'utf8'));
@@ -26,7 +27,14 @@ for (let t = t0; t <= t1 + 1e-9; t += step) {
     hands[a] = {};
     for (const side of ['l', 'r']) {
       const h = handSpec(s[a].hands?.[side]);
-      hands[a][side] = { state: h.state, grip: h.grip ?? null, palm: h.palm ?? null };
+      // `aim` (polso -> nocche) e `palm` (normale uscente) con la STESSA funzione che usa il rig: dove
+      // l'orientamento non e' ricavabile dalla posa, handOrientation restituisce null e il risolutore non
+      // riceve un bersaglio inventato (vedi handorient.js, casi 4-5).
+      const o = handOrientation(s[a], side, a, s);
+      hands[a][side] = {
+        state: h.state, grip: h.grip ?? null, palm: h.palm ?? null,
+        aim: o?.aim ?? null, palmDir: o?.palm ?? null,
+      };
     }
   }
   frames.push({ t: tt, tori: { joints: s.tori.joints }, uke: { joints: s.uke.joints }, hands });

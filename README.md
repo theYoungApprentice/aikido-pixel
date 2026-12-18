@@ -209,9 +209,11 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni dell'istruttore, da rivedere.
 - **Risolutore di traiettoria** (`solver/`, Drake): la fase di raccolta (1,69–2,72 s) e' risolta come un
   unico problema vincolato invece che un fotogramma per volta. Il salto massimo di un angolo fra due
-  fotogrammi scende da 64 gradi (1928 gradi/s) a 12, senza perdere aderenza (3,8 cm in entrambi i casi), e
-  non viola nessuna regola delle fasi. La traccia densa sta in
-  `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`. Vedi `solver/README.md`.
+  fotogrammi scende da 64 gradi (1928 gradi/s) a 9, e il palmo – che prima andava dove capitava, 99 gradi
+  medi fuori dal richiesto – sta entro 15 gradi, con la prono-supinazione a fondo corsa in 16 fotogrammi su
+  31 (da li' in poi si muove il braccio, come da regola 13 dell'istruttore). Nessuna regola delle fasi
+  violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
+  Vedi `solver/README.md`.
 - `npm test`: 103 test su 107 passano. I 4 rossi sono in `src/rig/phases.test.js` e verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile): vanno
   riscritti sulle regole attuali, vedi `refs/problemi_e_soluzioni.md` sezione 4.

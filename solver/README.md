@@ -73,24 +73,28 @@ della differenza, che e' il limite esatto sull'angolo: fra due quaternioni unita
 Oltre al vincolo c'e' un costo di addolcimento sulla differenza seconda degli angoli, altrimenti la
 velocita' rimbalza da un estremo all'altro del vincolo restando formalmente ammessa.
 
-## Risultato del punto 4 (fase di raccolta, 1,69-2,72 s, 30 Hz)
+## Risultato (fase di raccolta, 1,69-2,72 s, 30 Hz)
 
-Entrambe le passate convergono (SNOPT: successo) in 70 s e 111 s, circa tre minuti in tutto.
+Tre passate, ognuna avviata dalla precedente: posizioni (142 s), + orientamento della mano (175 s),
++ non compenetrazione (87 s). Circa sette minuti in tutto. **Nessuna regola delle fasi violata.**
 
 | misura | per fotogramma (il gate) | traiettoria intera | vincolo imposto |
 |---|---|---|---|
-| salto massimo di un angolo fra due fotogrammi | **64,3 gradi (1928 gradi/s)** | **12,0 gradi (360 gradi/s)** | 360 gradi/s |
-| rotazione del bacino di tori | fino a **513 gradi/s** | 14-110 gradi/s | 110 gradi/s |
-| scarto medio dai bersagli del builder | 3,8 cm | 3,8 cm | (costo, non vincolo) |
-| contatto fra i polsi | 7,1-8,9 cm | 6,6-9,0 cm | [5, 13] cm |
+| salto massimo di un angolo fra due fotogrammi | **64,3 gradi (1928 gradi/s)** | **9,3 gradi (280 gradi/s)** | 360 gradi/s |
+| rotazione del bacino di tori | fino a **513 gradi/s** | 20-110 gradi/s | 110 gradi/s |
+| palmo, scarto dal bersaglio (destra di tori) | **99 gradi medi, 153 peggiore** | **15 medi, 32 peggiore** | (costo) |
+| palmo (sinistra di tori / destra di uke) | 48 / 60 medi | **4,0 / 5,7 medi** | (costo) |
+| scarto medio dai bersagli del builder | 3,8 cm | 4,3 cm | (costo, non vincolo) |
+| contatto fra i polsi | 7,1-8,9 cm | 8,7-13,0 cm | [5, 13] cm |
 | compenetrazione peggiore | 1,0 cm | 1,0 cm | 1,0 cm |
 | piedi, scarto massimo su un asse | 2,0 cm | 2,0 cm | 2 cm |
 | regole delle fasi violate | 6 (turnRate, legRotation) | **nessuna** | — |
 
-La continuita' si ottiene **senza perdere aderenza**: lo scarto medio resta 3,8 cm. Il salto residuo di 12
-gradi non e' un difetto, e' il vincolo che lavora: e' esattamente il tetto imposto, raggiunto dalla spalla
-destra di tori durante il taglio. Lo scarto peggiore resta sui ginocchi (14-18 cm) per il motivo gia' noto:
-il modello ha il ginocchio come cerniera a un asse, il rig lo posiziona con un polo.
+Il prezzo del palmo si legge nelle due righe in fondo: l'aderenza alle posizioni passa da 3,8 a 4,3 cm e il
+contatto fra i polsi arriva al suo estremo superiore (13,0 su 13). Non e' un peggioramento accidentale, e' la
+catena che si muove: per mettere il palmo dove va, con la prono-supinazione a fondo corsa, il braccio deve
+cedere qualcosa sulle posizioni. Lo scarto peggiore resta sui ginocchi (14-17 cm) per il motivo noto: il
+modello ha il ginocchio come cerniera a un asse, il rig lo posiziona con un polo.
 
 **Correzione di misura.** Il gate riportava 1,9 cm di compenetrazione perche' la misurava con
 `ComputePointPairPenetration`, che per due capsule sghembe da' una profondita' lungo la normale di contatto.
@@ -99,15 +103,53 @@ La compenetrazione come la definisce `collision.js` (distanza fra i segmenti men
 fotogramma dice 1,0 cm invece di 1,9. Senza la correzione il resoconto contraddiceva il risolutore, che
 dichiarava successo con il vincolo soddisfatto. Ora entrambi gli script usano `worst_overlap()`.
 
-## Cosa il risolutore ancora non decide
+**Limiti del risolutore, da sapere.** Il `Time limit` di SNOPT **non viene applicato** (verificato: una
+passata dichiarata a 30 s ha girato oltre 600 s, ed e' cosi' che la macchina si e' piantata una volta).
+L'unico tetto che morde e' `Major iterations limit`, tenuto a 120 senza collisioni e 60 con. Le passate
+escono quindi per limite di iterazioni, non per ottimo raggiunto: per questo la soluzione **si rimisura
+sempre** con `measure()` e `verdict()`, che e' il controllo che conta.
 
-L'orientamento della mano. Flessione, deviazione e prono-supinazione non spostano nessuno dei 18 giunti
-anatomici (un osso senza figli e' un segmento: vedi la tabella dei DOF nel README principale), quindi il
-modello non ha un bersaglio per il palmo e la traccia densa tiene le dichiarazioni dell'authoring
-(`hands`: stato e prese). I gradi di liberta' del polso restano variabili perche' muovono la capsula della
-mano, quindi contano per le collisioni, ma dove punta il palmo non lo decide questo problema. E' il pezzo
-che manca per rispondere a «il palmo rivolto verso il viso di uke continua a ruotare verso l'esterno»: serve
-un bersaglio di orientamento (`aim`/`palm` di `handorient.js`) fra i vincoli, non solo di posizione.
+## Cosa il risolutore decide, e cosa no
+
+**L'orientamento della mano ora e' un bersaglio.** I bersagli `aim` (polso -> nocche) e `palmDir` (normale
+del palmo) arrivano da `handOrientation()` in `export-targets.mjs`: la stessa funzione che usa il rig, cosi'
+palmo e presa non si misurano in due modi diversi. Dove l'orientamento non e' ricavabile dalla posa la
+funzione restituisce `null` e il risolutore non riceve un bersaglio inventato (31 mani su 124: la sinistra
+libera di uke).
+
+Senza questo bersaglio il palmo andava dove capitava, perche' flessione, deviazione e prono-supinazione non
+spostano nessuno dei 18 giunti anatomici: misurato, la destra di tori stava a **99 gradi medi dal palmo
+richiesto, fino a 153**, e la prono-supinazione non si muoveva mai da 0. Era questo il difetto visto a 2,1 s.
+
+### Da dove viene l'asse del palmo
+
+Nel riferimento del link `<lato>_hand`: `aim` = -Z (l'asse della capsula scritta da `make-urdf.mjs`),
+normale del palmo = **-X**. Verificato in due modi indipendenti:
+
+- sul modello: a angoli zero i riferimenti dei link sono allineati al mondo, e una flessione del polso di +70
+  gradi (che per `arm.js` va *verso il palmo*) sposta le nocche di -7,5 cm lungo X;
+- con il **test di accettazione** della regola 13 di `../refs/ikkyo_descrizioni.md`: braccio avanti,
+  avambraccio orizzontale, palmo parallelo al pavimento verso il basso deve dare prono-supinazione 175-180.
+  Misurato **180**, con il pollice verso l'interno; e la tabella della regola combacia riga per riga
+  (pron 90 = palmo di lato, tegatana; pron 0 = palmo in su).
+
+### L'accoppiamento polso -> gomito -> spalla non e' un vincolo in piu'
+
+La regola 13 dice che dal fondo corsa della pronazione il palmo si gira solo «portandosi dietro il resto
+delle articolazioni di gomito ed eventualmente spalla». Non serve modellarlo: basta che il bersaglio sia
+l'orientamento della MANO e che i limiti del polso siano imposti, e un risolutore che lavora su tutta la
+catena lo trova da se'. Si vede nel risultato: la destra di tori sta a prono-supinazione **127,8-180 gradi,
+con 16 fotogrammi su 31 a fondo corsa** - cioe' la mano e' appoggiata di palmo al suo limite, e da li' in poi
+e' il braccio a muoversi.
+
+### Il costo dell'orientamento va avviato, non lasciato al risolutore
+
+`c*(1-cos(theta))` ha gradiente **nullo** a theta = 180 gradi: con il palmo capovolto il risolutore parte su
+un massimo piatto e non sa da che parte girare. Misurato: senza avvio il costo di orientamento si fermava a
+29,1 e il palmo restava a 68 gradi medi. `warm_start_wrists()` cerca i tre angoli del polso per enumerazione
+(arco noto, tre soli angoli: **1 secondo** per 93 mani, preferendo a parita' di errore la soluzione vicina al
+fotogramma precedente, cosi' il punto di partenza e' gia' continuo) e porta il costo da 43,8 a 9,6; da li' il
+risolutore chiude a **2,47**.
 
 ## Convenzioni
 
