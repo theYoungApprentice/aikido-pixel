@@ -373,3 +373,37 @@ testuale. Vanno verificate dal build, non solo scritte.
     uke (istruttore). Non resta bloccato sulla piega della guardia: `elbowBend` passa da 75±18 a un
     intervallo 45-93 gradi nella fase in cui la mano appoggia. Con la piega bloccata a 75, appoggio di
     taglio e braccio di uke esteso non avevano soluzioni comuni per il polso.
+
+13. **La prono-supinazione ha un fondo corsa, e oltre quello si muove la catena** (istruttore):
+    «un palmo normalmente parallelo al pavimento con pollice all'interno non puo' ruotare portando il pollice
+    in basso verso l'esterno se non portandosi dietro il resto delle articolazioni di gomito ed eventualmente
+    spalla; al contrario ruotando il pollice verso l'alto puo' ruotare di poco piu' di 180 gradi, con annessa
+    rotazione dell'avambraccio verso l'alto; poi porterebbe inevitabilmente il gomito verso l'interno e tutto
+    il resto».
+
+    **Ancoraggio della convenzione** (verificato sui nostri numeri, con la cerniera del gomito ricavata dalle
+    posizioni dei giunti e non scelta a mano; braccio destro avanti, avambraccio orizzontale):
+
+    | posa | prono-supinazione | pollice |
+    |---|---|---|
+    | palmo parallelo al pavimento, verso il basso | **180** (fondo corsa) | verso l'interno |
+    | palmo verso l'interno (tegatana della guardia) | 90 | in alto |
+    | palmo in su | 0 | verso l'esterno |
+    | palmo verso l'esterno | -90 (fuori dai limiti di 85) | in basso |
+
+    Quindi la posa descritta dall'istruttore e' il fondo corsa, l'arco disponibile nell'altro verso e' 180-(-5)
+    = 185 gradi (il suo «poco piu' di 180», che coincide con l'arco passivo di Zwerus 2019 gia' in
+    `spalla_braccio/`), e proseguire la pronazione oltre il fondo corsa richiede gomito e spalla.
+    Nota: la posa di fondo corsa misura 180 mentre `ARM_LIMITS.pronation` si ferma a 175; il limite va portato
+    a 180, oppure il fondo corsa va letto li'.
+
+    **Conseguenza per il risolutore**: l'accoppiamento NON va modellato come vincolo aggiuntivo. Basta che il
+    bersaglio sia l'orientamento della MANO (non l'angolo del polso) e che i limiti del polso siano imposti:
+    a fondo corsa l'unico modo di orientare ancora la mano e' muovere gomito e spalla, e un risolutore che
+    lavora su tutta la catena lo trova da se'. Il difetto visto a 2,1 s era l'opposto: il palmo ruotava
+    INVECE di trascinare la catena, perche' nessuno imponeva il fondo corsa.
+
+    **Test di accettazione** per la convenzione del palmo nel nuovo modello: mettere il braccio avanti con il
+    palmo parallelo al pavimento e il pollice verso l'interno deve dare prono-supinazione 175-180. Se da 0 o
+    90, la convenzione del palmo (restAim/restPalm) e' sbagliata o ha il segno invertito. E' un controllo piu'
+    solido del confronto fra misure, perche' ancorato a una posa che si riconosce a occhio.
