@@ -1,0 +1,146 @@
+{
+ "pelvis": [
+  "pelvis",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "spine": [
+  "chest",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "neck": [
+  "chest",
+  [
+   0,
+   -0.039,
+   0.3422
+  ]
+ ],
+ "head": [
+  "head",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "lShoulder": [
+  "left_upper_arm",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "lElbow": [
+  "left_forearm",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "lWrist": [
+  "left_hand",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "lHip": [
+  "left_thigh",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "lKnee": [
+  "left_shank",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "lAnkle": [
+  "left_foot",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "lToe": [
+  "left_foot",
+  [
+   0.004,
+   -0.1254,
+   -0.0633
+  ]
+ ],
+ "rShoulder": [
+  "right_upper_arm",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "rElbow": [
+  "right_forearm",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "rWrist": [
+  "right_hand",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "rHip": [
+  "right_thigh",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "rKnee": [
+  "right_shank",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "rAnkle": [
+  "right_foot",
+  [
+   0,
+   0,
+   0
+  ]
+ ],
+ "rToe": [
+  "right_foot",
+  [
+   -0.004,
+   -0.1254,
+   -0.0633
+  ]
+ ]
+}

@@ -4,3 +4,8 @@ __pycache__/
 .venv/
 video/
 tools/video/models/
+
+# ambiente del risolutore (Drake): si ricrea con il comando in solver/README.md
+solver/.venv/
+# bersagli esportati dal builder: si rigenerano con solver/export-targets.mjs
+solver/targets/

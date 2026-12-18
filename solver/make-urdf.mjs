@@ -1,0 +1,191 @@
+// Genera il modello cinematico degli attori in URDF, per il risolutore di traiettoria (Drake).
+// Uso: node solver/make-urdf.mjs    ->  solver/models/tori.urdf, solver/models/uke.urdf
+//
+// Perche' generato e non scritto a mano: le misure del corpo stanno gia' in data/bodies/*.json (estratte dai
+// modelli MPFB) e i raggi delle capsule in web/src/rig/collision.js. Scrivere l'URDF a mano creerebbe una
+// seconda fonte di verita' che diverge alla prima modifica.
+//
+// CONVENZIONI
+//  - Il viewer e il builder a keyframe usano Y-alto (Three.js); l'URDF e Drake usano Z-alto. Qui si converte:
+//    (x, y, z)_three -> (x, -z, y)_drake. La conversione inversa sta nell'esportazione delle pose.
+//  - I giunti a piu' gradi di liberta' (spalla, anca, tronco) diventano catene di giunti revolute con link
+//    senza massa in mezzo: l'URDF non ha giunti sferici. L'ordine degli assi e' quello delle convenzioni
+//    cliniche usate nelle nostre fonti (flessione, abduzione/adduzione, rotazione assiale).
+//  - I limiti sono quelli gia' documentati nel progetto, con la loro provenienza:
+//      gambe e anca            Roaas & Andersson 1982, massimi osservati nel campione (refs/limiti.csv)
+//      gomito, polso           Zwerus 2019 / Fan 2019 (refs/spalla_braccio/), come in web/src/rig/arm.js
+//      spalla                  modelli OpenSim Rajagopal2016 (refs/limiti_osim_estratti.csv): sono limiti di
+//                              un modello di simulazione, non misure su soggetti; i nostri valori precedenti
+//                              erano stime senza fonte. Il vincolo VERO della spalla (il range di rotazione
+//                              assiale dipende dall'elevazione: reach cone, Baerlocher & Boulic 2001) non e'
+//                              esprimibile in URDF e va aggiunto come vincolo del problema.
+//      tronco                  somma dei tratti in refs/ampiezze_colonna.csv, arrotondata per difetto.
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { join, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { BODIES, PARENT } from '../web/src/rig/skeleton.js';
+import { BODY_RADII } from '../web/src/rig/collision.js';
+
+const out = join(dirname(fileURLToPath(import.meta.url)), 'models');
+const DEG = Math.PI / 180;
+const r4 = (n) => Math.round(n * 10000) / 10000;
+/** Da Y-alto (Three.js) a Z-alto (URDF/Drake). */
+const toZup = (p) => [r4(p[0]), r4(-p[2]), r4(p[1])];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const len = (a) => Math.hypot(...a);
+
+// Limiti articolari in gradi: [min, max] e la provenienza (finisce come commento nell'URDF).
+const L = {
+  trunkFlex: [-30, 60, 'refs/ampiezze_colonna.csv, somma dei tratti (prudente)'],
+  trunkSide: [-35, 35, 'refs/ampiezze_colonna.csv'],
+  trunkRot: [-45, 45, 'refs/ampiezze_colonna.csv'],
+  shoulderFlex: [-90, 180, 'OpenSim Rajagopal2016 arm_flex, esteso in flessione'],
+  shoulderAdd: [-120, 90, 'OpenSim Rajagopal2016 arm_add'],
+  shoulderRot: [-90, 90, 'OpenSim Rajagopal2016 arm_rot (era una stima nostra)'],
+  elbowFlex: [8, 145, 'Zwerus 2019, flessione attiva; il minimo 8 tiene definito il piano di flessione'],
+  forearmPron: [-5, 175, 'Zwerus 2019, arco pronazione+supinazione'],
+  wristFlex: [-60, 70, 'Fan 2019 (estensione tenuta piu' + 'stretta dei dati, vedi arm.js)'],
+  wristDev: [-35, 20, 'Fan 2019 / Schiefer 2015'],
+  hipFlex: [-35, 150, 'Roaas 1982, massimi osservati'],
+  hipAbd: [-45, 55, 'Roaas 1982'],
+  hipRot: [-50, 55, 'Roaas 1982 (interna 50, esterna 55)'],
+  kneeFlex: [-10, 160, 'Roaas 1982'],
+  ankleDorsi: [-55, 40, 'Roaas 1982'],
+};
+
+const AX = { x: '1 0 0', y: '0 1 0', z: '0 0 1' };
+
+function urdfFor(name) {
+  const b = BODIES[name];
+  const R = b.rest;
+  const lines = [];
+  const p = (...s) => lines.push(...s); // piu' righe per chiamata
+  p(`<?xml version="1.0"?>`);
+  p(`<!-- Generato da solver/make-urdf.mjs: NON modificare a mano. Misure da data/bodies/${name}.json -->`);
+  p(`<robot name="${name}" xmlns:drake="http://drake.mit.edu">`);
+  // Materiale e inerzie: il problema e' cinematico, le masse servono solo perche' URDF le richiede.
+  const inertial = (m = 1) => [
+    `      <inertial><mass value="${m}"/>`,
+    `        <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>`,
+  ];
+
+  /** Link con una capsula di collisione fra due punti (nel riferimento del link, origine nel primo). */
+  const link = (nm, { capsule = null, mass = 1 } = {}) => {
+    p(`  <link name="${nm}">`);
+    p(...inertial(mass));
+    if (capsule) {
+      const [a, bb, radius] = capsule;
+      const d = sub(bb, a);
+      const l = len(d);
+      const mid = a.map((v, i) => r4(v + d[i] / 2));
+      // Orientamento della capsula: asse z del cilindro lungo il segmento.
+      const yaw = Math.atan2(d[1], d[0]);
+      const pitch = Math.atan2(Math.hypot(d[0], d[1]), d[2]);
+      p(`    <collision><origin xyz="${mid.join(' ')}" rpy="0 ${r4(pitch)} ${r4(yaw)}"/>`);
+      p(`      <geometry><drake:capsule radius="${radius}" length="${r4(Math.max(l, 0.01))}"/></geometry>`);
+      p(`    </collision>`);
+      p(`    <visual><origin xyz="${mid.join(' ')}" rpy="0 ${r4(pitch)} ${r4(yaw)}"/>`);
+      p(`      <geometry><drake:capsule radius="${radius}" length="${r4(Math.max(l, 0.01))}"/></geometry>`);
+      p(`    </visual>`);
+    }
+    p(`  </link>`);
+  };
+
+  /** Giunto revolute fra due link, con origine `xyz` (gia' Z-alto) e asse. */
+  const joint = (nm, parent, child, xyz, axis, limit) => {
+    const [lo, hi, src] = limit;
+    p(`  <!-- ${nm}: [${lo}, ${hi}] gradi - ${src} -->`);
+    p(`  <joint name="${nm}" type="revolute">`);
+    p(`    <parent link="${parent}"/><child link="${child}"/>`);
+    p(`    <origin xyz="${xyz.join(' ')}" rpy="0 0 0"/>`);
+    p(`    <axis xyz="${axis}"/>`);
+    p(`    <limit lower="${r4(lo * DEG)}" upper="${r4(hi * DEG)}" effort="100" velocity="10"/>`);
+    p(`  </joint>`);
+  };
+  /** Giunto fisso (per i link di appoggio). */
+  const fixed = (nm, parent, child, xyz) => {
+    p(`  <joint name="${nm}" type="fixed"><parent link="${parent}"/><child link="${child}"/>`);
+    p(`    <origin xyz="${xyz.join(' ')}" rpy="0 0 0"/></joint>`);
+  };
+
+  /** Catena di tre revolute (giunto sferico) con link senza massa in mezzo. */
+  const ball = (prefix, parent, child, xyz, limits, axes = ['y', 'x', 'z']) => {
+    const mids = [`${prefix}_a`, `${prefix}_b`];
+    link(mids[0], { mass: 0.01 });
+    link(mids[1], { mass: 0.01 });
+    joint(`${prefix}_1`, parent, mids[0], xyz, AX[axes[0]], limits[0]);
+    joint(`${prefix}_2`, mids[0], mids[1], [0, 0, 0], AX[axes[1]], limits[1]);
+    joint(`${prefix}_3`, mids[1], child, [0, 0, 0], AX[axes[2]], limits[2]);
+  };
+
+  const off = (j) => toZup(sub(R[j], R[PARENT[j]]));
+  const seg = (j) => toZup(sub(R[j], R[PARENT[j]])); // estremita' del segmento nel riferimento del padre
+
+  // ---- tronco
+  link('pelvis', { capsule: [[0, 0, 0], seg('spine'), BODY_RADII.torsoDepth] });
+  link('chest', { capsule: [[0, 0, 0], seg('neck'), BODY_RADII.torsoDepth] });
+  ball('trunk', 'pelvis', 'chest', off('spine'), [L.trunkFlex, L.trunkSide, L.trunkRot]);
+  link('head', { capsule: [[0, 0, 0], [0, 0, r4(BODY_RADII.head)], BODY_RADII.head] });
+  fixed('neck_fixed', 'chest', 'head', off('neck'));
+
+  for (const s of ['l', 'r']) {
+    const S = s === 'l' ? 'left' : 'right';
+    // ---- braccio: spalla (3) + gomito (1) + avambraccio (1) + polso (2)
+    link(`${S}_upper_arm`, { capsule: [[0, 0, 0], seg(`${s}Elbow`), BODY_RADII.upperArm] });
+    ball(`${S}_shoulder`, 'chest', `${S}_upper_arm`, toZup(sub(R[`${s}Shoulder`], R.neck)),
+      [L.shoulderFlex, L.shoulderAdd, L.shoulderRot]);
+    link(`${S}_forearm`, { capsule: [[0, 0, 0], seg(`${s}Wrist`), BODY_RADII.forearm] });
+    joint(`${S}_elbow`, `${S}_upper_arm`, `${S}_forearm`, off(`${s}Elbow`), AX.y, L.elbowFlex);
+    link(`${S}_forearm_rot`, { mass: 0.01 });
+    joint(`${S}_forearm_pron`, `${S}_forearm`, `${S}_forearm_rot`, off(`${s}Wrist`), AX.z, L.forearmPron);
+    link(`${S}_hand`, { capsule: [[0, 0, 0], [0, 0, r4(-b.hand[s].wristToKnuckles)], BODY_RADII.hand] });
+    link(`${S}_wrist_mid`, { mass: 0.01 });
+    joint(`${S}_wrist_flex`, `${S}_forearm_rot`, `${S}_wrist_mid`, [0, 0, 0], AX.y, L.wristFlex);
+    joint(`${S}_wrist_dev`, `${S}_wrist_mid`, `${S}_hand`, [0, 0, 0], AX.x, L.wristDev);
+
+    // ---- gamba: anca (3) + ginocchio (1) + caviglia (1)
+    link(`${S}_thigh`, { capsule: [[0, 0, 0], seg(`${s}Knee`), BODY_RADII.thigh] });
+    ball(`${S}_hip`, 'pelvis', `${S}_thigh`, off(`${s}Hip`), [L.hipFlex, L.hipAbd, L.hipRot]);
+    link(`${S}_shank`, { capsule: [[0, 0, 0], seg(`${s}Ankle`), BODY_RADII.shin] });
+    joint(`${S}_knee`, `${S}_thigh`, `${S}_shank`, off(`${s}Knee`), AX.y, L.kneeFlex);
+    link(`${S}_foot`, { capsule: [[0, 0, 0], seg(`${s}Toe`), 0.03] });
+    joint(`${S}_ankle`, `${S}_shank`, `${S}_foot`, off(`${s}Ankle`), AX.y, L.ankleDorsi);
+  }
+  p(`</robot>`);
+  return lines.join('\n') + '\n';
+}
+
+mkdirSync(out, { recursive: true });
+for (const name of ['tori', 'uke']) {
+  const file = join(out, `${name}.urdf`);
+  writeFileSync(file, urdfFor(name));
+  const b = BODIES[name];
+  console.log(`${file}  (altezza ${b.height} m, braccio ${((b.boneLength.rElbow + b.boneLength.rWrist) * 100).toFixed(0)} cm, gamba ${((b.boneLength.rKnee + b.boneLength.rAnkle) * 100).toFixed(0)} cm)`);
+}
+
+// Mappa fra i giunti del progetto (JOINTS, Y-alto) e il modello URDF: per ogni giunto, il link su cui si
+// trova e lo scostamento dall'origine di quel link, gia' in Z-alto. Serve a esprimere i vincoli sui punti
+// anatomici senza riscrivere a mano la corrispondenza (che diverge alla prima modifica dello scheletro).
+for (const name of ['tori', 'uke']) {
+  const R = BODIES[name].rest;
+  const off2 = (j) => toZup(sub(R[j], R[PARENT[j]]));
+  const map = {
+    pelvis: ['pelvis', [0, 0, 0]],
+    spine: ['chest', [0, 0, 0]],
+    neck: ['chest', off2('neck')],
+    head: ['head', [0, 0, 0]],
+  };
+  for (const s of ['l', 'r']) {
+    const S = s === 'l' ? 'left' : 'right';
+    map[`${s}Shoulder`] = [`${S}_upper_arm`, [0, 0, 0]];
+    map[`${s}Elbow`] = [`${S}_forearm`, [0, 0, 0]];
+    map[`${s}Wrist`] = [`${S}_hand`, [0, 0, 0]];
+    map[`${s}Hip`] = [`${S}_thigh`, [0, 0, 0]];
+    map[`${s}Knee`] = [`${S}_shank`, [0, 0, 0]];
+    map[`${s}Ankle`] = [`${S}_foot`, [0, 0, 0]];
+    map[`${s}Toe`] = [`${S}_foot`, off2(`${s}Toe`)];
+  }
+  const file = join(out, `${name}.jointmap.json`);
+  writeFileSync(file, JSON.stringify(map, null, 1) + '\n');
+  console.log(`${file}  (${Object.keys(map).length} giunti)`);
+}
