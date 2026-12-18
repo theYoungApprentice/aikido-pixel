@@ -1,0 +1,6903 @@
+{
+  "schemaVersion": 1,
+  "id": "tachi.katate-dori-ai-hanmi.ikkyo",
+  "kind": "combo",
+  "variant": "omote",
+  "status": "draft",
+  "title": "Katate-dori ai-hanmi – Ikkyo (omote)",
+  "note": "Kihon, generato da web/scripts/authoring/ikkyo-omote.mjs (modificare li'). Tempi e altezze ricavati da un video di kihon del 6° kyu del dojo: la mano presa resta bassa al fianco di tori durante uscita e rotazione dei fianchi, poi il braccio di uke sale davanti al viso di tori; taglio a piedi fermi con il braccio di uke al fianco (il piede destro ruota verso l'esterno), solo dopo irimi. La destra di tori non afferra mai: si libera dalla presa per rotazione di bacino e polso e si appoggia sul polso di uke (di taglio fino al taglio, poi di palmo); la sinistra afferra il gomito di uke e lo ruota verso l'alto prima del taglio. Variante con resistenza: tachi.katate-dori-ai-hanmi.ikkyo.resistenza. Chiusura da rivedere.",
+  "actors": [
+    "tori",
+    "uke"
+  ],
+  "invariants": {
+    "noGrip": [
+      "tori.r"
+    ]
+  },
+  "phases": [
+    {
+      "id": "attacco",
+      "actors": [
+        "uke"
+      ],
+      "time": [
+        0,
+        0.6
+      ],
+      "intent": "uke entra con un passo lungo e afferra il polso destro di tori",
+      "source": "inferred",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "noPenetration": true
+    },
+    {
+      "id": "uscita",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        0.6,
+        1.69
+      ],
+      "intent": "taisabaki in avanti e di lato (il sinistro passa avanti) mentre la mano presa gira (uke nagashi) e sale: il braccio di uke viene portato in alto ed esteso",
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.13
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        }
+      ],
+      "withinShoulders": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "margin": 0.03
+        },
+        {
+          "actor": "tori",
+          "side": "l",
+          "margin": 0.03
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "holds": [
+        {
+          "actor": "uke",
+          "side": "r",
+          "on": "tori.rWrist"
+        }
+      ],
+      "elbowBend": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "minDeg": 65,
+          "maxDeg": 85
+        }
+      ],
+      "planted": [
+        "uke.r",
+        "uke.l"
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "min": 0.08
+        }
+      ]
+    },
+    {
+      "id": "giro",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        1.69,
+        2.08
+      ],
+      "intent": "il bacino di tori ruota di 90 gradi sul proprio asse, a piedi fermi che ruotano sul posto: il braccio di uke, tenuto esteso e parallelo ai fianchi, viene tagliato giu' e uke perde l'equilibrio fino a cercare terra con la mano libera",
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.13
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        }
+      ],
+      "withinShoulders": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "margin": 0.03
+        },
+        {
+          "actor": "tori",
+          "side": "l",
+          "margin": 0.03
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "after": [
+        "uscita"
+      ],
+      "holds": [
+        {
+          "actor": "uke",
+          "side": "r",
+          "on": "tori.rWrist"
+        }
+      ],
+      "elbowBend": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "minDeg": 65,
+          "maxDeg": 85
+        }
+      ],
+      "planted": [
+        "tori.r",
+        "tori.l",
+        "uke.r",
+        "uke.l"
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "max": 0.05
+        }
+      ],
+      "footTurn": [
+        {
+          "actor": "tori",
+          "foot": "r",
+          "minDeg": 10
+        }
+      ]
+    },
+    {
+      "id": "taglio",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        2.08,
+        2.72
+      ],
+      "intent": "uke ha perso la presa (Stenudd: a meta' tecnica) e la destra di tori resta appoggiata di taglio sul suo polso, senza afferrare: il bacino finisce di ruotare e il braccio di uke scende, tenuto esteso e lontano dal corpo di tori",
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.13
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        }
+      ],
+      "withinShoulders": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "margin": 0.03
+        },
+        {
+          "actor": "tori",
+          "side": "l",
+          "margin": 0.03
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "after": [
+        "giro"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "edge"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ],
+      "elbowBend": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "minDeg": 57,
+          "maxDeg": 93
+        }
+      ],
+      "planted": [
+        "tori.r",
+        "tori.l",
+        "uke.r",
+        "uke.l"
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "max": 0.05
+        }
+      ],
+      "footTurn": [
+        {
+          "actor": "tori",
+          "foot": "r",
+          "minDeg": 60
+        }
+      ],
+      "limbRoll": [
+        {
+          "actor": "uke",
+          "limb": "r",
+          "minDeg": 30
+        }
+      ]
+    },
+    {
+      "id": "irimi",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        2.72,
+        3.92
+      ],
+      "intent": "solo dopo la torsione: entra il piede destro e tori avanza verso uke; uke ha mollato e la destra di tori si appoggia di palmo sul suo polso, senza afferrare",
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.16
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        }
+      ],
+      "jointAbove": [
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rShoulder"
+        },
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rElbow"
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "after": [
+        "taglio"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "flat"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "min": 0.3
+        }
+      ]
+    },
+    {
+      "id": "caduta",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        3.92,
+        5.16
+      ],
+      "intent": "uke scende sulle ginocchia, poi sulle mani, poi a faccia in giu'; tori ruota e lo segue, destra di palmo sul polso (senza afferrare), sinistra sopra il gomito",
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.16
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        }
+      ],
+      "jointAbove": [
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rShoulder"
+        },
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rElbow"
+        }
+      ],
+      "source": "inferred",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "after": [
+        "irimi"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "flat"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ]
+    },
+    {
+      "id": "osae",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        5.16,
+        6.31
+      ],
+      "intent": "controllo a terra: ginocchio sinistro vicino all'ascella, destro vicino al polso; la destra di palmo sul polso, senza afferrare",
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.16
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        }
+      ],
+      "source": "inferred",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "after": [
+        "caduta"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "flat"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ]
+    }
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "label": "Ma-ai: tori in guardia (ai-hanmi), destra avanti di taglio, sinistra davanti al centro",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.86,
+            -0.45
+          ],
+          "spine": [
+            0.008,
+            1.076,
+            -0.437
+          ],
+          "neck": [
+            0.02,
+            1.419,
+            -0.416
+          ],
+          "head": [
+            0.035,
+            1.518,
+            -0.389
+          ],
+          "lShoulder": [
+            0.203,
+            1.312,
+            -0.479
+          ],
+          "lElbow": [
+            0.194,
+            1.063,
+            -0.509
+          ],
+          "lWrist": [
+            0.166,
+            0.978,
+            -0.258
+          ],
+          "rShoulder": [
+            -0.127,
+            1.312,
+            -0.288
+          ],
+          "rElbow": [
+            -0.103,
+            1.065,
+            -0.251
+          ],
+          "rWrist": [
+            0.1,
+            1.038,
+            -0.08
+          ],
+          "lHip": [
+            0.094,
+            0.854,
+            -0.505
+          ],
+          "lKnee": [
+            0.188,
+            0.449,
+            -0.461
+          ],
+          "lAnkle": [
+            0.126,
+            0.071,
+            -0.673
+          ],
+          "lToe": [
+            0.25,
+            0.008,
+            -0.651
+          ],
+          "rHip": [
+            -0.094,
+            0.854,
+            -0.395
+          ],
+          "rKnee": [
+            -0.017,
+            0.505,
+            -0.179
+          ],
+          "rAnkle": [
+            -0.048,
+            0.071,
+            -0.133
+          ],
+          "rToe": [
+            -0.027,
+            0.008,
+            -0.009
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.866,
+              0,
+              -0.5
+            ]
+          }
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.02,
+            0.86,
+            1
+          ],
+          "spine": [
+            0.016,
+            1.076,
+            0.986
+          ],
+          "neck": [
+            0.009,
+            1.414,
+            0.963
+          ],
+          "head": [
+            0,
+            1.511,
+            0.933
+          ],
+          "lShoulder": [
+            -0.177,
+            1.308,
+            0.983
+          ],
+          "lElbow": [
+            -0.203,
+            1.061,
+            1.002
+          ],
+          "lWrist": [
+            -0.22,
+            0.807,
+            0.945
+          ],
+          "rShoulder": [
+            0.174,
+            1.308,
+            0.876
+          ],
+          "rElbow": [
+            0.206,
+            1.061,
+            0.877
+          ],
+          "rWrist": [
+            0.188,
+            0.807,
+            0.82
+          ],
+          "lHip": [
+            -0.077,
+            0.856,
+            1.045
+          ],
+          "lKnee": [
+            -0.107,
+            0.445,
+            1.123
+          ],
+          "lAnkle": [
+            -0.07,
+            0.071,
+            1.329
+          ],
+          "lToe": [
+            -0.19,
+            0.008,
+            1.297
+          ],
+          "rHip": [
+            0.117,
+            0.856,
+            0.955
+          ],
+          "rKnee": [
+            0.069,
+            0.495,
+            0.748
+          ],
+          "rAnkle": [
+            0.096,
+            0.071,
+            0.689
+          ],
+          "rToe": [
+            0.086,
+            0.008,
+            0.565
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.31,
+      "label": "Uke entra: il piede destro avanza",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.86,
+            -0.45
+          ],
+          "spine": [
+            0.008,
+            1.076,
+            -0.437
+          ],
+          "neck": [
+            0.02,
+            1.419,
+            -0.416
+          ],
+          "head": [
+            0.035,
+            1.518,
+            -0.389
+          ],
+          "lShoulder": [
+            0.203,
+            1.312,
+            -0.479
+          ],
+          "lElbow": [
+            0.194,
+            1.063,
+            -0.509
+          ],
+          "lWrist": [
+            0.166,
+            0.978,
+            -0.258
+          ],
+          "rShoulder": [
+            -0.127,
+            1.312,
+            -0.288
+          ],
+          "rElbow": [
+            -0.103,
+            1.065,
+            -0.251
+          ],
+          "rWrist": [
+            0.1,
+            1.038,
+            -0.08
+          ],
+          "lHip": [
+            0.094,
+            0.854,
+            -0.505
+          ],
+          "lKnee": [
+            0.188,
+            0.449,
+            -0.461
+          ],
+          "lAnkle": [
+            0.126,
+            0.071,
+            -0.673
+          ],
+          "lToe": [
+            0.25,
+            0.008,
+            -0.651
+          ],
+          "rHip": [
+            -0.094,
+            0.854,
+            -0.395
+          ],
+          "rKnee": [
+            -0.017,
+            0.505,
+            -0.179
+          ],
+          "rAnkle": [
+            -0.048,
+            0.071,
+            -0.133
+          ],
+          "rToe": [
+            -0.027,
+            0.008,
+            -0.009
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.866,
+              0,
+              -0.5
+            ]
+          }
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.01,
+            0.86,
+            0.68
+          ],
+          "spine": [
+            -0.001,
+            1.073,
+            0.644
+          ],
+          "neck": [
+            -0.018,
+            1.407,
+            0.588
+          ],
+          "head": [
+            -0.03,
+            1.501,
+            0.549
+          ],
+          "lShoulder": [
+            -0.199,
+            1.299,
+            0.619
+          ],
+          "lElbow": [
+            -0.224,
+            1.052,
+            0.637
+          ],
+          "lWrist": [
+            -0.242,
+            0.798,
+            0.581
+          ],
+          "rShoulder": [
+            0.149,
+            1.299,
+            0.513
+          ],
+          "rElbow": [
+            0.181,
+            1.105,
+            0.36
+          ],
+          "rWrist": [
+            0.199,
+            0.923,
+            0.174
+          ],
+          "lHip": [
+            -0.087,
+            0.856,
+            0.725
+          ],
+          "lKnee": [
+            -0.09,
+            0.514,
+            0.967
+          ],
+          "lAnkle": [
+            -0.075,
+            0.182,
+            1.239
+          ],
+          "lToe": [
+            -0.195,
+            0.119,
+            1.207
+          ],
+          "rHip": [
+            0.107,
+            0.856,
+            0.635
+          ],
+          "rKnee": [
+            0.022,
+            0.565,
+            0.345
+          ],
+          "rAnkle": [
+            0.084,
+            0.141,
+            0.329
+          ],
+          "rToe": [
+            0.074,
+            0.078,
+            0.205
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.6,
+      "label": "Presa: uke afferra il polso destro di tori",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.86,
+            -0.45
+          ],
+          "spine": [
+            0.008,
+            1.076,
+            -0.437
+          ],
+          "neck": [
+            0.02,
+            1.419,
+            -0.416
+          ],
+          "head": [
+            0.035,
+            1.518,
+            -0.389
+          ],
+          "lShoulder": [
+            0.203,
+            1.312,
+            -0.479
+          ],
+          "lElbow": [
+            0.194,
+            1.063,
+            -0.509
+          ],
+          "lWrist": [
+            0.166,
+            0.978,
+            -0.258
+          ],
+          "rShoulder": [
+            -0.127,
+            1.312,
+            -0.288
+          ],
+          "rElbow": [
+            -0.103,
+            1.065,
+            -0.251
+          ],
+          "rWrist": [
+            0.1,
+            1.038,
+            -0.08
+          ],
+          "lHip": [
+            0.094,
+            0.854,
+            -0.505
+          ],
+          "lKnee": [
+            0.188,
+            0.449,
+            -0.461
+          ],
+          "lAnkle": [
+            0.126,
+            0.071,
+            -0.673
+          ],
+          "lToe": [
+            0.25,
+            0.008,
+            -0.651
+          ],
+          "rHip": [
+            -0.094,
+            0.854,
+            -0.395
+          ],
+          "rKnee": [
+            -0.017,
+            0.505,
+            -0.179
+          ],
+          "rAnkle": [
+            -0.048,
+            0.071,
+            -0.133
+          ],
+          "rToe": [
+            -0.027,
+            0.008,
+            -0.009
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.866,
+              0,
+              -0.5
+            ]
+          }
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.86,
+            0.4
+          ],
+          "spine": [
+            -0.015,
+            1.068,
+            0.342
+          ],
+          "neck": [
+            -0.04,
+            1.394,
+            0.252
+          ],
+          "head": [
+            -0.052,
+            1.483,
+            0.205
+          ],
+          "lShoulder": [
+            -0.216,
+            1.286,
+            0.288
+          ],
+          "lElbow": [
+            -0.242,
+            1.039,
+            0.306
+          ],
+          "lWrist": [
+            -0.258,
+            0.786,
+            0.249
+          ],
+          "rShoulder": [
+            0.131,
+            1.286,
+            0.195
+          ],
+          "rElbow": [
+            0.159,
+            1.041,
+            0.225
+          ],
+          "rWrist": [
+            0.089,
+            1.085,
+            -0.022
+          ],
+          "lHip": [
+            -0.097,
+            0.856,
+            0.445
+          ],
+          "lKnee": [
+            -0.127,
+            0.445,
+            0.523
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.097,
+            0.856,
+            0.355
+          ],
+          "rKnee": [
+            0.049,
+            0.495,
+            0.148
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.7,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.034,
+            0.85,
+            -0.47
+          ],
+          "spine": [
+            0.042,
+            1.066,
+            -0.457
+          ],
+          "neck": [
+            0.054,
+            1.409,
+            -0.436
+          ],
+          "head": [
+            0.069,
+            1.508,
+            -0.409
+          ],
+          "lShoulder": [
+            0.237,
+            1.302,
+            -0.499
+          ],
+          "lElbow": [
+            0.228,
+            1.053,
+            -0.529
+          ],
+          "lWrist": [
+            0.2,
+            0.968,
+            -0.278
+          ],
+          "rShoulder": [
+            -0.093,
+            1.302,
+            -0.308
+          ],
+          "rElbow": [
+            -0.047,
+            1.059,
+            -0.268
+          ],
+          "rWrist": [
+            0.138,
+            1.053,
+            -0.076
+          ],
+          "lHip": [
+            0.128,
+            0.844,
+            -0.525
+          ],
+          "lKnee": [
+            0.235,
+            0.443,
+            -0.479
+          ],
+          "lAnkle": [
+            0.177,
+            0.071,
+            -0.702
+          ],
+          "lToe": [
+            0.301,
+            0.008,
+            -0.68
+          ],
+          "rHip": [
+            -0.06,
+            0.844,
+            -0.415
+          ],
+          "rKnee": [
+            0.005,
+            0.502,
+            -0.184
+          ],
+          "rAnkle": [
+            -0.048,
+            0.071,
+            -0.133
+          ],
+          "rToe": [
+            -0.027,
+            0.008,
+            -0.009
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.27,
+              0.37,
+              -0.733
+            ]
+          }
+        },
+        "slide": [
+          "l",
+          "r"
+        ]
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.003,
+            0.86,
+            0.392
+          ],
+          "spine": [
+            -0.005,
+            1.074,
+            0.359
+          ],
+          "neck": [
+            -0.018,
+            1.408,
+            0.308
+          ],
+          "head": [
+            -0.027,
+            1.503,
+            0.27
+          ],
+          "lShoulder": [
+            -0.201,
+            1.301,
+            0.327
+          ],
+          "lElbow": [
+            -0.227,
+            1.054,
+            0.344
+          ],
+          "lWrist": [
+            -0.242,
+            0.8,
+            0.287
+          ],
+          "rShoulder": [
+            0.152,
+            1.301,
+            0.239
+          ],
+          "rElbow": [
+            0.174,
+            1.053,
+            0.229
+          ],
+          "rWrist": [
+            0.117,
+            1.1,
+            -0.021
+          ],
+          "lHip": [
+            -0.095,
+            0.856,
+            0.436
+          ],
+          "lKnee": [
+            -0.121,
+            0.448,
+            0.526
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.101,
+            0.856,
+            0.348
+          ],
+          "rKnee": [
+            0.05,
+            0.496,
+            0.14
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.86,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.087,
+            0.85,
+            -0.5
+          ],
+          "spine": [
+            0.095,
+            1.066,
+            -0.487
+          ],
+          "neck": [
+            0.107,
+            1.409,
+            -0.466
+          ],
+          "head": [
+            0.122,
+            1.508,
+            -0.439
+          ],
+          "lShoulder": [
+            0.29,
+            1.302,
+            -0.529
+          ],
+          "lElbow": [
+            0.281,
+            1.053,
+            -0.559
+          ],
+          "lWrist": [
+            0.253,
+            0.968,
+            -0.308
+          ],
+          "rShoulder": [
+            -0.04,
+            1.302,
+            -0.338
+          ],
+          "rElbow": [
+            0.007,
+            1.059,
+            -0.299
+          ],
+          "rWrist": [
+            0.191,
+            1.053,
+            -0.106
+          ],
+          "lHip": [
+            0.181,
+            0.844,
+            -0.555
+          ],
+          "lKnee": [
+            0.298,
+            0.444,
+            -0.524
+          ],
+          "lAnkle": [
+            0.257,
+            0.071,
+            -0.749
+          ],
+          "lToe": [
+            0.381,
+            0.008,
+            -0.727
+          ],
+          "rHip": [
+            -0.007,
+            0.844,
+            -0.445
+          ],
+          "rKnee": [
+            0.025,
+            0.495,
+            -0.218
+          ],
+          "rAnkle": [
+            -0.044,
+            0.071,
+            -0.135
+          ],
+          "rToe": [
+            -0.023,
+            0.008,
+            -0.011
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.27,
+              0.48,
+              -0.733
+            ]
+          }
+        },
+        "slide": [
+          "l",
+          "r"
+        ]
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.007,
+            0.86,
+            0.378
+          ],
+          "spine": [
+            -0.003,
+            1.073,
+            0.338
+          ],
+          "neck": [
+            -0.019,
+            1.405,
+            0.275
+          ],
+          "head": [
+            -0.029,
+            1.498,
+            0.235
+          ],
+          "lShoulder": [
+            -0.2,
+            1.297,
+            0.299
+          ],
+          "lElbow": [
+            -0.226,
+            1.05,
+            0.316
+          ],
+          "lWrist": [
+            -0.241,
+            0.797,
+            0.258
+          ],
+          "rShoulder": [
+            0.152,
+            1.297,
+            0.211
+          ],
+          "rElbow": [
+            0.2,
+            1.053,
+            0.205
+          ],
+          "rWrist": [
+            0.168,
+            1.097,
+            -0.05
+          ],
+          "lHip": [
+            -0.091,
+            0.856,
+            0.422
+          ],
+          "lKnee": [
+            -0.111,
+            0.453,
+            0.536
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.105,
+            0.856,
+            0.334
+          ],
+          "rKnee": [
+            0.049,
+            0.498,
+            0.125
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.06,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.15,
+            0.85,
+            -0.537
+          ],
+          "spine": [
+            0.158,
+            1.066,
+            -0.524
+          ],
+          "neck": [
+            0.17,
+            1.409,
+            -0.503
+          ],
+          "head": [
+            0.185,
+            1.508,
+            -0.476
+          ],
+          "lShoulder": [
+            0.353,
+            1.302,
+            -0.566
+          ],
+          "lElbow": [
+            0.344,
+            1.053,
+            -0.596
+          ],
+          "lWrist": [
+            0.316,
+            0.968,
+            -0.345
+          ],
+          "rShoulder": [
+            0.023,
+            1.302,
+            -0.375
+          ],
+          "rElbow": [
+            0.07,
+            1.059,
+            -0.336
+          ],
+          "rWrist": [
+            0.254,
+            1.053,
+            -0.143
+          ],
+          "lHip": [
+            0.244,
+            0.844,
+            -0.592
+          ],
+          "lKnee": [
+            0.372,
+            0.446,
+            -0.579
+          ],
+          "lAnkle": [
+            0.351,
+            0.071,
+            -0.803
+          ],
+          "lToe": [
+            0.475,
+            0.008,
+            -0.781
+          ],
+          "rHip": [
+            0.056,
+            0.844,
+            -0.482
+          ],
+          "rKnee": [
+            0.114,
+            0.501,
+            -0.251
+          ],
+          "rAnkle": [
+            0.057,
+            0.071,
+            -0.193
+          ],
+          "rToe": [
+            0.078,
+            0.008,
+            -0.069
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.27,
+              0.61,
+              -0.733
+            ]
+          }
+        },
+        "slide": [
+          "l",
+          "r"
+        ]
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.012,
+            0.86,
+            0.363
+          ],
+          "spine": [
+            0.001,
+            1.071,
+            0.316
+          ],
+          "neck": [
+            -0.016,
+            1.401,
+            0.241
+          ],
+          "head": [
+            -0.026,
+            1.493,
+            0.198
+          ],
+          "lShoulder": [
+            -0.196,
+            1.293,
+            0.265
+          ],
+          "lElbow": [
+            -0.223,
+            1.046,
+            0.282
+          ],
+          "lWrist": [
+            -0.236,
+            0.792,
+            0.224
+          ],
+          "rShoulder": [
+            0.156,
+            1.293,
+            0.184
+          ],
+          "rElbow": [
+            0.237,
+            1.058,
+            0.172
+          ],
+          "rWrist": [
+            0.23,
+            1.096,
+            -0.086
+          ],
+          "lHip": [
+            -0.087,
+            0.856,
+            0.405
+          ],
+          "lKnee": [
+            -0.097,
+            0.463,
+            0.549
+          ],
+          "lAnkle": [
+            -0.09,
+            0.073,
+            0.728
+          ],
+          "lToe": [
+            -0.21,
+            0.01,
+            0.696
+          ],
+          "rHip": [
+            0.111,
+            0.856,
+            0.321
+          ],
+          "rKnee": [
+            0.051,
+            0.499,
+            0.111
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.19,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.177,
+            0.85,
+            -0.552
+          ],
+          "spine": [
+            0.185,
+            1.066,
+            -0.539
+          ],
+          "neck": [
+            0.197,
+            1.409,
+            -0.518
+          ],
+          "head": [
+            0.212,
+            1.508,
+            -0.491
+          ],
+          "lShoulder": [
+            0.38,
+            1.302,
+            -0.581
+          ],
+          "lElbow": [
+            0.371,
+            1.053,
+            -0.611
+          ],
+          "lWrist": [
+            0.343,
+            0.968,
+            -0.36
+          ],
+          "rShoulder": [
+            0.05,
+            1.302,
+            -0.39
+          ],
+          "rElbow": [
+            0.097,
+            1.059,
+            -0.351
+          ],
+          "rWrist": [
+            0.281,
+            1.053,
+            -0.158
+          ],
+          "lHip": [
+            0.271,
+            0.844,
+            -0.607
+          ],
+          "lKnee": [
+            0.396,
+            0.445,
+            -0.588
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.083,
+            0.844,
+            -0.497
+          ],
+          "rKnee": [
+            0.151,
+            0.503,
+            -0.266
+          ],
+          "rAnkle": [
+            0.099,
+            0.071,
+            -0.218
+          ],
+          "rToe": [
+            0.12,
+            0.008,
+            -0.094
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.27,
+              0.665,
+              -0.733
+            ]
+          }
+        },
+        "slide": [
+          "l",
+          "r"
+        ]
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.015,
+            0.86,
+            0.356
+          ],
+          "spine": [
+            0.004,
+            1.07,
+            0.305
+          ],
+          "neck": [
+            -0.013,
+            1.399,
+            0.225
+          ],
+          "head": [
+            -0.023,
+            1.49,
+            0.179
+          ],
+          "lShoulder": [
+            -0.192,
+            1.291,
+            0.248
+          ],
+          "lElbow": [
+            -0.22,
+            1.044,
+            0.264
+          ],
+          "lWrist": [
+            -0.232,
+            0.79,
+            0.206
+          ],
+          "rShoulder": [
+            0.16,
+            1.291,
+            0.173
+          ],
+          "rElbow": [
+            0.258,
+            1.062,
+            0.158
+          ],
+          "rWrist": [
+            0.257,
+            1.095,
+            -0.101
+          ],
+          "lHip": [
+            -0.084,
+            0.856,
+            0.396
+          ],
+          "lKnee": [
+            -0.095,
+            0.464,
+            0.544
+          ],
+          "lAnkle": [
+            -0.09,
+            0.076,
+            0.727
+          ],
+          "lToe": [
+            -0.21,
+            0.013,
+            0.695
+          ],
+          "rHip": [
+            0.114,
+            0.856,
+            0.316
+          ],
+          "rKnee": [
+            0.054,
+            0.499,
+            0.105
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.42,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.213,
+            0.85,
+            -0.573
+          ],
+          "spine": [
+            0.221,
+            1.066,
+            -0.56
+          ],
+          "neck": [
+            0.233,
+            1.409,
+            -0.539
+          ],
+          "head": [
+            0.248,
+            1.508,
+            -0.512
+          ],
+          "lShoulder": [
+            0.416,
+            1.302,
+            -0.602
+          ],
+          "lElbow": [
+            0.407,
+            1.053,
+            -0.632
+          ],
+          "lWrist": [
+            0.379,
+            0.968,
+            -0.381
+          ],
+          "rShoulder": [
+            0.086,
+            1.302,
+            -0.411
+          ],
+          "rElbow": [
+            0.133,
+            1.059,
+            -0.372
+          ],
+          "rWrist": [
+            0.317,
+            1.053,
+            -0.179
+          ],
+          "lHip": [
+            0.307,
+            0.844,
+            -0.628
+          ],
+          "lKnee": [
+            0.419,
+            0.443,
+            -0.589
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.119,
+            0.844,
+            -0.518
+          ],
+          "rKnee": [
+            0.2,
+            0.505,
+            -0.288
+          ],
+          "rAnkle": [
+            0.157,
+            0.071,
+            -0.252
+          ],
+          "rToe": [
+            0.178,
+            0.008,
+            -0.128
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.27,
+              0.74,
+              -0.733
+            ]
+          }
+        },
+        "slide": [
+          "l",
+          "r"
+        ]
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.014,
+            0.86,
+            0.356
+          ],
+          "spine": [
+            0.003,
+            1.069,
+            0.301
+          ],
+          "neck": [
+            -0.013,
+            1.396,
+            0.215
+          ],
+          "head": [
+            -0.023,
+            1.487,
+            0.168
+          ],
+          "lShoulder": [
+            -0.192,
+            1.289,
+            0.237
+          ],
+          "lElbow": [
+            -0.22,
+            1.042,
+            0.252
+          ],
+          "lWrist": [
+            -0.231,
+            0.788,
+            0.194
+          ],
+          "rShoulder": [
+            0.161,
+            1.289,
+            0.168
+          ],
+          "rElbow": [
+            0.278,
+            1.071,
+            0.137
+          ],
+          "rWrist": [
+            0.29,
+            1.096,
+            -0.122
+          ],
+          "lHip": [
+            -0.086,
+            0.856,
+            0.394
+          ],
+          "lKnee": [
+            -0.096,
+            0.464,
+            0.542
+          ],
+          "lAnkle": [
+            -0.091,
+            0.076,
+            0.726
+          ],
+          "lToe": [
+            -0.21,
+            0.014,
+            0.694
+          ],
+          "rHip": [
+            0.114,
+            0.856,
+            0.318
+          ],
+          "rKnee": [
+            0.056,
+            0.499,
+            0.106
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.56,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.232,
+            0.85,
+            -0.584
+          ],
+          "spine": [
+            0.24,
+            1.066,
+            -0.571
+          ],
+          "neck": [
+            0.252,
+            1.409,
+            -0.55
+          ],
+          "head": [
+            0.267,
+            1.508,
+            -0.523
+          ],
+          "lShoulder": [
+            0.435,
+            1.302,
+            -0.613
+          ],
+          "lElbow": [
+            0.426,
+            1.053,
+            -0.643
+          ],
+          "lWrist": [
+            0.398,
+            0.968,
+            -0.392
+          ],
+          "rShoulder": [
+            0.105,
+            1.302,
+            -0.422
+          ],
+          "rElbow": [
+            0.152,
+            1.059,
+            -0.383
+          ],
+          "rWrist": [
+            0.336,
+            1.053,
+            -0.19
+          ],
+          "lHip": [
+            0.326,
+            0.844,
+            -0.639
+          ],
+          "lKnee": [
+            0.43,
+            0.442,
+            -0.59
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.138,
+            0.844,
+            -0.529
+          ],
+          "rKnee": [
+            0.225,
+            0.506,
+            -0.3
+          ],
+          "rAnkle": [
+            0.188,
+            0.071,
+            -0.27
+          ],
+          "rToe": [
+            0.209,
+            0.008,
+            -0.146
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.27,
+              0.78,
+              -0.733
+            ]
+          }
+        },
+        "slide": [
+          "l",
+          "r"
+        ]
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.015,
+            0.86,
+            0.351
+          ],
+          "spine": [
+            0.004,
+            1.068,
+            0.292
+          ],
+          "neck": [
+            -0.014,
+            1.394,
+            0.201
+          ],
+          "head": [
+            -0.024,
+            1.483,
+            0.153
+          ],
+          "lShoulder": [
+            -0.193,
+            1.286,
+            0.224
+          ],
+          "lElbow": [
+            -0.22,
+            1.039,
+            0.24
+          ],
+          "lWrist": [
+            -0.231,
+            0.786,
+            0.182
+          ],
+          "rShoulder": [
+            0.16,
+            1.286,
+            0.156
+          ],
+          "rElbow": [
+            0.289,
+            1.076,
+            0.126
+          ],
+          "rWrist": [
+            0.308,
+            1.096,
+            -0.134
+          ],
+          "lHip": [
+            -0.085,
+            0.856,
+            0.389
+          ],
+          "lKnee": [
+            -0.095,
+            0.465,
+            0.54
+          ],
+          "lAnkle": [
+            -0.091,
+            0.078,
+            0.726
+          ],
+          "lToe": [
+            -0.21,
+            0.016,
+            0.694
+          ],
+          "rHip": [
+            0.115,
+            0.856,
+            0.313
+          ],
+          "rKnee": [
+            0.056,
+            0.499,
+            0.101
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.69,
+      "label": "Fine uscita: il sinistro e' avanti a sinistra; il braccio di uke e' alto ed esteso",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.85,
+            -0.59
+          ],
+          "spine": [
+            0.25,
+            1.066,
+            -0.577
+          ],
+          "neck": [
+            0.262,
+            1.409,
+            -0.556
+          ],
+          "head": [
+            0.277,
+            1.508,
+            -0.529
+          ],
+          "lShoulder": [
+            0.445,
+            1.302,
+            -0.619
+          ],
+          "lElbow": [
+            0.436,
+            1.053,
+            -0.649
+          ],
+          "lWrist": [
+            0.408,
+            0.968,
+            -0.398
+          ],
+          "rShoulder": [
+            0.115,
+            1.302,
+            -0.428
+          ],
+          "rElbow": [
+            0.169,
+            1.061,
+            -0.385
+          ],
+          "rWrist": [
+            0.35,
+            1.052,
+            -0.189
+          ],
+          "lHip": [
+            0.336,
+            0.844,
+            -0.645
+          ],
+          "lKnee": [
+            0.436,
+            0.442,
+            -0.591
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.148,
+            0.844,
+            -0.535
+          ],
+          "rKnee": [
+            0.233,
+            0.506,
+            -0.306
+          ],
+          "rAnkle": [
+            0.194,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.215,
+            0.008,
+            -0.149
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.866,
+              0,
+              0.5
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.023,
+              0.9,
+              -0.36
+            ]
+          }
+        },
+        "slide": [
+          "l",
+          "r"
+        ]
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0.028,
+            0.84,
+            0.324
+          ],
+          "spine": [
+            0.025,
+            1.055,
+            0.294
+          ],
+          "neck": [
+            0.02,
+            1.39,
+            0.247
+          ],
+          "head": [
+            0.016,
+            1.485,
+            0.21
+          ],
+          "lShoulder": [
+            -0.164,
+            1.283,
+            0.239
+          ],
+          "lElbow": [
+            -0.193,
+            1.036,
+            0.252
+          ],
+          "lWrist": [
+            -0.199,
+            0.782,
+            0.194
+          ],
+          "rShoulder": [
+            0.198,
+            1.283,
+            0.201
+          ],
+          "rElbow": [
+            0.322,
+            1.08,
+            0.127
+          ],
+          "rWrist": [
+            0.325,
+            1.096,
+            -0.133
+          ],
+          "lHip": [
+            -0.074,
+            0.836,
+            0.357
+          ],
+          "lKnee": [
+            -0.089,
+            0.452,
+            0.524
+          ],
+          "lAnkle": [
+            -0.09,
+            0.074,
+            0.727
+          ],
+          "lToe": [
+            -0.21,
+            0.011,
+            0.695
+          ],
+          "rHip": [
+            0.13,
+            0.836,
+            0.291
+          ],
+          "rKnee": [
+            0.058,
+            0.498,
+            0.054
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.82,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.844,
+            -0.59
+          ],
+          "spine": [
+            0.25,
+            1.059,
+            -0.573
+          ],
+          "neck": [
+            0.263,
+            1.403,
+            -0.546
+          ],
+          "head": [
+            0.277,
+            1.5,
+            -0.516
+          ],
+          "lShoulder": [
+            0.45,
+            1.295,
+            -0.594
+          ],
+          "lElbow": [
+            0.442,
+            1.047,
+            -0.629
+          ],
+          "lWrist": [
+            0.387,
+            0.962,
+            -0.382
+          ],
+          "rShoulder": [
+            0.105,
+            1.295,
+            -0.433
+          ],
+          "rElbow": [
+            0.167,
+            1.058,
+            -0.377
+          ],
+          "rWrist": [
+            0.311,
+            1.086,
+            -0.154
+          ],
+          "lHip": [
+            0.342,
+            0.838,
+            -0.634
+          ],
+          "lKnee": [
+            0.387,
+            0.429,
+            -0.562
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.142,
+            0.838,
+            -0.546
+          ],
+          "rKnee": [
+            0.044,
+            0.47,
+            -0.374
+          ],
+          "rAnkle": [
+            0.194,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.209,
+            0.008,
+            -0.148
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.061,
+              0.9,
+              -0.355
+            ]
+          }
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.859,
+            0.4
+          ],
+          "spine": [
+            -0.005,
+            1.069,
+            0.348
+          ],
+          "neck": [
+            -0.014,
+            1.398,
+            0.266
+          ],
+          "head": [
+            -0.019,
+            1.489,
+            0.22
+          ],
+          "lShoulder": [
+            -0.195,
+            1.29,
+            0.27
+          ],
+          "lElbow": [
+            -0.217,
+            1.042,
+            0.264
+          ],
+          "lWrist": [
+            -0.227,
+            0.785,
+            0.223
+          ],
+          "rShoulder": [
+            0.164,
+            1.29,
+            0.233
+          ],
+          "rElbow": [
+            0.286,
+            1.089,
+            0.151
+          ],
+          "rWrist": [
+            0.273,
+            1.128,
+            -0.106
+          ],
+          "lHip": [
+            -0.102,
+            0.855,
+            0.433
+          ],
+          "lKnee": [
+            -0.118,
+            0.446,
+            0.522
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.855,
+            0.367
+          ],
+          "rKnee": [
+            0.064,
+            0.494,
+            0.157
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.95,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.837,
+            -0.59
+          ],
+          "spine": [
+            0.248,
+            1.052,
+            -0.572
+          ],
+          "neck": [
+            0.259,
+            1.396,
+            -0.544
+          ],
+          "head": [
+            0.27,
+            1.493,
+            -0.513
+          ],
+          "lShoulder": [
+            0.45,
+            1.288,
+            -0.576
+          ],
+          "lElbow": [
+            0.445,
+            1.039,
+            -0.608
+          ],
+          "lWrist": [
+            0.365,
+            0.955,
+            -0.368
+          ],
+          "rShoulder": [
+            0.092,
+            1.288,
+            -0.446
+          ],
+          "rElbow": [
+            0.172,
+            1.064,
+            -0.365
+          ],
+          "rWrist": [
+            0.268,
+            1.118,
+            -0.122
+          ],
+          "lHip": [
+            0.346,
+            0.831,
+            -0.624
+          ],
+          "lKnee": [
+            0.381,
+            0.421,
+            -0.551
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.138,
+            0.831,
+            -0.556
+          ],
+          "rKnee": [
+            0.035,
+            0.461,
+            -0.391
+          ],
+          "rAnkle": [
+            0.194,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.196,
+            0.008,
+            -0.147
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.098,
+              0.9,
+              -0.347
+            ]
+          }
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.857,
+            0.4
+          ],
+          "spine": [
+            -0.006,
+            1.066,
+            0.344
+          ],
+          "neck": [
+            -0.015,
+            1.393,
+            0.257
+          ],
+          "head": [
+            -0.02,
+            1.484,
+            0.21
+          ],
+          "lShoulder": [
+            -0.195,
+            1.286,
+            0.263
+          ],
+          "lElbow": [
+            -0.22,
+            1.038,
+            0.254
+          ],
+          "lWrist": [
+            -0.233,
+            0.781,
+            0.211
+          ],
+          "rShoulder": [
+            0.163,
+            1.286,
+            0.226
+          ],
+          "rElbow": [
+            0.254,
+            1.062,
+            0.165
+          ],
+          "rWrist": [
+            0.211,
+            1.143,
+            -0.08
+          ],
+          "lHip": [
+            -0.102,
+            0.853,
+            0.433
+          ],
+          "lKnee": [
+            -0.119,
+            0.443,
+            0.517
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.853,
+            0.367
+          ],
+          "rKnee": [
+            0.063,
+            0.495,
+            0.153
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 2.08,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.831,
+            -0.59
+          ],
+          "spine": [
+            0.247,
+            1.046,
+            -0.572
+          ],
+          "neck": [
+            0.255,
+            1.39,
+            -0.543
+          ],
+          "head": [
+            0.263,
+            1.487,
+            -0.511
+          ],
+          "lShoulder": [
+            0.448,
+            1.282,
+            -0.558
+          ],
+          "lElbow": [
+            0.446,
+            1.033,
+            -0.587
+          ],
+          "lWrist": [
+            0.341,
+            0.949,
+            -0.356
+          ],
+          "rShoulder": [
+            0.08,
+            1.282,
+            -0.459
+          ],
+          "rElbow": [
+            0.176,
+            1.076,
+            -0.352
+          ],
+          "rWrist": [
+            0.215,
+            1.154,
+            -0.1
+          ],
+          "lHip": [
+            0.349,
+            0.825,
+            -0.613
+          ],
+          "lKnee": [
+            0.372,
+            0.414,
+            -0.541
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.135,
+            0.825,
+            -0.567
+          ],
+          "rKnee": [
+            0.029,
+            0.453,
+            -0.409
+          ],
+          "rAnkle": [
+            0.194,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.178,
+            0.008,
+            -0.148
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0.133,
+              0.9,
+              -0.335
+            ]
+          }
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.856,
+            0.4
+          ],
+          "spine": [
+            -0.006,
+            1.065,
+            0.344
+          ],
+          "neck": [
+            -0.015,
+            1.392,
+            0.257
+          ],
+          "head": [
+            -0.02,
+            1.483,
+            0.21
+          ],
+          "lShoulder": [
+            -0.195,
+            1.285,
+            0.263
+          ],
+          "lElbow": [
+            -0.223,
+            1.038,
+            0.245
+          ],
+          "lWrist": [
+            -0.241,
+            0.783,
+            0.192
+          ],
+          "rShoulder": [
+            0.163,
+            1.285,
+            0.226
+          ],
+          "rElbow": [
+            0.193,
+            1.053,
+            0.14
+          ],
+          "rWrist": [
+            0.154,
+            1.192,
+            -0.077
+          ],
+          "lHip": [
+            -0.102,
+            0.852,
+            0.433
+          ],
+          "lKnee": [
+            -0.12,
+            0.442,
+            0.515
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.852,
+            0.367
+          ],
+          "rKnee": [
+            0.062,
+            0.495,
+            0.151
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": {
+            "state": "katana",
+            "grip": {
+              "actor": "tori",
+              "joint": "rWrist"
+            }
+          }
+        },
+        "gripSign": {
+          "r": -1
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 2.17,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.827,
+            -0.59
+          ],
+          "spine": [
+            0.246,
+            1.042,
+            -0.572
+          ],
+          "neck": [
+            0.252,
+            1.386,
+            -0.542
+          ],
+          "head": [
+            0.259,
+            1.483,
+            -0.51
+          ],
+          "lShoulder": [
+            0.446,
+            1.278,
+            -0.546
+          ],
+          "lElbow": [
+            0.435,
+            1.252,
+            -0.297
+          ],
+          "lWrist": [
+            0.409,
+            1.258,
+            -0.032
+          ],
+          "rShoulder": [
+            0.073,
+            1.278,
+            -0.469
+          ],
+          "rElbow": [
+            0.067,
+            1.082,
+            -0.312
+          ],
+          "rWrist": [
+            0.177,
+            1.18,
+            -0.09
+          ],
+          "lHip": [
+            0.35,
+            0.821,
+            -0.605
+          ],
+          "lKnee": [
+            0.367,
+            0.409,
+            -0.536
+          ],
+          "lAnkle": [
+            0.369,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.134,
+            0.821,
+            -0.575
+          ],
+          "rKnee": [
+            0.027,
+            0.447,
+            -0.421
+          ],
+          "rAnkle": [
+            0.193,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.161,
+            0.008,
+            -0.152
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0.921,
+                -0.368,
+                -0.129
+              ]
+            }
+          },
+          "r": {
+            "state": "tegatana",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                -0.04175193028801963,
+                1,
+                -0.2970804206224711
+              ],
+              "mode": "edge"
+            }
+          }
+        },
+        "gripSign": {
+          "l": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.855,
+            0.4
+          ],
+          "spine": [
+            -0.006,
+            1.064,
+            0.344
+          ],
+          "neck": [
+            -0.015,
+            1.391,
+            0.257
+          ],
+          "head": [
+            -0.02,
+            1.482,
+            0.21
+          ],
+          "lShoulder": [
+            -0.195,
+            1.284,
+            0.263
+          ],
+          "lElbow": [
+            -0.226,
+            1.038,
+            0.238
+          ],
+          "lWrist": [
+            -0.247,
+            0.785,
+            0.177
+          ],
+          "rShoulder": [
+            0.163,
+            1.284,
+            0.226
+          ],
+          "rElbow": [
+            0.385,
+            1.186,
+            0.171
+          ],
+          "rWrist": [
+            0.165,
+            1.214,
+            0.033
+          ],
+          "lHip": [
+            -0.102,
+            0.851,
+            0.433
+          ],
+          "lKnee": [
+            -0.121,
+            0.44,
+            0.513
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.851,
+            0.367
+          ],
+          "rKnee": [
+            0.061,
+            0.496,
+            0.149
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 2.3,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.82,
+            -0.59
+          ],
+          "spine": [
+            0.244,
+            1.035,
+            -0.571
+          ],
+          "neck": [
+            0.248,
+            1.379,
+            -0.541
+          ],
+          "head": [
+            0.252,
+            1.476,
+            -0.509
+          ],
+          "lShoulder": [
+            0.441,
+            1.271,
+            -0.529
+          ],
+          "lElbow": [
+            0.428,
+            1.262,
+            -0.278
+          ],
+          "lWrist": [
+            0.398,
+            1.286,
+            -0.014
+          ],
+          "rShoulder": [
+            0.063,
+            1.271,
+            -0.484
+          ],
+          "rElbow": [
+            0.04,
+            1.087,
+            -0.315
+          ],
+          "rWrist": [
+            0.119,
+            1.204,
+            -0.089
+          ],
+          "lHip": [
+            0.351,
+            0.814,
+            -0.594
+          ],
+          "lKnee": [
+            0.357,
+            0.402,
+            -0.527
+          ],
+          "lAnkle": [
+            0.369,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.133,
+            0.814,
+            -0.586
+          ],
+          "rKnee": [
+            0.024,
+            0.438,
+            -0.439
+          ],
+          "rAnkle": [
+            0.193,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.137,
+            0.008,
+            -0.161
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0.989,
+                -0.141,
+                -0.035
+              ]
+            }
+          },
+          "r": {
+            "state": "tegatana",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                -0.010469849010750291,
+                1,
+                -0.29981724810572874
+              ],
+              "mode": "edge"
+            }
+          }
+        },
+        "gripSign": {
+          "l": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.854,
+            0.4
+          ],
+          "spine": [
+            -0.006,
+            1.063,
+            0.344
+          ],
+          "neck": [
+            -0.015,
+            1.39,
+            0.257
+          ],
+          "head": [
+            -0.02,
+            1.481,
+            0.21
+          ],
+          "lShoulder": [
+            -0.195,
+            1.283,
+            0.263
+          ],
+          "lElbow": [
+            -0.23,
+            1.039,
+            0.227
+          ],
+          "lWrist": [
+            -0.257,
+            0.79,
+            0.155
+          ],
+          "rShoulder": [
+            0.163,
+            1.283,
+            0.226
+          ],
+          "rElbow": [
+            0.377,
+            1.221,
+            0.116
+          ],
+          "rWrist": [
+            0.129,
+            1.229,
+            0.035
+          ],
+          "lHip": [
+            -0.102,
+            0.85,
+            0.433
+          ],
+          "lKnee": [
+            -0.122,
+            0.439,
+            0.51
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.85,
+            0.367
+          ],
+          "rKnee": [
+            0.06,
+            0.496,
+            0.147
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 2.43,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.814,
+            -0.59
+          ],
+          "spine": [
+            0.243,
+            1.029,
+            -0.571
+          ],
+          "neck": [
+            0.243,
+            1.373,
+            -0.541
+          ],
+          "head": [
+            0.244,
+            1.47,
+            -0.508
+          ],
+          "lShoulder": [
+            0.435,
+            1.265,
+            -0.511
+          ],
+          "lElbow": [
+            0.409,
+            1.275,
+            -0.262
+          ],
+          "lWrist": [
+            0.364,
+            1.318,
+            -0.003
+          ],
+          "rShoulder": [
+            0.054,
+            1.265,
+            -0.5
+          ],
+          "rElbow": [
+            0.014,
+            1.08,
+            -0.335
+          ],
+          "rWrist": [
+            0.069,
+            1.198,
+            -0.102
+          ],
+          "lHip": [
+            0.351,
+            0.808,
+            -0.582
+          ],
+          "lKnee": [
+            0.347,
+            0.395,
+            -0.52
+          ],
+          "lAnkle": [
+            0.369,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.133,
+            0.808,
+            -0.598
+          ],
+          "rKnee": [
+            0.024,
+            0.43,
+            -0.458
+          ],
+          "rAnkle": [
+            0.193,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.111,
+            0.008,
+            -0.178
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0.993,
+                0.097,
+                0.069
+              ]
+            }
+          },
+          "r": {
+            "state": "tegatana",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0.02092694212323759,
+                1,
+                -0.29926921507794724
+              ],
+              "mode": "edge"
+            }
+          }
+        },
+        "gripSign": {
+          "l": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.853,
+            0.4
+          ],
+          "spine": [
+            -0.006,
+            1.062,
+            0.344
+          ],
+          "neck": [
+            -0.015,
+            1.389,
+            0.257
+          ],
+          "head": [
+            -0.02,
+            1.48,
+            0.21
+          ],
+          "lShoulder": [
+            -0.195,
+            1.282,
+            0.263
+          ],
+          "lElbow": [
+            -0.233,
+            1.04,
+            0.219
+          ],
+          "lWrist": [
+            -0.263,
+            0.794,
+            0.138
+          ],
+          "rShoulder": [
+            0.163,
+            1.282,
+            0.226
+          ],
+          "rElbow": [
+            0.351,
+            1.255,
+            0.065
+          ],
+          "rWrist": [
+            0.096,
+            1.223,
+            0.019
+          ],
+          "lHip": [
+            -0.102,
+            0.849,
+            0.433
+          ],
+          "lKnee": [
+            -0.123,
+            0.437,
+            0.508
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.849,
+            0.367
+          ],
+          "rKnee": [
+            0.06,
+            0.496,
+            0.145
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 2.57,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.807,
+            -0.59
+          ],
+          "spine": [
+            0.241,
+            1.022,
+            -0.571
+          ],
+          "neck": [
+            0.238,
+            1.366,
+            -0.541
+          ],
+          "head": [
+            0.236,
+            1.463,
+            -0.508
+          ],
+          "lShoulder": [
+            0.426,
+            1.258,
+            -0.492
+          ],
+          "lElbow": [
+            0.419,
+            1.214,
+            -0.245
+          ],
+          "lWrist": [
+            0.355,
+            1.287,
+            0.003
+          ],
+          "rShoulder": [
+            0.046,
+            1.258,
+            -0.52
+          ],
+          "rElbow": [
+            -0.014,
+            1.074,
+            -0.361
+          ],
+          "rWrist": [
+            0.012,
+            1.191,
+            -0.123
+          ],
+          "lHip": [
+            0.349,
+            0.801,
+            -0.569
+          ],
+          "lKnee": [
+            0.334,
+            0.387,
+            -0.513
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.135,
+            0.801,
+            -0.611
+          ],
+          "rKnee": [
+            0.027,
+            0.419,
+            -0.479
+          ],
+          "rAnkle": [
+            0.194,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.086,
+            0.008,
+            -0.208
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0.92,
+                0.348,
+                0.179
+              ]
+            }
+          },
+          "r": {
+            "state": "tegatana",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0.05724269861296344,
+                1,
+                -0.2944881550342992
+              ],
+              "mode": "edge"
+            }
+          }
+        },
+        "gripSign": {
+          "l": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.851,
+            0.4
+          ],
+          "spine": [
+            -0.006,
+            1.059,
+            0.341
+          ],
+          "neck": [
+            -0.016,
+            1.385,
+            0.248
+          ],
+          "head": [
+            -0.021,
+            1.474,
+            0.199
+          ],
+          "lShoulder": [
+            -0.196,
+            1.277,
+            0.256
+          ],
+          "lElbow": [
+            -0.234,
+            1.036,
+            0.209
+          ],
+          "lWrist": [
+            -0.266,
+            0.791,
+            0.126
+          ],
+          "rShoulder": [
+            0.162,
+            1.277,
+            0.218
+          ],
+          "rElbow": [
+            0.299,
+            1.304,
+            0.012
+          ],
+          "rWrist": [
+            0.055,
+            1.214,
+            -0.007
+          ],
+          "lHip": [
+            -0.102,
+            0.847,
+            0.433
+          ],
+          "lKnee": [
+            -0.124,
+            0.435,
+            0.504
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.847,
+            0.367
+          ],
+          "rKnee": [
+            0.059,
+            0.496,
+            0.142
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 2.72,
+      "label": "Il bacino ha ruotato di 90 gradi: uke e' sbilanciato, la mano libera verso terra",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.242,
+            0.8,
+            -0.59
+          ],
+          "spine": [
+            0.239,
+            1.015,
+            -0.571
+          ],
+          "neck": [
+            0.234,
+            1.359,
+            -0.542
+          ],
+          "head": [
+            0.228,
+            1.456,
+            -0.509
+          ],
+          "lShoulder": [
+            0.415,
+            1.251,
+            -0.474
+          ],
+          "lElbow": [
+            0.367,
+            1.197,
+            -0.234
+          ],
+          "lWrist": [
+            0.269,
+            1.345,
+            -0.035
+          ],
+          "rShoulder": [
+            0.04,
+            1.251,
+            -0.54
+          ],
+          "rElbow": [
+            -0.039,
+            1.066,
+            -0.39
+          ],
+          "rWrist": [
+            -0.042,
+            1.184,
+            -0.15
+          ],
+          "lHip": [
+            0.346,
+            0.794,
+            -0.556
+          ],
+          "lKnee": [
+            0.319,
+            0.38,
+            -0.507
+          ],
+          "lAnkle": [
+            0.368,
+            0.071,
+            -0.813
+          ],
+          "lToe": [
+            0.492,
+            0.008,
+            -0.791
+          ],
+          "rHip": [
+            0.138,
+            0.794,
+            -0.624
+          ],
+          "rKnee": [
+            0.033,
+            0.409,
+            -0.499
+          ],
+          "rAnkle": [
+            0.194,
+            0.071,
+            -0.273
+          ],
+          "rToe": [
+            0.07,
+            0.008,
+            -0.251
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0.769,
+                0.588,
+                0.25
+              ]
+            }
+          },
+          "r": {
+            "state": "tegatana",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0.09270509831248422,
+                1,
+                -0.285316954888546
+              ],
+              "mode": "edge"
+            }
+          }
+        },
+        "gripSign": {
+          "l": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.85,
+            0.4
+          ],
+          "spine": [
+            -0.006,
+            1.058,
+            0.341
+          ],
+          "neck": [
+            -0.016,
+            1.384,
+            0.248
+          ],
+          "head": [
+            -0.021,
+            1.473,
+            0.199
+          ],
+          "lShoulder": [
+            -0.196,
+            1.276,
+            0.256
+          ],
+          "lElbow": [
+            -0.233,
+            1.035,
+            0.21
+          ],
+          "lWrist": [
+            -0.263,
+            0.789,
+            0.127
+          ],
+          "rShoulder": [
+            0.162,
+            1.276,
+            0.218
+          ],
+          "rElbow": [
+            0.213,
+            1.367,
+            -0.008
+          ],
+          "rWrist": [
+            0.011,
+            1.205,
+            -0.039
+          ],
+          "lHip": [
+            -0.102,
+            0.846,
+            0.433
+          ],
+          "lKnee": [
+            -0.125,
+            0.433,
+            0.502
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.846,
+            0.367
+          ],
+          "rKnee": [
+            0.058,
+            0.497,
+            0.14
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 3.69,
+      "label": "Irimi: il piede destro entra verso uke, che continua a scendere",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.173,
+            0.79,
+            -0.376
+          ],
+          "spine": [
+            0.159,
+            1,
+            -0.325
+          ],
+          "neck": [
+            0.138,
+            1.334,
+            -0.245
+          ],
+          "head": [
+            0.126,
+            1.426,
+            -0.2
+          ],
+          "lShoulder": [
+            0.314,
+            1.225,
+            -0.18
+          ],
+          "lElbow": [
+            0.205,
+            1.017,
+            -0.092
+          ],
+          "lWrist": [
+            0.061,
+            0.805,
+            -0.02
+          ],
+          "rShoulder": [
+            -0.047,
+            1.225,
+            -0.277
+          ],
+          "rElbow": [
+            -0.027,
+            1.05,
+            -0.099
+          ],
+          "rWrist": [
+            0.014,
+            0.888,
+            0.109
+          ],
+          "lHip": [
+            0.278,
+            0.784,
+            -0.348
+          ],
+          "lKnee": [
+            0.318,
+            0.426,
+            -0.56
+          ],
+          "lAnkle": [
+            0.368,
+            0.073,
+            -0.812
+          ],
+          "lToe": [
+            0.492,
+            0.009,
+            -0.79
+          ],
+          "rHip": [
+            0.068,
+            0.784,
+            -0.404
+          ],
+          "rKnee": [
+            -0.024,
+            0.563,
+            -0.061
+          ],
+          "rAnkle": [
+            -0.004,
+            0.131,
+            -0.127
+          ],
+          "rToe": [
+            -0.114,
+            0.068,
+            -0.066
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": -1,
+          "r": 1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.52,
+            0.4
+          ],
+          "spine": [
+            -0.022,
+            0.565,
+            0.189
+          ],
+          "neck": [
+            -0.057,
+            0.635,
+            -0.14
+          ],
+          "head": [
+            -0.067,
+            0.652,
+            -0.24
+          ],
+          "lShoulder": [
+            -0.215,
+            0.609,
+            -0.038
+          ],
+          "lElbow": [
+            -0.276,
+            0.37,
+            -0.004
+          ],
+          "lWrist": [
+            -0.331,
+            0.115,
+            -0.01
+          ],
+          "rShoulder": [
+            0.119,
+            0.609,
+            -0.073
+          ],
+          "rElbow": [
+            -0.054,
+            0.766,
+            0.013
+          ],
+          "rWrist": [
+            0.027,
+            0.855,
+            0.244
+          ],
+          "lHip": [
+            -0.102,
+            0.516,
+            0.433
+          ],
+          "lKnee": [
+            -0.215,
+            0.128,
+            0.322
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.516,
+            0.367
+          ],
+          "rKnee": [
+            -0.018,
+            0.472,
+            -0.032
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 3.92,
+      "label": "Irimi: tori e' entrato; uke e' sceso, il braccio resta alto ed esteso lontano dal corpo di tori",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.103,
+            0.78,
+            -0.162
+          ],
+          "spine": [
+            0.089,
+            0.986,
+            -0.097
+          ],
+          "neck": [
+            0.067,
+            1.313,
+            0.007
+          ],
+          "head": [
+            0.056,
+            1.402,
+            0.059
+          ],
+          "lShoulder": [
+            0.247,
+            1.205,
+            0.055
+          ],
+          "lElbow": [
+            0.15,
+            0.974,
+            0.041
+          ],
+          "lWrist": [
+            0.025,
+            0.742,
+            0.001
+          ],
+          "rShoulder": [
+            -0.117,
+            1.205,
+            -0.023
+          ],
+          "rElbow": [
+            -0.095,
+            0.955,
+            -0.013
+          ],
+          "rWrist": [
+            0.025,
+            0.768,
+            0.134
+          ],
+          "lHip": [
+            0.21,
+            0.774,
+            -0.139
+          ],
+          "lKnee": [
+            0.274,
+            0.463,
+            -0.411
+          ],
+          "lAnkle": [
+            0.347,
+            0.162,
+            -0.72
+          ],
+          "lToe": [
+            0.47,
+            0.099,
+            -0.698
+          ],
+          "rHip": [
+            -0.004,
+            0.774,
+            -0.185
+          ],
+          "rKnee": [
+            -0.128,
+            0.495,
+            0.1
+          ],
+          "rAnkle": [
+            -0.201,
+            0.071,
+            0.019
+          ],
+          "rToe": [
+            -0.285,
+            0.008,
+            0.112
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": -1,
+          "r": 1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.42,
+            0.4
+          ],
+          "spine": [
+            -0.023,
+            0.443,
+            0.186
+          ],
+          "neck": [
+            -0.058,
+            0.478,
+            -0.149
+          ],
+          "head": [
+            -0.068,
+            0.487,
+            -0.25
+          ],
+          "lShoulder": [
+            -0.215,
+            0.465,
+            -0.045
+          ],
+          "lElbow": [
+            -0.308,
+            0.329,
+            0.142
+          ],
+          "lWrist": [
+            -0.331,
+            0.118,
+            -0.009
+          ],
+          "rShoulder": [
+            0.118,
+            0.465,
+            -0.08
+          ],
+          "rElbow": [
+            -0.042,
+            0.626,
+            0.021
+          ],
+          "rWrist": [
+            0.041,
+            0.738,
+            0.242
+          ],
+          "lHip": [
+            -0.102,
+            0.416,
+            0.433
+          ],
+          "lKnee": [
+            -0.236,
+            0.034,
+            0.327
+          ],
+          "lAnkle": [
+            -0.09,
+            0.071,
+            0.729
+          ],
+          "lToe": [
+            -0.21,
+            0.008,
+            0.697
+          ],
+          "rHip": [
+            0.102,
+            0.416,
+            0.367
+          ],
+          "rKnee": [
+            -0.032,
+            0.47,
+            -0.026
+          ],
+          "rAnkle": [
+            0.076,
+            0.071,
+            0.089
+          ],
+          "rToe": [
+            0.066,
+            0.008,
+            -0.035
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 4.19,
+      "label": "Il sinistro segue; uke scende su un ginocchio",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.103,
+            0.74,
+            -0.162
+          ],
+          "spine": [
+            0.066,
+            0.919,
+            -0.047
+          ],
+          "neck": [
+            0.006,
+            1.205,
+            0.136
+          ],
+          "head": [
+            -0.016,
+            1.279,
+            0.205
+          ],
+          "lShoulder": [
+            0.186,
+            1.106,
+            0.169
+          ],
+          "lElbow": [
+            0.026,
+            0.916,
+            0.131
+          ],
+          "lWrist": [
+            -0.166,
+            0.74,
+            0.075
+          ],
+          "rShoulder": [
+            -0.159,
+            1.106,
+            0.057
+          ],
+          "rElbow": [
+            -0.262,
+            0.926,
+            -0.083
+          ],
+          "rWrist": [
+            -0.265,
+            0.698,
+            0.055
+          ],
+          "lHip": [
+            0.21,
+            0.734,
+            -0.139
+          ],
+          "lKnee": [
+            0.275,
+            0.344,
+            -0.006
+          ],
+          "lAnkle": [
+            0.403,
+            0.071,
+            -0.323
+          ],
+          "lToe": [
+            0.462,
+            0.008,
+            -0.212
+          ],
+          "rHip": [
+            -0.004,
+            0.734,
+            -0.185
+          ],
+          "rKnee": [
+            -0.13,
+            0.488,
+            0.129
+          ],
+          "rAnkle": [
+            -0.201,
+            0.071,
+            0.019
+          ],
+          "rToe": [
+            -0.285,
+            0.008,
+            0.112
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": 1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.292,
+            0.5,
+            0.466
+          ],
+          "spine": [
+            -0.332,
+            0.602,
+            0.279
+          ],
+          "neck": [
+            -0.394,
+            0.761,
+            -0.014
+          ],
+          "head": [
+            -0.414,
+            0.8,
+            -0.106
+          ],
+          "lShoulder": [
+            -0.545,
+            0.702,
+            0.091
+          ],
+          "lElbow": [
+            -0.597,
+            0.461,
+            0.06
+          ],
+          "lWrist": [
+            -0.621,
+            0.206,
+            0.009
+          ],
+          "rShoulder": [
+            -0.214,
+            0.702,
+            0.021
+          ],
+          "rElbow": [
+            -0.367,
+            0.514,
+            -0.036
+          ],
+          "rWrist": [
+            -0.233,
+            0.651,
+            0.141
+          ],
+          "lHip": [
+            -0.394,
+            0.496,
+            0.499
+          ],
+          "lKnee": [
+            -0.467,
+            0.087,
+            0.449
+          ],
+          "lAnkle": [
+            -0.333,
+            0.071,
+            0.857
+          ],
+          "lToe": [
+            -0.425,
+            0.008,
+            0.774
+          ],
+          "rHip": [
+            -0.19,
+            0.496,
+            0.433
+          ],
+          "rKnee": [
+            -0.167,
+            0.079,
+            0.465
+          ],
+          "rAnkle": [
+            -0.037,
+            0.184,
+            0.861
+          ],
+          "rToe": [
+            -0.032,
+            0.046,
+            0.878
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 4.42,
+      "label": "Uke scende sulle mani; tori comincia a ruotare sul piede destro",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.103,
+            0.73,
+            -0.162
+          ],
+          "spine": [
+            0.069,
+            0.907,
+            -0.043
+          ],
+          "neck": [
+            0.014,
+            1.189,
+            0.147
+          ],
+          "head": [
+            -0.006,
+            1.262,
+            0.217
+          ],
+          "lShoulder": [
+            0.195,
+            1.091,
+            0.172
+          ],
+          "lElbow": [
+            -0.007,
+            0.947,
+            0.137
+          ],
+          "lWrist": [
+            -0.235,
+            0.821,
+            0.081
+          ],
+          "rShoulder": [
+            -0.152,
+            1.091,
+            0.072
+          ],
+          "rElbow": [
+            -0.259,
+            0.907,
+            -0.06
+          ],
+          "rWrist": [
+            -0.253,
+            0.674,
+            0.07
+          ],
+          "lHip": [
+            0.21,
+            0.724,
+            -0.139
+          ],
+          "lKnee": [
+            0.275,
+            0.336,
+            0.001
+          ],
+          "lAnkle": [
+            0.403,
+            0.071,
+            -0.323
+          ],
+          "lToe": [
+            0.462,
+            0.008,
+            -0.212
+          ],
+          "rHip": [
+            -0.004,
+            0.724,
+            -0.185
+          ],
+          "rKnee": [
+            -0.131,
+            0.487,
+            0.135
+          ],
+          "rAnkle": [
+            -0.201,
+            0.071,
+            0.019
+          ],
+          "rToe": [
+            -0.273,
+            0.008,
+            0.122
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": 1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.303,
+            0.46,
+            0.432
+          ],
+          "spine": [
+            -0.345,
+            0.534,
+            0.233
+          ],
+          "neck": [
+            -0.411,
+            0.65,
+            -0.078
+          ],
+          "head": [
+            -0.432,
+            0.678,
+            -0.174
+          ],
+          "lShoulder": [
+            -0.56,
+            0.607,
+            0.034
+          ],
+          "lElbow": [
+            -0.61,
+            0.363,
+            0.024
+          ],
+          "lWrist": [
+            -0.636,
+            0.106,
+            -0.01
+          ],
+          "rShoulder": [
+            -0.23,
+            0.607,
+            -0.036
+          ],
+          "rElbow": [
+            -0.432,
+            0.736,
+            0.032
+          ],
+          "rWrist": [
+            -0.248,
+            0.573,
+            0.12
+          ],
+          "lHip": [
+            -0.405,
+            0.456,
+            0.465
+          ],
+          "lKnee": [
+            -0.41,
+            0.038,
+            0.495
+          ],
+          "lAnkle": [
+            -0.284,
+            0.182,
+            0.879
+          ],
+          "lToe": [
+            -0.279,
+            0.045,
+            0.896
+          ],
+          "rHip": [
+            -0.201,
+            0.456,
+            0.399
+          ],
+          "rKnee": [
+            -0.175,
+            0.039,
+            0.435
+          ],
+          "rAnkle": [
+            -0.051,
+            0.183,
+            0.82
+          ],
+          "rToe": [
+            -0.045,
+            0.045,
+            0.836
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 4.65,
+      "label": "Uke sulle mani e sulle ginocchia; tori ruota sul piede destro verso il braccio",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.088,
+            0.72,
+            0.169
+          ],
+          "spine": [
+            -0.035,
+            0.895,
+            0.202
+          ],
+          "neck": [
+            -0.23,
+            1.174,
+            0.254
+          ],
+          "head": [
+            -0.302,
+            1.245,
+            0.274
+          ],
+          "lShoulder": [
+            -0.157,
+            1.076,
+            0.421
+          ],
+          "lElbow": [
+            -0.169,
+            0.91,
+            0.234
+          ],
+          "lWrist": [
+            -0.17,
+            0.761,
+            0.013
+          ],
+          "rShoulder": [
+            -0.25,
+            1.076,
+            0.073
+          ],
+          "rElbow": [
+            -0.203,
+            0.975,
+            -0.152
+          ],
+          "rWrist": [
+            -0.165,
+            0.741,
+            -0.273
+          ],
+          "lHip": [
+            0.116,
+            0.714,
+            0.274
+          ],
+          "lKnee": [
+            0.01,
+            0.326,
+            0.388
+          ],
+          "lAnkle": [
+            0.363,
+            0.071,
+            0.344
+          ],
+          "lToe": [
+            0.26,
+            0.008,
+            0.416
+          ],
+          "rHip": [
+            0.06,
+            0.714,
+            0.064
+          ],
+          "rKnee": [
+            -0.289,
+            0.489,
+            0.114
+          ],
+          "rAnkle": [
+            -0.201,
+            0.071,
+            0.019
+          ],
+          "rToe": [
+            -0.322,
+            0.008,
+            0.051
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": 1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.314,
+            0.42,
+            0.399
+          ],
+          "spine": [
+            -0.358,
+            0.472,
+            0.193
+          ],
+          "neck": [
+            -0.426,
+            0.554,
+            -0.128
+          ],
+          "head": [
+            -0.447,
+            0.574,
+            -0.226
+          ],
+          "lShoulder": [
+            -0.573,
+            0.524,
+            -0.011
+          ],
+          "lElbow": [
+            -0.638,
+            0.3,
+            0.076
+          ],
+          "lWrist": [
+            -0.643,
+            0.055,
+            -0.013
+          ],
+          "rShoulder": [
+            -0.244,
+            0.524,
+            -0.081
+          ],
+          "rElbow": [
+            -0.072,
+            0.694,
+            -0.138
+          ],
+          "rWrist": [
+            -0.168,
+            0.695,
+            -0.381
+          ],
+          "lHip": [
+            -0.416,
+            0.416,
+            0.432
+          ],
+          "lKnee": [
+            -0.408,
+            0.003,
+            0.503
+          ],
+          "lAnkle": [
+            -0.286,
+            0.181,
+            0.874
+          ],
+          "lToe": [
+            -0.28,
+            0.043,
+            0.891
+          ],
+          "rHip": [
+            -0.212,
+            0.416,
+            0.366
+          ],
+          "rKnee": [
+            -0.182,
+            0,
+            0.406
+          ],
+          "rAnkle": [
+            -0.064,
+            0.179,
+            0.778
+          ],
+          "rToe": [
+            -0.058,
+            0.041,
+            0.794
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 4.76,
+      "label": "Uke scende a terra, tori lo accompagna",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.088,
+            0.68,
+            0.169
+          ],
+          "spine": [
+            -0.046,
+            0.846,
+            0.205
+          ],
+          "neck": [
+            -0.26,
+            1.11,
+            0.262
+          ],
+          "head": [
+            -0.336,
+            1.177,
+            0.283
+          ],
+          "lShoulder": [
+            -0.179,
+            1.016,
+            0.427
+          ],
+          "lElbow": [
+            -0.186,
+            0.856,
+            0.234
+          ],
+          "lWrist": [
+            -0.175,
+            0.711,
+            0.011
+          ],
+          "rShoulder": [
+            -0.272,
+            1.016,
+            0.08
+          ],
+          "rElbow": [
+            -0.217,
+            0.869,
+            -0.116
+          ],
+          "rWrist": [
+            -0.165,
+            0.685,
+            -0.301
+          ],
+          "lHip": [
+            0.116,
+            0.674,
+            0.274
+          ],
+          "lKnee": [
+            -0.009,
+            0.295,
+            0.397
+          ],
+          "lAnkle": [
+            0.363,
+            0.071,
+            0.344
+          ],
+          "lToe": [
+            0.26,
+            0.008,
+            0.416
+          ],
+          "rHip": [
+            0.06,
+            0.674,
+            0.064
+          ],
+          "rKnee": [
+            -0.307,
+            0.483,
+            0.123
+          ],
+          "rAnkle": [
+            -0.201,
+            0.071,
+            0.019
+          ],
+          "rToe": [
+            -0.322,
+            0.008,
+            0.051
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": 1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.314,
+            0.38,
+            0.399
+          ],
+          "spine": [
+            -0.358,
+            0.425,
+            0.192
+          ],
+          "neck": [
+            -0.427,
+            0.495,
+            -0.132
+          ],
+          "head": [
+            -0.448,
+            0.512,
+            -0.231
+          ],
+          "lShoulder": [
+            -0.573,
+            0.469,
+            -0.014
+          ],
+          "lElbow": [
+            -0.635,
+            0.274,
+            0.128
+          ],
+          "lWrist": [
+            -0.643,
+            0.055,
+            -0.013
+          ],
+          "rShoulder": [
+            -0.245,
+            0.469,
+            -0.084
+          ],
+          "rElbow": [
+            -0.08,
+            0.641,
+            -0.157
+          ],
+          "rWrist": [
+            -0.155,
+            0.635,
+            -0.407
+          ],
+          "lHip": [
+            -0.416,
+            0.376,
+            0.432
+          ],
+          "lKnee": [
+            -0.407,
+            -0.035,
+            0.512
+          ],
+          "lAnkle": [
+            -0.288,
+            0.176,
+            0.866
+          ],
+          "lToe": [
+            -0.283,
+            0.038,
+            0.882
+          ],
+          "rHip": [
+            -0.212,
+            0.376,
+            0.366
+          ],
+          "rKnee": [
+            -0.179,
+            -0.039,
+            0.411
+          ],
+          "rAnkle": [
+            -0.067,
+            0.173,
+            0.767
+          ],
+          "rToe": [
+            -0.062,
+            0.035,
+            0.784
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 4.88,
+      "label": "Uke si allunga a terra; tori lo segue ancora in piedi",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.088,
+            0.54,
+            0.169
+          ],
+          "spine": [
+            -0.077,
+            0.673,
+            0.213
+          ],
+          "neck": [
+            -0.339,
+            0.885,
+            0.283
+          ],
+          "head": [
+            -0.425,
+            0.938,
+            0.306
+          ],
+          "lShoulder": [
+            -0.238,
+            0.808,
+            0.44
+          ],
+          "lElbow": [
+            -0.268,
+            0.688,
+            0.222
+          ],
+          "lWrist": [
+            -0.281,
+            0.589,
+            -0.025
+          ],
+          "rShoulder": [
+            -0.33,
+            0.808,
+            0.098
+          ],
+          "rElbow": [
+            -0.267,
+            0.709,
+            -0.123
+          ],
+          "rWrist": [
+            -0.207,
+            0.57,
+            -0.343
+          ],
+          "lHip": [
+            0.116,
+            0.534,
+            0.274
+          ],
+          "lKnee": [
+            -0.051,
+            0.183,
+            0.428
+          ],
+          "lAnkle": [
+            0.363,
+            0.071,
+            0.344
+          ],
+          "lToe": [
+            0.26,
+            0.008,
+            0.416
+          ],
+          "rHip": [
+            0.06,
+            0.534,
+            0.064
+          ],
+          "rKnee": [
+            -0.343,
+            0.463,
+            0.15
+          ],
+          "rAnkle": [
+            -0.201,
+            0.071,
+            0.019
+          ],
+          "rToe": [
+            -0.322,
+            0.008,
+            0.051
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": 1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.314,
+            0.3,
+            0.399
+          ],
+          "spine": [
+            -0.359,
+            0.33,
+            0.189
+          ],
+          "neck": [
+            -0.428,
+            0.377,
+            -0.139
+          ],
+          "head": [
+            -0.449,
+            0.389,
+            -0.238
+          ],
+          "lShoulder": [
+            -0.574,
+            0.36,
+            -0.019
+          ],
+          "lElbow": [
+            -0.627,
+            0.227,
+            0.185
+          ],
+          "lWrist": [
+            -0.643,
+            0.057,
+            -0.012
+          ],
+          "rShoulder": [
+            -0.246,
+            0.36,
+            -0.089
+          ],
+          "rElbow": [
+            -0.305,
+            0.544,
+            -0.245
+          ],
+          "rWrist": [
+            -0.133,
+            0.497,
+            -0.434
+          ],
+          "lHip": [
+            -0.416,
+            0.296,
+            0.432
+          ],
+          "lKnee": [
+            -0.405,
+            -0.109,
+            0.537
+          ],
+          "lAnkle": [
+            -0.294,
+            0.161,
+            0.851
+          ],
+          "lToe": [
+            -0.288,
+            0.024,
+            0.868
+          ],
+          "rHip": [
+            -0.212,
+            0.296,
+            0.366
+          ],
+          "rKnee": [
+            -0.168,
+            -0.116,
+            0.425
+          ],
+          "rAnkle": [
+            -0.073,
+            0.152,
+            0.747
+          ],
+          "rToe": [
+            -0.068,
+            0.015,
+            0.763
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 5.16,
+      "label": "Uke a faccia in giu', braccio disteso; tori scende con il ginocchio sinistro",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.175,
+            0.46,
+            -0.201
+          ],
+          "spine": [
+            0.008,
+            0.568,
+            -0.286
+          ],
+          "neck": [
+            -0.258,
+            0.74,
+            -0.421
+          ],
+          "head": [
+            -0.342,
+            0.783,
+            -0.464
+          ],
+          "lShoulder": [
+            -0.277,
+            0.677,
+            -0.234
+          ],
+          "lElbow": [
+            -0.338,
+            0.489,
+            -0.08
+          ],
+          "lWrist": [
+            -0.177,
+            0.292,
+            -0.158
+          ],
+          "rShoulder": [
+            -0.117,
+            0.677,
+            -0.547
+          ],
+          "rElbow": [
+            -0.076,
+            0.497,
+            -0.717
+          ],
+          "rWrist": [
+            -0.095,
+            0.283,
+            -0.559
+          ],
+          "lHip": [
+            0.126,
+            0.454,
+            -0.104
+          ],
+          "lKnee": [
+            -0.101,
+            0.108,
+            -0.166
+          ],
+          "lAnkle": [
+            0.278,
+            0.19,
+            0.036
+          ],
+          "lToe": [
+            0.294,
+            0.051,
+            0.044
+          ],
+          "rHip": [
+            0.224,
+            0.454,
+            -0.298
+          ],
+          "rKnee": [
+            -0.117,
+            0.412,
+            -0.536
+          ],
+          "rAnkle": [
+            0.141,
+            0.071,
+            -0.443
+          ],
+          "rToe": [
+            0.029,
+            0.008,
+            -0.5
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.32,
+            0.16,
+            0.38
+          ],
+          "spine": [
+            -0.387,
+            0.168,
+            0.174
+          ],
+          "neck": [
+            -0.491,
+            0.179,
+            -0.148
+          ],
+          "head": [
+            -0.523,
+            0.182,
+            -0.245
+          ],
+          "lShoulder": [
+            -0.623,
+            0.175,
+            -0.012
+          ],
+          "lElbow": [
+            -0.831,
+            0.232,
+            0.113
+          ],
+          "lWrist": [
+            -0.772,
+            0.089,
+            -0.097
+          ],
+          "rShoulder": [
+            -0.305,
+            0.175,
+            -0.116
+          ],
+          "rElbow": [
+            -0.104,
+            0.237,
+            -0.249
+          ],
+          "rWrist": [
+            -0.09,
+            0.239,
+            -0.51
+          ],
+          "lHip": [
+            -0.422,
+            0.156,
+            0.413
+          ],
+          "lKnee": [
+            -0.318,
+            -0.002,
+            0.787
+          ],
+          "lAnkle": [
+            -0.203,
+            0.071,
+            1.194
+          ],
+          "lToe": [
+            -0.127,
+            0.008,
+            1.292
+          ],
+          "rHip": [
+            -0.218,
+            0.156,
+            0.347
+          ],
+          "rKnee": [
+            -0.088,
+            0.038,
+            0.727
+          ],
+          "rAnkle": [
+            0.051,
+            0.071,
+            1.132
+          ],
+          "rToe": [
+            0.09,
+            0.008,
+            1.25
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 5.74,
+      "label": "Osae: ginocchio sinistro vicino all'ascella, destro vicino al polso",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.175,
+            0.4,
+            -0.201
+          ],
+          "spine": [
+            0.005,
+            0.502,
+            -0.288
+          ],
+          "neck": [
+            -0.266,
+            0.663,
+            -0.426
+          ],
+          "head": [
+            -0.351,
+            0.703,
+            -0.469
+          ],
+          "lShoulder": [
+            -0.283,
+            0.604,
+            -0.237
+          ],
+          "lElbow": [
+            -0.314,
+            0.416,
+            -0.074
+          ],
+          "lWrist": [
+            -0.196,
+            0.232,
+            -0.227
+          ],
+          "rShoulder": [
+            -0.124,
+            0.604,
+            -0.55
+          ],
+          "rElbow": [
+            -0.013,
+            0.418,
+            -0.676
+          ],
+          "rWrist": [
+            -0.027,
+            0.174,
+            -0.57
+          ],
+          "lHip": [
+            0.126,
+            0.394,
+            -0.104
+          ],
+          "lKnee": [
+            -0.126,
+            0.068,
+            -0.173
+          ],
+          "lAnkle": [
+            0.248,
+            0.186,
+            0.019
+          ],
+          "lToe": [
+            0.264,
+            0.046,
+            0.027
+          ],
+          "rHip": [
+            0.224,
+            0.394,
+            -0.298
+          ],
+          "rKnee": [
+            0.022,
+            0.068,
+            -0.465
+          ],
+          "rAnkle": [
+            0.398,
+            0.186,
+            -0.275
+          ],
+          "rToe": [
+            0.414,
+            0.046,
+            -0.267
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.32,
+            0.16,
+            0.38
+          ],
+          "spine": [
+            -0.387,
+            0.168,
+            0.174
+          ],
+          "neck": [
+            -0.491,
+            0.179,
+            -0.148
+          ],
+          "head": [
+            -0.523,
+            0.182,
+            -0.245
+          ],
+          "lShoulder": [
+            -0.623,
+            0.175,
+            -0.012
+          ],
+          "lElbow": [
+            -0.831,
+            0.232,
+            0.113
+          ],
+          "lWrist": [
+            -0.772,
+            0.089,
+            -0.097
+          ],
+          "rShoulder": [
+            -0.305,
+            0.175,
+            -0.116
+          ],
+          "rElbow": [
+            -0.173,
+            0.145,
+            -0.325
+          ],
+          "rWrist": [
+            -0.066,
+            0.103,
+            -0.559
+          ],
+          "lHip": [
+            -0.422,
+            0.156,
+            0.413
+          ],
+          "lKnee": [
+            -0.318,
+            -0.002,
+            0.787
+          ],
+          "lAnkle": [
+            -0.203,
+            0.071,
+            1.194
+          ],
+          "lToe": [
+            -0.127,
+            0.008,
+            1.292
+          ],
+          "rHip": [
+            -0.218,
+            0.156,
+            0.347
+          ],
+          "rKnee": [
+            -0.088,
+            0.038,
+            0.727
+          ],
+          "rAnkle": [
+            0.051,
+            0.071,
+            1.132
+          ],
+          "rToe": [
+            0.09,
+            0.008,
+            1.25
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 6.31,
+      "label": "Osae: controllo mantenuto",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.175,
+            0.39,
+            -0.201
+          ],
+          "spine": [
+            0.002,
+            0.485,
+            -0.289
+          ],
+          "neck": [
+            -0.274,
+            0.636,
+            -0.43
+          ],
+          "head": [
+            -0.36,
+            0.673,
+            -0.474
+          ],
+          "lShoulder": [
+            -0.289,
+            0.58,
+            -0.241
+          ],
+          "lElbow": [
+            -0.281,
+            0.414,
+            -0.053
+          ],
+          "lWrist": [
+            -0.191,
+            0.229,
+            -0.224
+          ],
+          "rShoulder": [
+            -0.13,
+            0.58,
+            -0.553
+          ],
+          "rElbow": [
+            0.017,
+            0.413,
+            -0.669
+          ],
+          "rWrist": [
+            -0.02,
+            0.172,
+            -0.561
+          ],
+          "lHip": [
+            0.126,
+            0.384,
+            -0.104
+          ],
+          "lKnee": [
+            -0.131,
+            0.062,
+            -0.174
+          ],
+          "lAnkle": [
+            0.243,
+            0.184,
+            0.016
+          ],
+          "lToe": [
+            0.258,
+            0.045,
+            0.024
+          ],
+          "rHip": [
+            0.224,
+            0.384,
+            -0.298
+          ],
+          "rKnee": [
+            0.019,
+            0.062,
+            -0.468
+          ],
+          "rAnkle": [
+            0.393,
+            0.184,
+            -0.278
+          ],
+          "rToe": [
+            0.408,
+            0.045,
+            -0.27
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "hold",
+            "grip": {
+              "actor": "uke",
+              "joint": "rElbow",
+              "side": [
+                0,
+                1,
+                0
+              ]
+            }
+          },
+          "r": {
+            "state": "open",
+            "grip": {
+              "actor": "uke",
+              "joint": "rWrist",
+              "side": [
+                0,
+                1,
+                0
+              ],
+              "mode": "flat"
+            }
+          }
+        },
+        "gripSign": {
+          "l": 1,
+          "r": -1
+        }
+      },
+      "uke": {
+        "joints": {
+          "pelvis": [
+            -0.32,
+            0.16,
+            0.38
+          ],
+          "spine": [
+            -0.387,
+            0.168,
+            0.174
+          ],
+          "neck": [
+            -0.491,
+            0.179,
+            -0.148
+          ],
+          "head": [
+            -0.523,
+            0.182,
+            -0.245
+          ],
+          "lShoulder": [
+            -0.623,
+            0.175,
+            -0.012
+          ],
+          "lElbow": [
+            -0.831,
+            0.232,
+            0.113
+          ],
+          "lWrist": [
+            -0.772,
+            0.089,
+            -0.097
+          ],
+          "rShoulder": [
+            -0.305,
+            0.175,
+            -0.116
+          ],
+          "rElbow": [
+            -0.173,
+            0.145,
+            -0.325
+          ],
+          "rWrist": [
+            -0.066,
+            0.103,
+            -0.559
+          ],
+          "lHip": [
+            -0.422,
+            0.156,
+            0.413
+          ],
+          "lKnee": [
+            -0.318,
+            -0.002,
+            0.787
+          ],
+          "lAnkle": [
+            -0.203,
+            0.071,
+            1.194
+          ],
+          "lToe": [
+            -0.127,
+            0.008,
+            1.292
+          ],
+          "rHip": [
+            -0.218,
+            0.156,
+            0.347
+          ],
+          "rKnee": [
+            -0.088,
+            0.038,
+            0.727
+          ],
+          "rAnkle": [
+            0.051,
+            0.071,
+            1.132
+          ],
+          "rToe": [
+            0.09,
+            0.008,
+            1.25
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      },
+      "contacts": []
+    }
+  ],
+  "camera": [
+    4.2,
+    2.3,
+    0.8
+  ]
+}

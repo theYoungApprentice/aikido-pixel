@@ -1,0 +1,21 @@
+url,data_consultazione,stato,note
+https://pmc.ncbi.nlm.nih.gov/articles/PMC6555111/?report=xml,2026-12-15,letto per intero,"Testo integrale pertinente, metodi e tabella 2 letti. Rendering perde segni meno; CI non importati. Nessun PDF salvato."
+https://pmc.ncbi.nlm.nih.gov/articles/PMC3475119/,2026-12-15,letto per intero,"Testo integrale, protocollo e tabelle letti. CSV: medie tabella 3 e P5/P95 attivi tabella 4; non trascrizione esaustiva. CC BY 2.0; nessun PDF salvato."
+https://pmc.ncbi.nlm.nih.gov/articles/PMC2663552/,2026-12-15,letto per intero,"Testo integrale, protocollo e tabella 3 letti. Sottocampione ROM distinto dalla coorte. CC BY 2.0; nessun PDF salvato."
+https://pmc.ncbi.nlm.nih.gov/articles/PMC6692155/,2026-12-15,letto per intero,Testo integrale e tabella 1 letti; modalità attiva/passiva non esplicitata; licenza redistribuzione PDF non verificata; nessun file scaricato.
+https://pmc.ncbi.nlm.nih.gov/articles/PMC4433057/,2026-12-15,letto per intero,"Testo integrale, metodi e tabella 1 letti; campione ammette deficit minori; solo Meas1/2/3 importati separatamente; CC BY 4.0; nessun PDF salvato."
+https://pmc.ncbi.nlm.nih.gov/articles/PMC6555111/table/table2-1758573217728711/,2026-12-15,solo abstract,URL della tabella restituisce anche un rendering dell’articolo; non accesso indipendente verificato alla tabella strutturata. Numeri accettati dal testo integrale PMC6555111/?report=xml.
+https://pubmed.ncbi.nlm.nih.gov/31210794/?format=pubmed,2026-12-15,solo abstract,PubMed Zwerus; non usato per endpoint oltre quelli verificati sul testo integrale.
+https://pubmed.ncbi.nlm.nih.gov/?term=shoulder+horizontal+adduction+abduction+healthy+passive&filter=simsearch2.ffrft,2026-12-15,solo abstract,"Pagina risultati, non testo integrale di un articolo. Conte n=50, donne sane 20–29 anni, identificato; nessun endpoint numerico usato."
+https://doi.org/10.1016/j.jmpt.2008.12.006,2026-12-15,solo abstract,Riferimento/abstract parziale nella ricerca: identità Conte verificata nel risultato PubMed; non attribuire a Macedo/Magee; risultati originali non recuperati.
+https://pubmed.ncbi.nlm.nih.gov/?term=wrist+passive+goniometry+healthy&filter=simsearch2.ffrft,2026-12-15,solo abstract,Risultato restituito prevalentemente pediatrico; escluso dalla normativa adulta.
+https://pubmed.ncbi.nlm.nih.gov/?term=shoulder+extension+healthy+range+motion&filter=simsearch2.ffrft,2026-12-15,solo abstract,Pagina risultati di ricerca; non considerata lettura integrale delle pubblicazioni elencate.
+https://pages.uoregon.edu/karduna/publications.htm,2026-12-15,non accessibile,Nessun contenuto pertinente recuperato nel tentativo.
+https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6555111/fullTextXML,2026-12-15,non accessibile,Nessun testo utile recuperato; non usato per valori numerici.
+https://api.openalex.org/works/https://doi.org/10.1055/s-0038-1676134,2026-12-15,solo abstract,"Solo metadati/indicazione di accesso; fonte numerica è PMC6692155, non OpenAlex."
+https://api.openalex.org/works/https://doi.org/10.1186/s12995-015-0058-5,2026-12-15,solo abstract,Solo metadati; fonte numerica è PMC4433057.
+https://isbweb.org/activities/standards,2026-12-15,solo abstract,Pagina indice/metadati già tentata; corpo Wu Part II non verificato. Stato dalla ricerca precedente e artefatto padre aggiornato; non nuova lettura integrale.
+https://doi.org/10.1016/j.jbiomech.2004.05.042,2026-12-15,solo abstract,"DOI Wu Part II, metadati/accesso parziale; corpo delle raccomandazioni non recuperato."
+https://isbweb.org/images/documents/standards/wu2005.pdf,2026-12-15,non accessibile,"Tentativo precedente non riuscito; URL tentato, non attestato come URL ufficiale esistente; nessun PDF salvato e nessun asse/numero adottato."
+https://isbweb.org/images/documents/standards/ISB%20recommendations%20-%20Wu%20et%20al%202005.pdf,2026-12-15,non accessibile,"Tentativo precedente non riuscito; URL tentato, non attestato come URL ufficiale esistente; nessun PDF salvato e nessun asse/numero adottato."
+https://isbweb.org/images/documents/standards/Wu%20et%20al%20J%20Biomech%202005.pdf,2026-12-15,non accessibile,"Tentativo precedente non riuscito; URL tentato, non attestato come URL ufficiale esistente; nessun PDF salvato e nessun asse/numero adottato."

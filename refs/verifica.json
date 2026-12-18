@@ -1,0 +1,33 @@
+{
+  "esito": "OK",
+  "data_ricerca": "2026-12-15",
+  "limiti_righe": 144,
+  "limiti_numerici": 36,
+  "segnaposto": 108,
+  "intervalli_modelli_da_articolo": 14,
+  "ampiezze_colonna": 50,
+  "url_distinti_registrati": 65,
+  "file_sorgente_scaricati": 0,
+  "restrizioni": [
+    "ricerca parziale",
+    "nessuna estrazione di .osim nella ricerca (fatta dopo, a parte: estrai_osim.py)",
+    "non pronto per certificare possibilità anatomica",
+    "fonti originali non tutte recuperate",
+    "controlli locali non sostituiscono verifica primaria indipendente"
+  ],
+  "sha256": {
+    "README.md": "ecd3189a1346057ba7ed537f0ddedd6880e947fdfb9361660c22834e08c0b0a1",
+    "ampiezze_colonna.csv": "e9d2becba5172093094461060fb16c38dad595b2880c28e5c7d5db046ef4f8b9",
+    "conflitti.md": "61eea4faaaaa462984a2e1ecb3aad1aa56e29eb869baf859d43f775d6effd77d",
+    "convenzioni.md": "22ecb0d9f7e22470e08a510e0ea6f21d7657c22194007a4e94c6158656da59d8",
+    "download.csv": "1ba2430c47699681f7b8d5084a9301a1f8083304a61e7fa6a33b5c093c1f8848",
+    "estrai_osim.py": "fa54b48ea2b453220e8adcbb3f2cdd9941fcc1f42ab60689a0c800f2cdb124a4",
+    "lacune.md": "fe637a465781f9466fc944b7c31b87ee05dc04902b08da5c853a7b85d76a10e1",
+    "limiti.csv": "cab3af82c0bb5f7595c3ea8365ae4c06371e30f62b8d173909c83dbd7f2e6d17",
+    "limiti_modelli.csv": "0f63e5e8c11f918426c1bda245ecb2247e7cac1de27e585b9dd2fcf76af12874",
+    "limiti_osim_estratti.csv": "2c78f4967e3699ce6279988727af19d77bdbf17376ba6c3afbfc94e4ea0c1885",
+    "registro_fonti.csv": "89262812cc310890cb4a6b83160415b99074c7ea3b57427c2067c158145b20d3",
+    "scaricati_citati_non_aperti.md": "ab7a988822ecd45ac4c76e982610e85b77dcb0e61128016196bcff9e5117b7d9",
+    "verifica.py": "639dfc5dd1c5252896b2240d4710a482bde4de746bb77475193ee7f63d1663ea"
+  }
+}

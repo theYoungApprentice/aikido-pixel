@@ -1,0 +1,364 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { checkInvariants, footYaw, limbTwistDeg, validatePhases } from './phases.js';
+import { validateAnimation } from './schema.js';
+import { sample } from '../anim/player.js';
+import { restPoseAt } from './skeleton.js';
+
+// ------------------------------------------------------------------ struttura delle fasi
+const pose = (z, who) => ({ joints: restPoseAt(0, z, who === 'uke' ? 180 : 0, who), hands: { l: 'open', r: 'open' } });
+const base = (phases) => ({
+  schemaVersion: 1, id: 't', kind: 'move', status: 'draft', actors: ['tori', 'uke'],
+  keyframes: [0, 1, 2, 3].map((t) => ({ t, label: `k${t}`, tori: pose(-0.5, 'tori'), uke: pose(0.5, 'uke'), contacts: [] })),
+  phases,
+});
+const ph = (id, time, extra = {}) => ({ id, actors: ['tori', 'uke'], time, intent: 'x', source: 'authored', ...extra });
+
+describe('fasi: struttura', () => {
+  it('senza fasi o con fasi corrette l\'animazione e valida', () => {
+    expect(validateAnimation(base(undefined))).toEqual([]);
+    expect(validateAnimation(base([ph('a', [0, 1]), ph('b', [1, 3], { after: ['a'], holds: [{ actor: 'tori', side: 'r', on: 'uke.rWrist' }], planted: ['tori.r'] })]))).toEqual([]);
+  });
+
+  const bad = (phases, fragment) => {
+    const errors = validatePhases(base(phases));
+    expect(errors.join('\n')).toContain(fragment);
+  };
+
+  it('rifiuta intervalli non ordinati, sovrapposti o fuori dai keyframe', () => {
+    bad([ph('a', [2, 1])], 'deve seguire l\'inizio');
+    bad([ph('a', [0, 2]), ph('b', [1, 3])], 'si sovrappone');
+    bad([ph('a', [0, 1.5])], 'non coincide con un keyframe');
+  });
+
+  it('rifiuta id duplicati, campi sconosciuti e provenienza mancante', () => {
+    bad([ph('a', [0, 1]), ph('a', [1, 2])], 'duplicato');
+    bad([ph('a', [0, 1], { planteds: ['tori.r'] })], "campo sconosciuto 'planteds'");
+    bad([ph('a', [0, 1], { source: 'osservato' })], 'source deve essere');
+    bad([{ id: 'a', actors: ['tori'], time: [0, 1], source: 'authored' }], 'intent mancante');
+  });
+
+  it('rifiuta attori e giunti inesistenti nei vincoli', () => {
+    bad([ph('a', [0, 1], { actors: ['sensei'] })], 'attori mancanti o sconosciuti');
+    bad([ph('a', [0, 1], { holds: [{ actor: 'tori', side: 'r', on: 'uke.rPollice' }] })], 'holds[0]');
+    bad([ph('a', [0, 1], { holds: [{ actor: 'tori', side: 'r', on: 'maestro.rWrist' }] })], 'holds[0]');
+    bad([ph('a', [0, 1], { planted: ['tori.x'] })], 'planted[0]');
+    bad([ph('a', [0, 1], { pelvisShift: [{ actor: 'tori' }] })], 'pelvisShift[0]');
+  });
+
+  it('rests e invariants.noGrip sono validati', () => {
+    bad([ph('a', [0, 1], { rests: [{ actor: 'tori', side: 'r', on: 'uke.rWrist', mode: 'a-mano-aperta' }] })], 'rests[0]');
+    bad([ph('a', [0, 1], { rests: [{ actor: 'tori', side: 'r', on: 'uke.rWrist' }] })], 'rests[0]');
+    bad([ph('a', [0, 1], { elbowBend: [{ actor: 'tori', limb: 'r' }] })], 'elbowBend[0]');
+    expect(validatePhases(base([ph('a', [0, 1], { elbowBend: [{ actor: 'tori', limb: 'r', maxDeg: 30 }] })]))).toEqual([]);
+    expect(validatePhases(base([ph('a', [0, 1], { elbowBend: [{ actor: 'tori', limb: 'r', minDeg: 65, maxDeg: 85 }] })]))).toEqual([]);
+    bad([ph('a', [0, 1], { elbowBend: [{ actor: 'tori', limb: 'r', minDeg: 90, maxDeg: 85 }] })], 'elbowBend[0]');
+    expect(validatePhases(base([ph('a', [0, 1], { noPenetration: true })]))).toEqual([]);
+    expect(validatePhases(base([ph('a', [0, 1], { noPenetration: 0.03 })]))).toEqual([]);
+    bad([ph('a', [0, 1], { noPenetration: 0.2 })], 'noPenetration');
+    bad([ph('a', [0, 1], { noPenetration: 'si' })], 'noPenetration');
+    expect(validatePhases(base([ph('a', [0, 1], { contact: [{ a: 'tori.rWrist', b: 'uke.rWrist', min: 0.05, max: 0.13 }] })]))).toEqual([]);
+    bad([ph('a', [0, 1], { contact: [{ a: 'tori.rWrist', b: 'uke.rPugno', max: 0.1 }] })], 'contact[0]');
+    bad([ph('a', [0, 1], { contact: [{ a: 'tori.rWrist', b: 'uke.rWrist' }] })], 'contact[0]');
+    bad([ph('a', [0, 1], { contact: [{ a: 'tori.rWrist', b: 'uke.rWrist', min: 0.2, max: 0.1 }] })], 'contact[0]');
+    expect(validatePhases(base([ph('a', [0, 1], { withinShoulders: [{ actor: 'tori', side: 'r', margin: 0.03 }] })]))).toEqual([]);
+    expect(validatePhases(base([ph('a', [0, 1], { withinShoulders: [{ actor: 'tori', side: 'l' }] })]))).toEqual([]);
+    bad([ph('a', [0, 1], { withinShoulders: [{ actor: 'tori', side: 'x' }] })], 'withinShoulders[0]');
+    expect(validatePhases(base([ph('a', [0, 1], { rests: [{ actor: 'tori', side: 'r', on: 'uke.rWrist', mode: 'edge' }] })]))).toEqual([]);
+    const withInv = (invariants) => ({ ...base(undefined), invariants });
+    expect(validatePhases(withInv({ noGrip: ['tori.r'] }))).toEqual([]);
+    expect(validatePhases(withInv({ noGrip: ['sensei.r'] })).join()).toContain('invariants.noGrip[0]');
+    expect(validatePhases(withInv({ sempre: [] })).join()).toContain("campo sconosciuto 'sempre'");
+  });
+
+  it('after deve indicare una fase precedente e gia finita', () => {
+    bad([ph('b', [0, 1], { after: ['a'] }), ph('a', [1, 2])], "'a' non e' una fase precedente");
+    bad([ph('a', [0, 2]), ph('b', [2, 3], { after: ['c'] })], "'c' non e' una fase precedente");
+  });
+});
+
+// ------------------------------------------------------------------ regole sul movimento (ikkyo kihon compilato)
+// Richiede `npm run build:poses`: legge l'animazione compilata.
+const load = () => JSON.parse(readFileSync(new URL('../../../data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.json', import.meta.url), 'utf8'));
+const idx = (a, id, which) => a.keyframes.findIndex((k) => k.t === a.phases.find((p) => p.id === id).time[which]);
+const rules = (a) => checkInvariants(a).map((v) => `${v.phase ?? 'globale'}/${v.rule}`);
+
+// Ogni checkInvariants campiona tutta la tecnica (compenetrazioni ogni 0,02 s): i test che lo chiamano piu'
+// volte superano i 5 s di default.
+describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
+  it('la tecnica compilata e valida e rispetta tutte le regole', () => {
+    const a = load();
+    expect(validateAnimation(a)).toEqual([]);
+    expect(checkInvariants(a)).toEqual([]);
+    expect(a.phases.map((p) => p.id)).toEqual(['attacco', 'uscita', 'giro', 'taglio', 'irimi', 'caduta', 'osae']);
+  });
+
+  it('il taglio viene prima dell\'irimi (non scambiabili)', () => {
+    const a = load();
+    const [taglio, irimi] = ['taglio', 'irimi'].map((id) => a.phases.find((p) => p.id === id));
+    expect(taglio.time[1]).toBeLessThanOrEqual(irimi.time[0]);
+    expect(irimi.after).toContain('taglio');
+    // Scambiando i due intervalli la struttura non regge.
+    const swapped = load();
+    const [t, i] = [swapped.phases.find((p) => p.id === 'taglio'), swapped.phases.find((p) => p.id === 'irimi')];
+    [t.time, i.time] = [i.time, t.time];
+    expect(validatePhases(swapped).length).toBeGreaterThan(0);
+  });
+
+  it('segnala il piede destro che avanza durante il taglio', () => {
+    const a = load();
+    const k = a.keyframes[idx(a, 'taglio', 0) + 2];
+    for (const j of ['rAnkle', 'rToe']) k.tori.joints[j][0] += 0.2;
+    expect(rules(a)).toContain('taglio/planted');
+  });
+
+  it('segnala il piede destro che non ruota durante il pivot', () => {
+    const a = load();
+    const k0 = a.keyframes[idx(a, 'giro', 0)];
+    for (let i = idx(a, 'giro', 0) + 1; i <= idx(a, 'giro', 1); i++) {
+      for (const j of ['rAnkle', 'rToe']) a.keyframes[i].tori.joints[j] = [...k0.tori.joints[j]];
+    }
+    expect(footYaw(a.keyframes[idx(a, 'giro', 1)].tori.joints, 'r')).toBeCloseTo(footYaw(k0.tori.joints, 'r'), 5);
+    expect(rules(a)).toContain('giro/footTurn');
+  });
+
+  it('nel taglio il gomito di uke ruota davvero attorno al proprio asse', () => {
+    const a = load();
+    const ph = a.phases.find((p) => p.id === 'taglio');
+    expect(ph.limbRoll).toEqual([{ actor: 'uke', limb: 'r', minDeg: 30 }]);
+    // Misura sul movimento vero, campionato come fa la regola: la rotazione e' quella attorno all'asse
+    // dell'arto, non lo spostamento del braccio nello spazio.
+    const poses = [];
+    for (let t = ph.time[0]; t <= ph.time[1] + 1e-9; t += 0.05) poses.push(sample(a, Math.round(t * 1000) / 1000).uke.joints);
+    expect(limbTwistDeg(poses, 'r')).toBeGreaterThan(ph.limbRoll[0].minDeg);
+    // Il caso contrario (gomito che non ruota) e' coperto dai test di limbTwistDeg piu' sotto: costruirlo qui
+    // spostando i giunti non funziona, perche' normalizePose rimette il braccio in catena col busto e la
+    // rotazione ricompare.
+  });
+
+  it('segnala il bacino di tori che avanza nel taglio e che non avanza nell\'irimi', () => {
+    const a = load();
+    for (const v of Object.values(a.keyframes[idx(a, 'taglio', 1)].tori.joints)) v[0] += 0.3;
+    expect(rules(a)).toContain('taglio/pelvisShift');
+
+    const b = load();
+    const i0 = idx(b, 'irimi', 0);
+    for (let i = i0 + 1; i <= idx(b, 'irimi', 1); i++) {
+      for (const [name, v] of Object.entries(b.keyframes[i].tori.joints)) v.splice(0, 3, ...b.keyframes[i0].tori.joints[name]);
+    }
+    expect(rules(b)).toContain('irimi/pelvisShift');
+  });
+
+  it('segnala una presa di tori che manca', () => {
+    const a = load();
+    const k = a.keyframes[idx(a, 'taglio', 0) + 1];
+    k.tori.hands.l = 'open';
+    expect(rules(a)).toContain('taglio/holds');
+  });
+
+  it('segnala due mani che si afferrano a vicenda', () => {
+    const a = load();
+    const k = a.keyframes[idx(a, 'taglio', 0) + 1];
+    k.uke.hands.r = { state: 'katana', grip: { actor: 'tori', joint: 'rWrist' } };
+    k.tori.hands.r = { state: 'katana', grip: { actor: 'uke', joint: 'rWrist' } };
+    expect(rules(a)).toContain('globale/presa-reciproca');
+  });
+
+  it('la destra di tori non afferra mai: ne\' di taglio ne\' di palmo ne\' prima o dopo il taglio', () => {
+    const a = load();
+    expect(a.invariants.noGrip).toEqual(['tori.r']);
+    for (const kf of a.keyframes) {
+      const h = kf.tori.hands.r;
+      expect(typeof h === 'string' ? h : h.state).not.toMatch(/katana|hold/);
+    }
+    // Se una presa che avvolge compare in un keyframe qualsiasi, la regola scatta.
+    for (const i of [2, idx(a, 'taglio', 1), idx(a, 'osae', 1)]) {
+      const b = load();
+      b.keyframes[i].tori.hands.r = { state: 'katana', grip: { actor: 'uke', joint: 'rWrist' } };
+      expect(rules(b)).toContain('globale/noGrip');
+    }
+  });
+
+  it('braccio di gesso: il gomito destro di tori mantiene la piega della guardia mentre la mano si libera', () => {
+    const a = load();
+    // Guardia: gomito a 100-110 gradi di angolo interno (flessione 75), +-10 mentre la mano si libera.
+    for (const id of ['uscita', 'giro', 'taglio']) {
+      expect(a.phases.find((p) => p.id === id).elbowBend).toEqual([{ actor: 'tori', limb: 'r', minDeg: 65, maxDeg: 85 }]);
+    }
+    // All'appoggio sul polso di uke un po' di margine.
+    
+    // Il braccio di tori segue il polso di uke (la mano e' appoggiata li'): se il polso di uke si allontana, il
+    // braccio si distende e la regola scatta. Si sposta uke, non il gomito di tori: il player ri-risolve le
+    // prese a ogni fotogramma, quindi un gomito spostato a mano verrebbe rimesso a posto.
+    const b = load();
+    for (const t of [2.45, 2.54, 2.63]) {
+      const k = b.keyframes.find((x) => x.t === t);
+      for (const j of ['rElbow', 'rWrist']) k.uke.joints[j] = k.uke.joints[j].map((v, i) => (i === 1 ? v : v + 0.14));
+    }
+    expect(rules(b)).toContain('taglio/elbowBend');
+  });
+
+  it('niente compenetrazioni fino all\'appoggio: un corpo dentro l\'altro viene segnalato', () => {
+    const a = load();
+    for (const id of ['attacco', 'uscita', 'giro', 'taglio']) expect(a.phases.find((p) => p.id === id).noPenetration).toBe(true);
+    // Il busto di uke spostato dentro quello di tori (nessuna presa lo rimette a posto).
+    const b = load();
+    const k = b.keyframes.find((x) => x.t === a.phases.find((p) => p.id === 'giro').time[1]);
+    const off = k.tori.joints.spine.map((v, i) => (v - k.uke.joints.spine[i]) * 0.75);
+    for (const j of ['pelvis', 'spine', 'neck', 'head', 'lShoulder', 'rShoulder']) k.uke.joints[j] = k.uke.joints[j].map((v, i) => v + off[i]);
+    expect(rules(b)).toContain('giro/noPenetration');
+  });
+
+  it('musubi: i polsi non si staccano mai dalla presa in poi, nemmeno tra un keyframe e l\'altro', () => {
+    const a = load();
+    // Dalla presa alla fine, ogni fase ha la regola sul contatto tra i due polsi.
+    for (const p of a.phases.filter((x) => x.id !== 'attacco')) {
+      expect(p.contact?.[0]).toMatchObject({ a: 'tori.rWrist', b: 'uke.rWrist' });
+    }
+    // Il contatto si rompe dove non e' dichiarato (il player ri-appoggia il palmo solo dove c'e' la presa):
+    // togliendolo da un keyframe e allontanando il polso di uke, i polsi si separano e la regola scatta.
+    const b = load();
+    const k = b.keyframes.find((x) => x.t === 2.54);
+    k.tori.hands.r = 'tegatana';
+    for (const j of ['rElbow', 'rWrist']) k.uke.joints[j] = k.uke.joints[j].map((v, i) => (i === 1 ? v : v + 0.16));
+    expect(rules(b)).toContain('taglio/contact');
+  });
+
+  it('le braccia di tori non escono dalla sagoma tra le spalle: a destra ci va il bacino, ruotando', () => {
+    const a = load();
+    for (const id of ['uscita', 'giro', 'taglio']) {
+      expect(a.phases.find((p) => p.id === id).withinShoulders).toEqual([{ actor: 'tori', side: 'r', margin: 0.03 }, { actor: 'tori', side: 'l', margin: 0.03 }]);
+    }
+    // Il bacino ruota verso destra durante il trasporto e il piede interno (sinistro) fa un quarto di giro sul posto.
+    const kf = (t) => a.keyframes.find((k) => Math.abs(k.t - t) < 1e-9);
+    const yawOf = (k) => {
+      const J = k.tori.joints;
+      return (Math.atan2(J.lHip[0] - J.rHip[0], J.lHip[2] - J.rHip[2]) * 180) / Math.PI;
+    };
+    const turn = Math.abs(yawOf(kf(2.72)) - yawOf(kf(1.69)));
+    expect(turn).toBeGreaterThan(40); // il bacino ruota di 45-50 gradi (indicazione dell'istruttore)
+    expect(turn).toBeLessThan(60);
+    // Ruota il SOLO piede davanti (il destro), di circa 90 gradi; il sinistro resta fermo anche di orientamento.
+    const footR = Math.abs(footYaw(kf(2.72).tori.joints, 'r') - footYaw(kf(1.69).tori.joints, 'r'));
+    expect(footR).toBeGreaterThan(80);
+    expect(footR).toBeLessThan(100);
+    const footL = Math.abs(footYaw(kf(2.72).tori.joints, 'l') - footYaw(kf(1.69).tori.joints, 'l'));
+    expect(footL).toBeLessThan(5);
+    // Portare il braccio fuori dalla spalla, invece di ruotare il bacino, viene segnalato. Si sposta il polso di
+    // uke, che la mano di tori segue: spostare il braccio di tori non basta, il player lo ri-risolve sul contatto.
+    const b = load();
+    for (const t of [2.18, 2.27, 2.36]) {
+      const k = b.keyframes.find((x) => x.t === t);
+      const lat = [k.tori.joints.lShoulder[0] - k.tori.joints.rShoulder[0], k.tori.joints.lShoulder[2] - k.tori.joints.rShoulder[2]];
+      const n = Math.hypot(...lat);
+      for (const j of ['rElbow', 'rWrist']) {
+        k.uke.joints[j] = k.uke.joints[j].map((v, i) => (i === 0 ? v - (lat[0] / n) * 0.3 : i === 2 ? v - (lat[1] / n) * 0.3 : v));
+      }
+    }
+    expect(rules(b).some((r) => r.endsWith('/withinShoulders'))).toBe(true);
+  });
+
+  it('la mano gira nell\'uscita, non a meta\' tecnica: durante il giro scende soltanto, portata dal bacino', () => {
+    const a = load();
+    // Coordinate del polso destro rispetto alla spalla destra, nel riferimento del bacino.
+    const rel = (kf) => {
+      const J = kf.tori.joints;
+      const lat = [J.lHip[0] - J.rHip[0], J.lHip[2] - J.rHip[2]];
+      const l = Math.hypot(...lat);
+      return {
+        t: kf.t,
+        left: ((J.rWrist[0] - J.rShoulder[0]) * lat[0] + (J.rWrist[2] - J.rShoulder[2]) * lat[1]) / l,
+        up: J.rWrist[1] - J.rShoulder[1],
+        world: J.rWrist,
+      };
+    };
+    const kf = (t) => rel(a.keyframes.find((k) => Math.abs(k.t - t) < 1e-9));
+    const start = rel(a.keyframes.find((k) => k.t === a.phases.find((p) => p.id === 'uscita').time[0]));
+    const exitEnd = kf(a.phases.find((p) => p.id === 'uscita').time[1]);
+    const turnEnd = kf(a.phases.find((p) => p.id === 'taglio').time[1]);
+    // Nell'uscita il braccio di uke viene portato IN ALTO: il polso sale sopra la spalla (Stenudd gyakuhanmi:
+    // «in ikkyo you do anyway need to get the attacker's arm up at first, and not down»).
+    expect(exitEnd.up).toBeGreaterThan(start.up + 0.2);
+    expect(exitEnd.up).toBeGreaterThan(0);
+    // Durante il giro la mano SCENDE soltanto: finisce sotto la spalla, senza mai uscire di lato dal centro.
+    expect(turnEnd.up).toBeLessThan(0);
+    for (const k of a.keyframes.filter((x) => x.t >= exitEnd.t && x.t <= turnEnd.t)) {
+      expect(Math.abs(rel(k).left)).toBeLessThan(0.2); // resta davanti al centro, dentro la sagoma delle spalle
+    }
+    // Nel mondo percorre parecchia strada: e' il bacino che ruota a portarla, non la mano che si muove da sola.
+    const travel = Math.hypot(turnEnd.world[0] - exitEnd.world[0], turnEnd.world[2] - exitEnd.world[2]);
+    expect(travel).toBeGreaterThan(0.25);
+  });
+
+  it('il bacino ruota in modo evidente mentre la mano si libera', () => {
+    const a = load();
+    const yaw = (kf) => {
+      const J = kf.tori.joints;
+      return (Math.atan2(J.lHip[2] - J.rHip[2], -(J.lHip[0] - J.rHip[0])) * 180) / Math.PI;
+    };
+    const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
+    const t0 = a.keyframes.find((k) => k.t === a.phases.find((p) => p.id === 'giro').time[0]);
+    const t1 = a.keyframes.find((k) => k.t === a.phases.find((p) => p.id === 'taglio').time[1]);
+    expect(Math.abs(wrap(yaw(t1) - yaw(t0)))).toBeGreaterThan(30);
+  });
+
+  it('di taglio fino al taglio, di palmo dopo: il modo sbagliato viene segnalato', () => {
+    const a = load();
+    const modes = (id) => a.keyframes.filter((k) => k.t > a.phases.find((p) => p.id === id).time[0] && k.t <= a.phases.find((p) => p.id === id).time[1]).map((k) => k.tori.hands.r.grip.mode);
+    expect(modes('taglio').every((m) => m === 'edge')).toBe(true);
+    expect(modes('taglio').every((m) => m === 'edge')).toBe(true);
+    expect(modes('irimi').every((m) => m === 'flat')).toBe(true);
+    expect(modes('osae').every((m) => m === 'flat')).toBe(true);
+    const b = load();
+    b.keyframes[idx(b, 'taglio', 1)].tori.hands.r.grip.mode = 'flat';
+    expect(rules(b)).toContain('taglio/rests');
+    const c = load();
+    c.keyframes[idx(c, 'irimi', 1)].tori.hands.r.grip.mode = 'edge';
+    expect(rules(c)).toContain('irimi/rests');
+  });
+
+  it('la mano ruota nella presa di uke prima di liberarsi: uke afferra ancora durante la rotazione e poi molla', () => {
+    const a = load();
+    const rot = a.phases.find((p) => p.id === 'giro');
+    const lib = a.phases.find((p) => p.id === 'taglio');
+    expect(rot.time[1]).toBe(lib.time[0]);
+    const at = (t) => a.keyframes.find((k) => k.t === t);
+    const ukeHolds = (k) => k.uke.hands.r.grip?.joint === 'rWrist' && k.uke.hands.r.state === 'katana';
+    expect(ukeHolds(at(rot.time[1]))).toBe(true); // alla fine della rotazione uke afferra ancora
+    expect(ukeHolds(at(lib.time[1]))).toBe(false); // alla fine del rilascio ha mollato
+  });
+});
+
+// ------------------------------------------------------------------ rotazione dell'arto sul proprio asse
+describe('limbTwistDeg', () => {
+  // Braccio destro lungo +z: spalla in [0, 1.3, 0], polso 50 cm avanti, gomito scostato di 12 cm verso +x.
+  const arm = (pole, yawDeg) => {
+    const a = (yawDeg * Math.PI) / 180;
+    const rot = (v) => [v[0] * Math.cos(a) + v[2] * Math.sin(a), v[1], -v[0] * Math.sin(a) + v[2] * Math.cos(a)];
+    const sh = [0, 1.3, 0];
+    const ax = rot([0, 0, 0.5]);
+    const p = rot(pole);
+    return {
+      rShoulder: sh,
+      rElbow: sh.map((v, i) => v + ax[i] * 0.5 + p[i] * 0.12),
+      rWrist: sh.map((v, i) => v + ax[i]),
+    };
+  };
+
+  it('il braccio che si sposta senza girare su se stesso non conta come rotazione', () => {
+    const poses = [0, 20, 40, 60].map((yaw) => arm([1, 0, 0], yaw));
+    expect(limbTwistDeg(poses, 'r')).toBeLessThan(1);
+  });
+
+  it('misura la rotazione del gomito attorno all\'asse dell\'arto', () => {
+    const poses = [[1, 0, 0], [0.71, 0.71, 0], [0, 1, 0]].map((pole) => arm(pole, 0));
+    expect(limbTwistDeg(poses, 'r')).toBeGreaterThan(88);
+    expect(limbTwistDeg(poses, 'r')).toBeLessThan(92);
+  });
+
+  it('somma la rotazione anche se il braccio intanto si sposta', () => {
+    const poses = [[[1, 0, 0], 0], [[0.71, 0.71, 0], 30], [[0, 1, 0], 60]].map(([pole, yaw]) => arm(pole, yaw));
+    expect(limbTwistDeg(poses, 'r')).toBeGreaterThan(85);
+    expect(limbTwistDeg(poses, 'r')).toBeLessThan(95);
+  });
+});

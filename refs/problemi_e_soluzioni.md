@@ -1,0 +1,86 @@
+# Problemi trovati, misurati e risolti nel builder a keyframe
+
+Documento di **riciclo**: raccoglie quello che il builder attuale (compilazione per fotogramma, `web/src/rig/`
+e `web/scripts/authoring/`) ha fatto emergere sulla tecnica e sul modello del corpo. Serve a non riscoprire
+le stesse cose in una eventuale riscrittura: ogni voce dice *come si manifestava*, *la misura*, *la causa* e
+*come si traduce in un vincolo* se il movimento viene risolto come traiettoria invece che fotogramma per
+fotogramma.
+
+La descrizione della tecnica e le regole dell'istruttore stanno in `ikkyo_descrizioni.md` (sezione E): quello
+e' il capitolato e vale per qualunque implementazione. Le soglie articolari con le fonti stanno in
+`limiti.csv`, `limiti_osim_estratti.csv`, `spalla_braccio/`. Le fonti consultate, con lo stato di lettura di
+ciascuna, in `registro_fonti.csv`.
+
+## 1. Difetti di CONTINUITA' (il fotogramma e' corretto, il passaggio no)
+
+Classe di difetti che un solutore per fotogramma non puo' escludere per costruzione, perche' `sample(t)` e'
+senza stato: ricalcola ogni fotogramma da zero. Sono stati tutti trovati misurando le derivate.
+
+| difetto | misura | causa | vincolo equivalente |
+|---|---|---|---|
+| palmo che gira attorno all'avambraccio | **3652 gradi/s** (170 gradi in 0,08 s) | la mano passa da "libera" (direzione lungo il proprio avambraccio) ad "appoggiata" (direzione lungo l'arto dell'altro) in un segmento di 0,09 s | velocita' di prono-supinazione limitata (`handTwistRate`, 360 gradi/s) |
+| mano che si teletrasporta | **7,4 m/s** (34 cm in 40 ms) | la presa veniva dichiarata in un keyframe in cui la mano era ancora a 54 cm dal punto di presa | velocita' di un giunto limitata (`jointSpeed`, 2,5 m/s) |
+| gomito che si ribalta | punta del gomito da 1,07 a 1,36 m in 0,09 s, omero 56 gradi in un fotogramma | con il braccio ripiegato il gomito ha molta liberta' di ruotare attorno all'asse: il costo di continuita' non bastava | divieto di ribaltamento oltre 40 gradi rispetto al fotogramma precedente (`solveArm`) |
+| gamba che si avvita | da 0 a **100 gradi** di rotazione d'anca in 0,12 s | il "polo" del ginocchio cambiava di colpo al confine fra due fasi | rotazione assiale della gamba limitata in valore e in velocita' (`legRotation`) |
+| bacino a scatti | velocita' fra 22 e 73 gradi/s **con il periodo dei keyframe** | lo smoothstep era applicato DENTRO ogni segmento: ogni keyframe era un arresto | addolcimento sui tratti fra keyframe maggiori (`easedTime`), piu' `turnRate` con un minimo |
+| mano che "riprende" senza motivo | mano che si apre e gira, 7 cm di sollevamento | il verso della presa lungo l'arto veniva ricalcolato dal viewer e usciva opposto a quello scelto in compilazione | il verso e' un dato salvato dal build (`gripSign`), non ricavato di nuovo |
+
+**Lezione per la riscrittura.** Questi sei difetti sono lo stesso difetto: lo stato al tempo *t* non sa nulla
+dello stato a *t-dt*. Le regole aggiunte li *verificano* (e bloccano il build) ma non li *impediscono*: la
+prevenzione richiede o un passaggio sequenziale con memoria, o la traiettoria intera come unico problema.
+
+## 2. Difetti di VINCOLO NON IMPOSTO (il modello permetteva pose impossibili)
+
+| difetto | misura | stato |
+|---|---|---|
+| angoli del polso mai verificati nel build | deviazione a **75 gradi** su un massimo di 20 | risolto: `handorient.js` ricava l'orientamento della mano dalla posa (verificato contro le ossa del rig, scarto max 13 gradi) e `wristLimits` lo verifica |
+| limiti verificati solo su tori | il braccio manipolato e' quello di **uke**, cioe' proprio dove i limiti contano | risolto: `jointLimits` esteso a entrambi |
+| rotazione d'anca dichiarata "non misurabile" | 97-100 gradi su un massimo osservato di 55 | risolto: si misura dalla cerniera del ginocchio, che e' cio' che il rig usa per orientare la coscia |
+| limiti del gomito/spalla come costo, non come esclusione | il solutore preferiva il contatto del palmo a un polso nei limiti: flessione 102 su un massimo di 70 | risolto: le pose fuori dai limiti vengono scartate (`JOINT_TOLERANCE`) |
+| limiti indipendenti per angolo | `humeralTwist` in [-95, 90] **a prescindere** dalla direzione dell'omero | **aperto**: in una spalla vera il range di rotazione assiale dipende dall'elevazione. Formalismo noto: reach cone sferico (Baerlocher & Boulic 2001) o superfici implicite nello spazio dei quaternioni (Herda 2005), vedi `registro_fonti.csv` |
+| convenzioni di misura fatte in casa | per `humeralTwist` e `shoulderBack` non sappiamo allineare lo zero ai dati pubblicati (`spalla_braccio/lacune.md`) | **aperto**: lo standard esiste (ISB, Wu et al. 2002/2005) |
+
+## 3. Difetti di GEOMETRIA DELLA TECNICA (il corpo era possibile, la tecnica sbagliata)
+
+Questi sono il contenuto tecnico vero e proprio: valgono per qualunque implementazione.
+
+- **L'hara di partenza era girato di 30 gradi** rispetto alla linea verso uke (e uke di 25 dall'altra parte).
+  Conseguenza: la rotazione del bacino, che deve andare «da dritto a circa 50 gradi», attraversava la linea
+  invece di partirci, ed era poco visibile. Con l'hara dritto la rotazione porta da se' la mano sinistra
+  sopra il gomito di uke: distanza mano-gomito da **49 a 10 cm senza che la mano lo vada a cercare**.
+- **Il braccio di uke si accartocciava**: spalla-polso da 40 a **21 cm** su 52, gomito flesso fino a 132
+  gradi, punta del gomito **16 cm sopra il polso** — il contrario di quanto dicono le fonti. Causa: la mano
+  di tori veniva messa dove stava comoda a tori, senza che l'estensione del braccio di uke fosse un vincolo.
+  La posizione della mano di tori va **scelta** imponendo insieme: braccio di uke esteso, mano dentro la
+  finestra delle spalle, continuita' fra keyframe, avambracci in linea (musubi), appoggio possibile per il
+  polso. Con questi cinque criteri insieme il braccio resta a 38-44 cm e il gomito a 63-84 gradi.
+- **Il perno sotto il piede non esiste**: nessuna delle quattro fonti lo menziona, il bacino ruota sul
+  proprio asse (regola dell'istruttore).
+- **Il piede dietro "fermo" e la rotazione di 50 gradi sono incompatibili** se "fermo" include
+  l'orientamento: l'anca sinistra arriverebbe a 97 gradi di rotazione esterna. Nella versione attuale il
+  piede dietro non fa passi ma ruota sul posto con il bacino. **Da confermare con l'istruttore.**
+- **Alzare il braccio durante l'uscita viola l'ordine delle fasi**: l'uscita non fa nulla al braccio, la
+  salita appartiene alla raccolta (regola aurea 2).
+
+## 4. Punti ancora aperti alla data di questo documento
+
+- Pronazione della destra di tori a -117 gradi a fine raccolta (t=2,68).
+- Polso sinistro di tori fuori dalla finestra delle spalle di 8 cm (t=2,72).
+- Rotazione del gomito di uke ferma a 26 gradi contro i 30 richiesti dalla regola.
+- Ultimo terzo della tecnica (irimi, caduta, osae) con la geometria precedente e ora disallineato dal nuovo
+  orientamento: il contatto fra i polsi si rompe (18,7 cm) e la coscia di tori entra nel petto di uke.
+- Compenetrazioni dall'appoggio in poi: tori sta in piedi dove uke atterra.
+- `src/rig/phases.test.js`: quattro test riflettono indicazioni superate (braccio che si alza nell'uscita,
+  piede dietro immobile, piega del gomito bloccata) e vanno riscritti sulle regole attuali.
+
+## 5. Cosa si riusa in una riscrittura
+
+| pezzo | destino |
+|---|---|
+| `refs/ikkyo_descrizioni.md` (tecnica + regole auree) | capitolato, invariato |
+| regole di fase (`phases.js`) | diventano i vincoli: sono gia' dichiarative |
+| limiti articolari e fonti (`limits.js`, `arm.js`, `refs/*.csv`) | invariati |
+| keyframe generati (`scripts/authoring/*.mjs`) | termine di aderenza e inizializzazione della traiettoria |
+| audit (`audit-joints`, `audit-collisions`, `audit-dof`) | test di accettazione sulla traccia densa |
+| viewer, rig, formato di output | invariati: il confine e' il file delle pose |
+| solutore per fotogramma (`solveArm`, `solveGripArm`, ri-appoggio delle prese nel player) | sostituito (~900 righe) |

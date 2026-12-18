@@ -1,0 +1,283 @@
+import * as THREE from 'three';
+import { Stage } from './stage.js';
+import { RiggedActor, ContactLines } from './rig/rigged.js';
+import { PixelPass, RESOLUTIONS } from './pixel/pixelpass.js';
+import { restPoseAt } from './rig/skeleton.js';
+import { Player, SPEEDS } from './anim/player.js';
+import {
+  animations, attackList, attacksWithTechniques, combos, grades, moves,
+} from './catalog.js';
+
+const params = new URLSearchParams(location.search);
+if (params.get('ui') === '0') document.body.classList.add('bare');
+const $ = (id) => document.getElementById(id);
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children);
+  return node;
+}
+const option = (value, text, extra = {}) => el('option', { value, textContent: text, ...extra });
+
+// ---------------------------------------------------------------- scena
+const stage = new Stage($('view'));
+const [tori, uke] = await Promise.all([
+  RiggedActor.load('/models/tori.glb', { gi: 0xf1f2f6, name: 'tori' }), // gi bianco
+  RiggedActor.load('/models/uke.glb', { gi: 0x3a5a9a, name: 'uke' }), // gi blu per distinguere
+]);
+const contacts = new ContactLines({ tori, uke });
+stage.add(tori.group);
+stage.add(uke.group);
+stage.add(contacts.group);
+
+const pixel = new PixelPass(stage, { figurePx: Number(params.get('fig')) || 80 });
+
+/** Animazione vuota: i due attori a riposo, di fronte. Usata quando la voce non e' ancora disponibile. */
+const idleAnimation = {
+  schemaVersion: 1, id: 'idle', kind: 'move', status: 'draft', title: '', actors: ['tori', 'uke'],
+  keyframes: [{
+    t: 0, label: 'Riposo',
+    tori: { joints: restPoseAt(0, -0.45, 0, 'tori'), hands: { l: 'open', r: 'open' } },
+    uke: { joints: restPoseAt(0, 0.45, 180, 'uke'), hands: { l: 'open', r: 'open' } },
+    contacts: [],
+  }],
+};
+const player = new Player(idleAnimation);
+let current = null; // voce di catalogo selezionata
+
+function render() {
+  const s = player.sample();
+  tori.applyPose(s.tori, s);
+  uke.applyPose(s.uke, s);
+  contacts.set(s.contacts);
+  updateTransportUi(s);
+  followHands();
+}
+stage.onFrame((dt) => player.update(dt));
+player.onChange(render);
+
+// ---------------------------------------------------------------- zoom sulle mani
+let followOn = false;
+const ZOOM_HANDS = Number(params.get('z')) || 4;
+
+/** Punto da inquadrare: media dei palmi che stanno afferrando; altrimenti la mano destra di tori. */
+function handsFocus() {
+  const pts = [];
+  for (const actor of [tori, uke]) {
+    for (const side of ['l', 'r']) {
+      const h = actor.handData[side];
+      if (h && h.grip) pts.push(actor.handPosition(side));
+    }
+  }
+  if (!pts.length) pts.push(tori.handPosition('r'));
+  const c = pts.reduce((acc, p) => acc.add(p), new THREE.Vector3()).multiplyScalar(1 / pts.length);
+  return c;
+}
+
+function followHands() {
+  if (followOn) stage.followTarget(handsFocus());
+}
+
+function setFollow(on) {
+  followOn = on;
+  if (on) {
+    stage.camera.zoom = ZOOM_HANDS;
+    stage.camera.updateProjectionMatrix();
+    followHands();
+  } else {
+    stage.setView('iso');
+  }
+  zoomBtn.classList.toggle('on', on);
+}
+
+// ---------------------------------------------------------------- selettori
+const selectors = $('selectors');
+const typeSel = el('select', { title: 'Tipo' },
+  option('combo', 'Tecniche'), option('move', 'Movimenti base'), option('attack', 'Attacchi'));
+const gradeSel = el('select', { title: 'Grado' }, option('', 'Tutti i gradi'),
+  ...grades.map((g) => option(g.id, g.label)));
+const attackSel = el('select', { title: 'Attacco' });
+const itemSel = el('select', { title: 'Tecnica / voce' });
+selectors.append(typeSel, gradeSel, attackSel, itemSel);
+
+const markAvail = (e) => (e.available ? e.name : `${e.name} (non disponibile)`);
+
+function fillItems() {
+  const grade = gradeSel.value;
+  const type = typeSel.value;
+  attackSel.hidden = type !== 'combo';
+  itemSel.replaceChildren();
+  let items;
+  if (type === 'combo') {
+    items = combos.filter((c) => `${c.position}.${c.attackId}` === attackSel.value);
+  } else {
+    items = (type === 'move' ? moves : attackList);
+  }
+  items = items.filter((e) => !grade || e.grades?.includes(grade) || e.grade === grade);
+  for (const e of items) itemSel.append(option(e.key, markAvail(e)));
+  if (!items.length) itemSel.append(option('', '— nessuna voce —'));
+  select(items[0] ?? null);
+}
+
+function fillAttacks() {
+  const grade = gradeSel.value;
+  attackSel.replaceChildren();
+  const list = attacksWithTechniques().filter(
+    (a) => !grade || combos.some((c) => `${c.position}.${c.attackId}` === a.key && c.grades.includes(grade)),
+  );
+  for (const a of list) attackSel.append(option(a.key, a.name));
+}
+
+typeSel.addEventListener('change', () => { fillAttacks(); fillItems(); });
+gradeSel.addEventListener('change', () => { fillAttacks(); fillItems(); });
+attackSel.addEventListener('change', fillItems);
+itemSel.addEventListener('change', () => {
+  const all = [...combos, ...moves, ...attackList];
+  select(all.find((e) => e.key === itemSel.value) ?? null);
+});
+
+// ---------------------------------------------------------------- trasporto
+const transport = $('transport');
+const btnPrev = el('button', { textContent: '« Prec', title: 'Keyframe precedente (←)' });
+const btnPlay = el('button', { textContent: 'Play', title: 'Play / pausa (spazio)' });
+const btnNext = el('button', { textContent: 'Succ »', title: 'Keyframe successivo (→)' });
+const timeline = el('input', { type: 'range', id: 'timeline', min: 0, max: 1000, value: 0 });
+const timeLabel = el('span', { id: 'time' });
+const speedSel = el('select', { title: 'Velocità' },
+  ...SPEEDS.map((s) => option(String(s), `${s}×`, { selected: s === 1 })));
+const loopLabel = el('label', {}, el('input', { type: 'checkbox', id: 'loop' }), ' Loop');
+transport.append(btnPrev, btnPlay, btnNext, timeline, timeLabel, speedSel, loopLabel);
+
+const chips = el('div', { id: 'chips' });
+$('options').append(chips);
+
+btnPlay.addEventListener('click', () => player.toggle());
+btnPrev.addEventListener('click', () => player.step(-1));
+btnNext.addEventListener('click', () => player.step(1));
+timeline.addEventListener('input', () => {
+  player.pause();
+  player.seek((Number(timeline.value) / 1000) * player.duration);
+});
+speedSel.addEventListener('change', () => player.setSpeed(Number(speedSel.value)));
+loopLabel.querySelector('input').addEventListener('change', (e) => player.setLoop(e.target.checked));
+window.addEventListener('keydown', (e) => {
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
+  if (e.code === 'ArrowRight') player.step(1);
+  if (e.code === 'ArrowLeft') player.step(-1);
+});
+
+function updateTransportUi(s) {
+  const dur = player.duration;
+  btnPlay.textContent = player.playing ? 'Pausa' : 'Play';
+  if (document.activeElement !== timeline) timeline.value = dur > 0 ? (player.time / dur) * 1000 : 0;
+  timeLabel.textContent = `${player.time.toFixed(1)} / ${dur.toFixed(1)} s`;
+  const multi = player.anim.keyframes.length > 1;
+  for (const b of [btnPrev, btnPlay, btnNext, timeline, speedSel]) b.disabled = !multi;
+  [...chips.children].forEach((c) => c.classList.toggle('on', Number(c.dataset.index) === s.keyframe));
+}
+
+function buildChips() {
+  chips.replaceChildren();
+  const majors = player.anim.keyframes.map((kf, index) => ({ kf, index })).filter(({ kf }) => !kf.minor);
+  if (majors.length < 2) return;
+  majors.forEach(({ kf, index }, n) => {
+    const b = el('button', {
+      textContent: `${n + 1}. ${kf.label}`,
+      onclick: () => { player.pause(); player.seek(kf.t); },
+    });
+    b.dataset.index = String(index);
+    chips.append(b);
+  });
+}
+
+// ---------------------------------------------------------------- selezione e scheda
+function select(entry) {
+  current = entry;
+  const anim = entry ? animations.get(entry.key) : null;
+  player.setAnimation(anim ?? idleAnimation);
+  player.setLoop(document.querySelector('#loop').checked);
+  buildChips();
+  stage.setDefaultView(anim?.camera ?? null);
+  if (!followOn) stage.setView('iso');
+  $('notice').textContent = entry && !anim
+    ? 'Animazione non ancora disponibile (verrà prodotta nel Task 8).' : '';
+  renderInfo(entry, anim);
+  render();
+}
+
+function renderInfo(entry, anim) {
+  const info = $('info');
+  info.replaceChildren();
+  if (!entry) return;
+  const g = entry.glossary;
+  const title = el('h2', { textContent: anim?.title ?? entry.name });
+  if (g?.kanji) title.append(el('span', { className: 'kanji', textContent: g.kanji }));
+  if (anim) title.append(el('span', { className: `badge ${anim.status}`, textContent: anim.status === 'reviewed' ? 'rivista' : 'bozza' }));
+  info.append(title, el('p', { textContent: `Grado: ${entry.gradeLabel}` }));
+  if (g) {
+    const related = g.match === 'related' ? ` (voce collegata: ${g.termine})` : '';
+    info.append(el('p', { textContent: `${g.significato}${related}` }));
+  }
+  if (anim?.note) info.append(el('p', { textContent: anim.note }));
+}
+
+// ---------------------------------------------------------------- opzioni di vista
+const options = $('options');
+const pixelCheck = el('input', { type: 'checkbox', checked: params.get('pixel') !== '0' });
+const resSel = el('select', { title: 'Risoluzione figura' },
+  ...RESOLUTIONS.map((px) => option(String(px), `${px} px`, { selected: px === pixel.figurePx })));
+pixelCheck.addEventListener('change', () => (pixelCheck.checked ? pixel.enable() : pixel.disable()));
+resSel.addEventListener('change', () => pixel.setFigurePx(Number(resSel.value)));
+
+const viewButtons = [['iso', 'Vista 3/4'], ['front', 'Frontale'], ['side', 'Laterale'], ['top', 'Dall’alto']]
+  .map(([name, text]) => el('button', { textContent: text, onclick: () => { followOn = false; zoomBtn.classList.remove('on'); stage.setView(name); } }));
+
+const zoomBtn = el('button', { textContent: 'Zoom mani', title: 'Segue le mani che afferrano, ingrandite', onclick: () => setFollow(!followOn) });
+const contactsCheck = el('input', { type: 'checkbox', checked: false });
+contacts.setVisible(false);
+contactsCheck.addEventListener('change', () => contacts.setVisible(contactsCheck.checked));
+options.append(el('label', {}, pixelCheck, ' Pixelart'), resSel, el('span', { className: 'sep' }), ...viewButtons, zoomBtn,
+  el('label', {}, contactsCheck, ' Linee di contatto'), el('span', { className: 'sep' }));
+options.append(chips);
+
+// ---------------------------------------------------------------- avvio
+fillAttacks();
+const wanted = params.get('anim'); // es. ?anim=combo/tachi.katate-dori-ai-hanmi.ikkyo&t=2.4
+const all = [...combos, ...moves, ...attackList];
+const initial = all.find((e) => e.key === wanted) ?? all.find((e) => e.available) ?? null;
+if (initial) {
+  typeSel.value = initial.kind;
+  fillAttacks();
+  if (initial.kind === 'combo') attackSel.value = `${initial.position}.${initial.attackId}`;
+  fillItems();
+  itemSel.value = initial.key;
+  select(initial);
+} else {
+  fillItems();
+}
+if (params.get('t')) player.seek(Number(params.get('t')));
+if (params.get('view')) stage.setView(params.get('view'));
+if (params.get('zoom') === 'hands') setFollow(true);
+if (pixelCheck.checked) pixel.enable();
+stage.start();
+
+// Hook per i test automatici (scripts/check-pixel.mjs): rende un frame e legge i pixel
+// nello stesso task, prima che il browser scarichi il drawing buffer.
+window.__app = {
+  readFrame() {
+    stage.controls.update();
+    stage.renderFn();
+    const gl = stage.renderer.getContext();
+    const w = gl.drawingBufferWidth;
+    const h = gl.drawingBufferHeight;
+    const data = new Uint8Array(w * h * 4);
+    gl.readPixels(0, 0, w, h, gl.RGBA, gl.UNSIGNED_BYTE, data);
+    // base64 a blocchi: molto piu' veloce di un array JSON per frame grandi.
+    let bin = '';
+    for (let i = 0; i < data.length; i += 0x8000) bin += String.fromCharCode(...data.subarray(i, i + 0x8000));
+    return { w, h, b64: btoa(bin) };
+  },
+  pixel, player, stage, tori, uke,
+  get current() { return current; },
+};

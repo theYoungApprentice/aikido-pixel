@@ -1,0 +1,4053 @@
+{
+  "schemaVersion": 1,
+  "id": "tachi.katate-dori-ai-hanmi.ikkyo",
+  "kind": "combo",
+  "variant": "omote",
+  "status": "draft",
+  "title": "Katate-dori ai-hanmi – Ikkyo (omote)",
+  "note": "Kihon, generato da web/scripts/authoring/ikkyo-omote.mjs (modificare li'). Tempi e altezze ricavati da un video di kihon del 6° kyu del dojo: la mano presa resta bassa al fianco di tori durante uscita e rotazione dei fianchi, poi il braccio di uke sale davanti al viso di tori; taglio a piedi fermi con il braccio di uke al fianco (il piede destro ruota verso l'esterno), solo dopo irimi. La destra di tori non afferra mai: si libera dalla presa per rotazione di bacino e polso e si appoggia sul polso di uke (di taglio fino al taglio, poi di palmo); la sinistra afferra il gomito di uke e lo ruota verso l'alto prima del taglio. Variante con resistenza: tachi.katate-dori-ai-hanmi.ikkyo.resistenza. Chiusura da rivedere.",
+  "actors": [
+    "tori",
+    "uke"
+  ],
+  "invariants": {
+    "noGrip": [
+      "tori.r"
+    ]
+  },
+  "phases": [
+    {
+      "id": "attacco",
+      "actors": [
+        "uke"
+      ],
+      "time": [
+        0,
+        0.6
+      ],
+      "intent": "uke entra con un passo lungo e afferra il polso destro di tori",
+      "source": "inferred",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "noPenetration": true
+    },
+    {
+      "id": "uscita",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        0.6,
+        1.69
+      ],
+      "intent": "taisabaki in avanti e di lato (il sinistro passa avanti) mentre la mano presa gira (uke nagashi) e sale: il braccio di uke viene portato in alto ed esteso",
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.13
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        },
+        {
+          "actor": "uke",
+          "limb": "l"
+        }
+      ],
+      "withinShoulders": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "margin": 0.03
+        },
+        {
+          "actor": "tori",
+          "side": "l",
+          "margin": 0.03
+        }
+      ],
+      "wristLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        }
+      ],
+      "handTwistRate": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "maxDegPerSec": 360
+        }
+      ],
+      "legRotation": [
+        {
+          "actor": "tori",
+          "leg": "r",
+          "maxRateDeg": 150
+        },
+        {
+          "actor": "tori",
+          "leg": "l",
+          "maxRateDeg": 150
+        }
+      ],
+      "jointSpeed": [
+        {
+          "actor": "tori",
+          "joint": "rWrist",
+          "max": 2.5
+        },
+        {
+          "actor": "tori",
+          "joint": "lWrist",
+          "max": 2.5
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "holds": [
+        {
+          "actor": "uke",
+          "side": "r",
+          "on": "tori.rWrist"
+        }
+      ],
+      "elbowBend": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "minDeg": 65,
+          "maxDeg": 85
+        }
+      ],
+      "planted": [
+        "uke.r",
+        "uke.l"
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "min": 0.08
+        }
+      ]
+    },
+    {
+      "id": "giro",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        1.69,
+        2.08
+      ],
+      "intent": "il bacino di tori ruota di 90 gradi sul proprio asse, a piedi fermi che ruotano sul posto: il braccio di uke, tenuto esteso e parallelo ai fianchi, viene tagliato giu' e uke perde l'equilibrio fino a cercare terra con la mano libera",
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.13
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        },
+        {
+          "actor": "uke",
+          "limb": "l"
+        }
+      ],
+      "withinShoulders": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "margin": 0.03
+        },
+        {
+          "actor": "tori",
+          "side": "l",
+          "margin": 0.03
+        }
+      ],
+      "wristLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        }
+      ],
+      "handTwistRate": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "maxDegPerSec": 360
+        }
+      ],
+      "legRotation": [
+        {
+          "actor": "tori",
+          "leg": "r",
+          "maxRateDeg": 150
+        },
+        {
+          "actor": "tori",
+          "leg": "l",
+          "maxRateDeg": 150
+        }
+      ],
+      "jointSpeed": [
+        {
+          "actor": "tori",
+          "joint": "rWrist",
+          "max": 2.5
+        },
+        {
+          "actor": "tori",
+          "joint": "lWrist",
+          "max": 2.5
+        }
+      ],
+      "turnRate": [
+        {
+          "actor": "tori",
+          "min": 15,
+          "max": 110
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "after": [
+        "uscita"
+      ],
+      "holds": [
+        {
+          "actor": "uke",
+          "side": "r",
+          "on": "tori.rWrist"
+        }
+      ],
+      "elbowBend": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "minDeg": 65,
+          "maxDeg": 85
+        }
+      ],
+      "planted": [
+        "tori.r",
+        "tori.l",
+        "uke.r",
+        "uke.l"
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "max": 0.05
+        }
+      ],
+      "footTurn": [
+        {
+          "actor": "tori",
+          "foot": "r",
+          "minDeg": 10
+        }
+      ]
+    },
+    {
+      "id": "taglio",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        2.08,
+        2.72
+      ],
+      "intent": "uke ha perso la presa (Stenudd: a meta' tecnica) e la destra di tori resta appoggiata di taglio sul suo polso, senza afferrare: il bacino finisce di ruotare e il braccio di uke scende, tenuto esteso e lontano dal corpo di tori",
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.13
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        },
+        {
+          "actor": "uke",
+          "limb": "l"
+        }
+      ],
+      "withinShoulders": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "margin": 0.03
+        },
+        {
+          "actor": "tori",
+          "side": "l",
+          "margin": 0.03
+        }
+      ],
+      "wristLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        }
+      ],
+      "handTwistRate": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "maxDegPerSec": 360
+        }
+      ],
+      "legRotation": [
+        {
+          "actor": "tori",
+          "leg": "r",
+          "maxRateDeg": 150
+        },
+        {
+          "actor": "tori",
+          "leg": "l",
+          "maxRateDeg": 150
+        }
+      ],
+      "jointSpeed": [
+        {
+          "actor": "tori",
+          "joint": "rWrist",
+          "max": 2.5
+        },
+        {
+          "actor": "tori",
+          "joint": "lWrist",
+          "max": 2.5
+        }
+      ],
+      "turnRate": [
+        {
+          "actor": "tori",
+          "min": 15,
+          "max": 110
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "after": [
+        "giro"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "edge"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ],
+      "elbowBend": [
+        {
+          "actor": "tori",
+          "limb": "r",
+          "minDeg": 45,
+          "maxDeg": 93
+        }
+      ],
+      "planted": [
+        "tori.r",
+        "tori.l",
+        "uke.r",
+        "uke.l"
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "max": 0.05
+        }
+      ],
+      "footTurn": [
+        {
+          "actor": "tori",
+          "foot": "r",
+          "minDeg": 60
+        }
+      ],
+      "limbRoll": [
+        {
+          "actor": "uke",
+          "limb": "r",
+          "minDeg": 30
+        }
+      ]
+    },
+    {
+      "id": "irimi",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        2.72,
+        3.92
+      ],
+      "intent": "solo dopo la torsione: entra il piede destro e tori avanza verso uke; uke ha mollato e la destra di tori si appoggia di palmo sul suo polso, senza afferrare",
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.16
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        },
+        {
+          "actor": "uke",
+          "limb": "l"
+        }
+      ],
+      "jointAbove": [
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rShoulder"
+        },
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rElbow"
+        }
+      ],
+      "source": "authored",
+      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "after": [
+        "taglio"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "flat"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ],
+      "pelvisShift": [
+        {
+          "actor": "tori",
+          "min": 0.3
+        }
+      ]
+    },
+    {
+      "id": "caduta",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        3.92,
+        5.16
+      ],
+      "intent": "uke scende sulle ginocchia, poi sulle mani, poi a faccia in giu'; tori ruota e lo segue, destra di palmo sul polso (senza afferrare), sinistra sopra il gomito",
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.16
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        },
+        {
+          "actor": "uke",
+          "limb": "l"
+        }
+      ],
+      "jointAbove": [
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rShoulder"
+        },
+        {
+          "actor": "uke",
+          "above": "rWrist",
+          "below": "rElbow"
+        }
+      ],
+      "source": "inferred",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "after": [
+        "irimi"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "flat"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ]
+    },
+    {
+      "id": "osae",
+      "actors": [
+        "tori",
+        "uke"
+      ],
+      "time": [
+        5.16,
+        6.31
+      ],
+      "intent": "controllo a terra: ginocchio sinistro vicino all'ascella, destro vicino al polso; la destra di palmo sul polso, senza afferrare",
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "min": 0.05,
+          "max": 0.16
+        }
+      ],
+      "jointLimits": [
+        {
+          "actor": "tori",
+          "limb": "r"
+        },
+        {
+          "actor": "tori",
+          "limb": "l"
+        },
+        {
+          "actor": "uke",
+          "limb": "r"
+        },
+        {
+          "actor": "uke",
+          "limb": "l"
+        }
+      ],
+      "source": "inferred",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "after": [
+        "caduta"
+      ],
+      "rests": [
+        {
+          "actor": "tori",
+          "side": "r",
+          "on": "uke.rWrist",
+          "mode": "flat"
+        }
+      ],
+      "holds": [
+        {
+          "actor": "tori",
+          "side": "l",
+          "on": "uke.rElbow"
+        }
+      ]
+    }
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "label": "Ma-ai: tori in guardia (ai-hanmi), destra avanti di taglio, sinistra davanti al centro",
+      "tori": {
+        "root": [
+          0,
+          -0.45
+        ],
+        "yaw": 8,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.163,
+            -0.175,
+            0,
+            0
+          ],
+          "l": [
+            0.2,
+            -0.609,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.047,
+            1.04,
+            -0.069
+          ],
+          "l": [
+            0.084,
+            0.98,
+            -0.209
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.021,
+            -1,
+            0.149
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.02,
+          1
+        ],
+        "yaw": 185,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": -8,
+        "feet": {
+          "r": [
+            0.197,
+            0.734,
+            0,
+            165
+          ],
+          "l": [
+            -0.177,
+            1.278,
+            0,
+            235
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        }
+      },
+      "id": "start"
+    },
+    {
+      "t": 0.31,
+      "minor": true,
+      "label": "Uke entra: il piede destro avanza",
+      "tori": {
+        "root": [
+          0,
+          -0.45
+        ],
+        "yaw": 8,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.163,
+            -0.175,
+            0,
+            0
+          ],
+          "l": [
+            0.2,
+            -0.609,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.047,
+            1.04,
+            -0.069
+          ],
+          "l": [
+            0.084,
+            0.98,
+            -0.209
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.021,
+            -1,
+            0.149
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.01,
+          0.68
+        ],
+        "yaw": 185,
+        "hip": 0.86,
+        "lean": [
+          10,
+          0
+        ],
+        "twist": -8,
+        "feet": {
+          "r": [
+            0.185,
+            0.374,
+            0.07,
+            165
+          ],
+          "l": [
+            -0.177,
+            1.278,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.033,
+            0.9,
+            0.181
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 0.6,
+      "label": "Presa: uke afferra il polso destro di tori",
+      "tori": {
+        "root": [
+          0,
+          -0.45
+        ],
+        "yaw": 8,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.163,
+            -0.175,
+            0,
+            0
+          ],
+          "l": [
+            0.2,
+            -0.609,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.047,
+            1.04,
+            -0.069
+          ],
+          "l": [
+            0.084,
+            0.98,
+            -0.209
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.021,
+            -1,
+            0.149
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0,
+          0.4
+        ],
+        "yaw": 185,
+        "hip": 0.86,
+        "lean": [
+          16,
+          0
+        ],
+        "twist": -10,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      },
+      "id": "grab"
+    },
+    {
+      "t": 0.7,
+      "minor": true,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "tori": {
+        "root": [
+          0.039,
+          -0.455
+        ],
+        "yaw": 8,
+        "hip": 0.85,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "slide": [
+          "l",
+          "r"
+        ],
+        "feet": {
+          "r": [
+            -0.163,
+            -0.175,
+            0,
+            0
+          ],
+          "l": [
+            0.258,
+            -0.617,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.013,
+            1.055,
+            -0.05
+          ],
+          "l": [
+            0.123,
+            0.97,
+            -0.214
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.297,
+            -1,
+            0.042
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.82,
+              0,
+              -0.572
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.007,
+          0.375
+        ],
+        "yaw": 184,
+        "hip": 0.86,
+        "lean": [
+          9,
+          0
+        ],
+        "twist": -10,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 0.86,
+      "minor": true,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "tori": {
+        "root": [
+          0.1,
+          -0.464
+        ],
+        "yaw": 8,
+        "hip": 0.85,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "slide": [
+          "l",
+          "r"
+        ],
+        "feet": {
+          "r": [
+            -0.159,
+            -0.176,
+            0,
+            0
+          ],
+          "l": [
+            0.35,
+            -0.63,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            0.048,
+            1.055,
+            -0.059
+          ],
+          "l": [
+            0.184,
+            0.97,
+            -0.223
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.297,
+            -1,
+            0.042
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.223,
+              0,
+              -0.975
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.007,
+          0.378
+        ],
+        "yaw": 184,
+        "hip": 0.86,
+        "lean": [
+          11,
+          0
+        ],
+        "twist": -10,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 1.06,
+      "minor": true,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "tori": {
+        "root": [
+          0.172,
+          -0.474
+        ],
+        "yaw": 8,
+        "hip": 0.85,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "slide": [
+          "l",
+          "r"
+        ],
+        "feet": {
+          "r": [
+            -0.043,
+            -0.192,
+            0,
+            0
+          ],
+          "l": [
+            0.458,
+            -0.645,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            0.12,
+            1.055,
+            -0.069
+          ],
+          "l": [
+            0.256,
+            0.97,
+            -0.233
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.297,
+            -1,
+            0.042
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.602,
+              0,
+              -0.798
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.012,
+          0.363
+        ],
+        "yaw": 183,
+        "hip": 0.86,
+        "lean": [
+          13,
+          0
+        ],
+        "twist": -10,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 1.19,
+      "minor": true,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "tori": {
+        "root": [
+          0.202,
+          -0.478
+        ],
+        "yaw": 8,
+        "hip": 0.85,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "slide": [
+          "l",
+          "r"
+        ],
+        "feet": {
+          "r": [
+            0.005,
+            -0.199,
+            0,
+            0
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            0.15,
+            1.055,
+            -0.073
+          ],
+          "l": [
+            0.286,
+            0.97,
+            -0.237
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.297,
+            -1,
+            0.042
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.849,
+              0,
+              -0.528
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.015,
+          0.356
+        ],
+        "yaw": 182,
+        "hip": 0.86,
+        "lean": [
+          14,
+          0
+        ],
+        "twist": -10,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 1.42,
+      "minor": true,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "tori": {
+        "root": [
+          0.244,
+          -0.484
+        ],
+        "yaw": 8,
+        "hip": 0.85,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "slide": [
+          "l",
+          "r"
+        ],
+        "feet": {
+          "r": [
+            0.072,
+            -0.208,
+            0,
+            0
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            0.192,
+            1.055,
+            -0.079
+          ],
+          "l": [
+            0.328,
+            0.97,
+            -0.243
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.297,
+            -1,
+            0.042
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.978,
+              0,
+              -0.208
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.014,
+          0.356
+        ],
+        "yaw": 181,
+        "hip": 0.86,
+        "lean": [
+          15,
+          0
+        ],
+        "twist": -10,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 1.56,
+      "minor": true,
+      "label": "Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke",
+      "tori": {
+        "root": [
+          0.266,
+          -0.487
+        ],
+        "yaw": 8,
+        "hip": 0.85,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "slide": [
+          "l",
+          "r"
+        ],
+        "feet": {
+          "r": [
+            0.107,
+            -0.213,
+            0,
+            0
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            0.214,
+            1.055,
+            -0.082
+          ],
+          "l": [
+            0.35,
+            0.97,
+            -0.246
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.297,
+            -1,
+            0.042
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.978,
+              0,
+              -0.208
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.015,
+          0.351
+        ],
+        "yaw": 181,
+        "hip": 0.86,
+        "lean": [
+          16,
+          0
+        ],
+        "twist": -10,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 1.69,
+      "label": "Fine uscita: il sinistro e' avanti a sinistra; il braccio di uke e' alto ed esteso",
+      "tori": {
+        "root": [
+          0.277,
+          -0.489
+        ],
+        "yaw": 8,
+        "hip": 0.85,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "slide": [
+          "l",
+          "r"
+        ],
+        "feet": {
+          "r": [
+            0.114,
+            -0.214,
+            0,
+            0
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0.799,
+            0.05,
+            0.602
+          ]
+        },
+        "hands": {
+          "r": [
+            0.226,
+            1.054,
+            -0.076
+          ],
+          "l": [
+            0.361,
+            0.97,
+            -0.248
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.297,
+            -1,
+            0.042
+          ],
+          "l": [
+            0.297,
+            -1,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.978,
+              0,
+              -0.208
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0.001,
+          0.38
+        ],
+        "yaw": 180,
+        "hip": 0.84,
+        "lean": [
+          8,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      },
+      "id": "exit-end"
+    },
+    {
+      "t": 1.82,
+      "minor": true,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "tori": {
+        "root": [
+          0.277,
+          -0.489
+        ],
+        "yaw": 2,
+        "hip": 0.844,
+        "lean": [
+          5,
+          0
+        ],
+        "twist": 1.01,
+        "feet": {
+          "r": [
+            0.114,
+            -0.214,
+            0,
+            -3
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            47
+          ]
+        },
+        "knee": {
+          "r": [
+            -0.052,
+            0.05,
+            0.999
+          ],
+          "l": [
+            0.731,
+            0.05,
+            0.682
+          ]
+        },
+        "hands": {
+          "r": [
+            0.085,
+            1.023,
+            -0.095
+          ],
+          "l": [
+            0.316,
+            0.964,
+            -0.135
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.01
+          ],
+          "l": [
+            0.75,
+            -0.6,
+            -0.026
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.978,
+              0,
+              -0.208
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.006,
+          0.381
+        ],
+        "yaw": 180,
+        "hip": 0.859,
+        "lean": [
+          14,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.166,
+            0.79,
+            0.158
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.454,
+            -0.891,
+            -0.016
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 1.95,
+      "minor": true,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "tori": {
+        "root": [
+          0.277,
+          -0.489
+        ],
+        "yaw": -5,
+        "hip": 0.837,
+        "lean": [
+          5,
+          0
+        ],
+        "twist": 2.019,
+        "feet": {
+          "r": [
+            0.114,
+            -0.214,
+            0,
+            -8
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            40
+          ]
+        },
+        "knee": {
+          "r": [
+            -0.139,
+            0.05,
+            0.99
+          ],
+          "l": [
+            0.643,
+            0.05,
+            0.766
+          ]
+        },
+        "hands": {
+          "r": [
+            0.032,
+            1.049,
+            -0.092
+          ],
+          "l": [
+            0.267,
+            0.958,
+            0.056
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.299,
+            -1,
+            -0.026
+          ],
+          "l": [
+            0.747,
+            -0.6,
+            0.065
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.978,
+              0,
+              -0.208
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.008,
+          0.382
+        ],
+        "yaw": 180,
+        "hip": 0.857,
+        "lean": [
+          15,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.167,
+            0.787,
+            0.144
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.588,
+            -0.807,
+            0.051
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 2.08,
+      "minor": true,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "tori": {
+        "root": [
+          0.277,
+          -0.489
+        ],
+        "yaw": -11,
+        "hip": 0.831,
+        "lean": [
+          5,
+          0
+        ],
+        "twist": 3.029,
+        "feet": {
+          "r": [
+            0.114,
+            -0.214,
+            0,
+            -16
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            34
+          ]
+        },
+        "knee": {
+          "r": [
+            -0.276,
+            0.05,
+            0.961
+          ],
+          "l": [
+            0.559,
+            0.05,
+            0.829
+          ]
+        },
+        "hands": {
+          "r": [
+            0.02,
+            1.052,
+            -0.104
+          ],
+          "l": [
+            0.236,
+            0.958,
+            0.3
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.294,
+            -1,
+            -0.057
+          ],
+          "l": [
+            0.736,
+            -0.6,
+            0.143
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              -0.978,
+              0,
+              -0.208
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.018,
+          0.364
+        ],
+        "yaw": 180,
+        "hip": 0.856,
+        "lean": [
+          15,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.17,
+            0.777,
+            0.122
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.696,
+            -0.705,
+            0.135
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "katana",
+            "on": [
+              "tori",
+              "rWrist"
+            ]
+          },
+          "l": "open"
+        }
+      },
+      "id": "turn-mid"
+    },
+    {
+      "t": 2.43,
+      "minor": true,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "tori": {
+        "root": [
+          0.277,
+          -0.489
+        ],
+        "yaw": -28,
+        "hip": 0.814,
+        "lean": [
+          5,
+          0
+        ],
+        "twist": 5.748,
+        "feet": {
+          "r": [
+            0.114,
+            -0.214,
+            0,
+            -48
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            17
+          ]
+        },
+        "knee": {
+          "r": [
+            -0.743,
+            0.05,
+            0.669
+          ],
+          "l": [
+            0.292,
+            0.05,
+            0.956
+          ]
+        },
+        "hands": {
+          "r": [
+            0.032,
+            1.094,
+            -0.118
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.265,
+            -1,
+            -0.141
+          ],
+          "l": [
+            0.662,
+            -0.6,
+            0.352
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                -0.14084146883576723,
+                1,
+                0.2648842778576781
+              ],
+              5,
+              "edge"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0.828,
+                -0.348,
+                0.44
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.008,
+          0.382
+        ],
+        "yaw": 180,
+        "hip": 0.853,
+        "lean": [
+          15,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.183,
+            0.631,
+            0.016
+          ],
+          "r": [
+            0.062,
+            1.125,
+            -0.051
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.828,
+            -0.348,
+            0.44
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 2.57,
+      "minor": true,
+      "label": "Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera",
+      "tori": {
+        "root": [
+          0.277,
+          -0.489
+        ],
+        "yaw": -35,
+        "hip": 0.807,
+        "lean": [
+          5,
+          0
+        ],
+        "twist": 6.835,
+        "feet": {
+          "r": [
+            0.114,
+            -0.214,
+            0,
+            -65
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            10
+          ]
+        },
+        "knee": {
+          "r": [
+            -0.906,
+            0.05,
+            0.423
+          ],
+          "l": [
+            0.174,
+            0.05,
+            0.985
+          ]
+        },
+        "hands": {
+          "r": [
+            0.032,
+            1.087,
+            -0.14
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.246,
+            -1,
+            -0.172
+          ],
+          "l": [
+            0.614,
+            -0.6,
+            0.43
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                -0.1720729309053138,
+                1,
+                0.24574561328669753
+              ],
+              5,
+              "edge"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0.806,
+                -0.181,
+                0.564
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.016,
+          0.364
+        ],
+        "yaw": 180,
+        "hip": 0.851,
+        "lean": [
+          16,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.191,
+            0.474,
+            -0.044
+          ],
+          "r": [
+            0.061,
+            1.118,
+            -0.072
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.806,
+            -0.181,
+            0.564
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          },
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 2.72,
+      "label": "Il bacino ha ruotato di 90 gradi: uke e' sbilanciato, la mano libera verso terra",
+      "tori": {
+        "root": [
+          0.277,
+          -0.489
+        ],
+        "yaw": -42,
+        "hip": 0.8,
+        "lean": [
+          5,
+          0
+        ],
+        "twist": 8,
+        "feet": {
+          "r": [
+            0.114,
+            -0.214,
+            0,
+            -85
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            3
+          ]
+        },
+        "knee": {
+          "r": [
+            -0.996,
+            0.05,
+            0.087
+          ],
+          "l": [
+            0.052,
+            0.05,
+            0.999
+          ]
+        },
+        "hands": {
+          "r": [
+            0.035,
+            1.08,
+            -0.161
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.223,
+            -1,
+            -0.201
+          ],
+          "l": [
+            0.557,
+            -0.6,
+            0.502
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                -0.20073918190765747,
+                1,
+                0.22294344764321827
+              ],
+              5,
+              "edge"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0.743,
+                0,
+                0.669
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.021,
+          0.343
+        ],
+        "yaw": 180,
+        "hip": 0.85,
+        "lean": [
+          16,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.2,
+            0.2,
+            -0.12
+          ],
+          "r": [
+            0.062,
+            1.111,
+            -0.092
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.743,
+            0,
+            0.669
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              1,
+              0
+            ]
+          },
+          "l": "open"
+        }
+      },
+      "id": "turn-end"
+    },
+    {
+      "t": 3.69,
+      "minor": true,
+      "label": "Irimi: il piede destro entra verso uke, che continua a scendere",
+      "tori": {
+        "root": [
+          0.127,
+          -0.322
+        ],
+        "yaw": -39,
+        "hip": 0.79,
+        "lean": [
+          14,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.13,
+            -0.164,
+            0.06,
+            -75
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            3
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0,
+          0.4
+        ],
+        "yaw": 180,
+        "hip": 0.52,
+        "lean": [
+          78,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.2,
+            0.12,
+            -0.12
+          ],
+          "r": [
+            0.071,
+            0.86,
+            0.22
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.629,
+            0.588,
+            0.509
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 3.92,
+      "label": "Irimi: tori e' entrato; uke e' sceso, il braccio resta alto ed esteso lontano dal corpo di tori",
+      "tori": {
+        "root": [
+          -0.024,
+          -0.155
+        ],
+        "yaw": -36,
+        "hip": 0.78,
+        "lean": [
+          18,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.375,
+            -0.114,
+            0,
+            -66
+          ],
+          "l": [
+            0.477,
+            -0.648,
+            0,
+            3
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          0,
+          0.4
+        ],
+        "yaw": 180,
+        "hip": 0.42,
+        "lean": [
+          84,
+          0
+        ],
+        "twist": -12,
+        "feet": {
+          "r": [
+            0.177,
+            0.134,
+            0,
+            165
+          ],
+          "l": [
+            -0.197,
+            0.678,
+            0,
+            235
+          ]
+        },
+        "hands": {
+          "l": [
+            -0.2,
+            0.12,
+            -0.12
+          ],
+          "r": [
+            0.084,
+            0.74,
+            0.223
+          ]
+        },
+        "elbow": {
+          "r": [
+            0.655,
+            0.588,
+            0.476
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        }
+      },
+      "id": "irimi-end"
+    },
+    {
+      "t": 4.19,
+      "minor": true,
+      "label": "Il sinistro segue; uke scende su un ginocchio",
+      "tori": {
+        "root": [
+          -0.024,
+          -0.155
+        ],
+        "yaw": -36,
+        "hip": 0.74,
+        "lean": [
+          34,
+          0
+        ],
+        "twist": -6,
+        "feet": {
+          "r": [
+            -0.375,
+            -0.114,
+            0,
+            -66
+          ],
+          "l": [
+            0.316,
+            -0.18,
+            0,
+            4
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.47
+        ],
+        "yaw": 180,
+        "hip": 0.5,
+        "lean": [
+          62,
+          0
+        ],
+        "twist": -6,
+        "kneel": {
+          "r": [
+            -0.2,
+            0.51,
+            180
+          ]
+        },
+        "feet": {
+          "l": [
+            -0.48,
+            0.83,
+            0,
+            210
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.434,
+            0.66,
+            -0.033
+          ],
+          "l": [
+            -0.52,
+            0.06,
+            -0.12
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 4.42,
+      "minor": true,
+      "label": "Uke scende sulle mani; tori comincia a ruotare sul piede destro",
+      "tori": {
+        "root": [
+          -0.024,
+          -0.155
+        ],
+        "yaw": -36,
+        "hip": 0.73,
+        "lean": [
+          35,
+          0
+        ],
+        "twist": -4,
+        "feet": {
+          "r": [
+            -0.375,
+            -0.114,
+            0,
+            -35
+          ],
+          "l": [
+            0.316,
+            -0.18,
+            0,
+            4
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.435
+        ],
+        "yaw": 180,
+        "hip": 0.46,
+        "lean": [
+          70,
+          0
+        ],
+        "twist": -6,
+        "kneel": {
+          "r": [
+            -0.2,
+            0.475,
+            180
+          ],
+          "l": [
+            -0.44,
+            0.46,
+            180
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.439,
+            0.58,
+            -0.061
+          ],
+          "l": [
+            -0.52,
+            0.06,
+            -0.12
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 4.65,
+      "label": "Uke sulle mani e sulle ginocchia; tori ruota sul piede destro verso il braccio",
+      "tori": {
+        "root": [
+          -0.086,
+          0.036
+        ],
+        "yaw": -75,
+        "hip": 0.72,
+        "lean": [
+          36,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.375,
+            -0.114,
+            0,
+            -75
+          ],
+          "l": [
+            0.189,
+            0.211,
+            0,
+            -55
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.4
+        ],
+        "yaw": 180,
+        "hip": 0.42,
+        "lean": [
+          76,
+          0
+        ],
+        "twist": -6,
+        "kneel": {
+          "r": [
+            -0.2,
+            0.44,
+            180
+          ],
+          "l": [
+            -0.44,
+            0.46,
+            180
+          ]
+        },
+        "hands": {
+          "r": [
+            0.08,
+            0.7,
+            -0.32
+          ],
+          "l": [
+            -0.52,
+            0.06,
+            -0.12
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 4.76,
+      "minor": true,
+      "label": "Uke scende a terra, tori lo accompagna",
+      "tori": {
+        "root": [
+          -0.086,
+          0.036
+        ],
+        "yaw": -75,
+        "hip": 0.68,
+        "lean": [
+          40,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.375,
+            -0.114,
+            0,
+            -75
+          ],
+          "l": [
+            0.189,
+            0.211,
+            0,
+            -55
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.4
+        ],
+        "yaw": 180,
+        "hip": 0.38,
+        "lean": [
+          78,
+          0
+        ],
+        "twist": -6,
+        "kneel": {
+          "r": [
+            -0.2,
+            0.44,
+            180
+          ],
+          "l": [
+            -0.44,
+            0.46,
+            180
+          ]
+        },
+        "hands": {
+          "r": [
+            0.1,
+            0.64,
+            -0.34
+          ],
+          "l": [
+            -0.52,
+            0.06,
+            -0.12
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 4.88,
+      "minor": true,
+      "label": "Uke si allunga a terra; tori lo segue ancora in piedi",
+      "tori": {
+        "root": [
+          -0.086,
+          0.036
+        ],
+        "yaw": -75,
+        "hip": 0.54,
+        "lean": [
+          52,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.375,
+            -0.114,
+            0,
+            -75
+          ],
+          "l": [
+            0.189,
+            0.211,
+            0,
+            -55
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.4
+        ],
+        "yaw": 180,
+        "hip": 0.3,
+        "lean": [
+          82,
+          0
+        ],
+        "twist": -6,
+        "kneel": {
+          "r": [
+            -0.2,
+            0.44,
+            180
+          ],
+          "l": [
+            -0.44,
+            0.46,
+            180
+          ]
+        },
+        "hands": {
+          "r": [
+            0.13,
+            0.5,
+            -0.36
+          ],
+          "l": [
+            -0.52,
+            0.06,
+            -0.12
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 5.16,
+      "label": "Uke a faccia in giu', braccio disteso; tori scende con il ginocchio sinistro",
+      "tori": {
+        "root": [
+          0.33,
+          -0.02
+        ],
+        "yaw": -135,
+        "hip": 0.46,
+        "lean": [
+          60,
+          0
+        ],
+        "twist": 0,
+        "kneel": {
+          "l": [
+            0.03,
+            -0.09,
+            -135
+          ]
+        },
+        "feet": {
+          "r": [
+            0.372,
+            -0.26,
+            0,
+            -135
+          ]
+        },
+        "knee": {
+          "r": [
+            -0.7071067811865476,
+            0.6,
+            -0.7071067811865475
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.38
+        ],
+        "yaw": 180,
+        "hip": 0.16,
+        "lean": [
+          88,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.2,
+            1.21,
+            0,
+            360
+          ],
+          "l": [
+            -0.46,
+            1.19,
+            0,
+            380
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            -1,
+            0
+          ],
+          "l": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            0.192,
+            0.24,
+            -0.421
+          ],
+          "l": [
+            -0.62,
+            0.09,
+            -0.24
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      },
+      "id": "down"
+    },
+    {
+      "t": 5.74,
+      "label": "Osae: ginocchio sinistro vicino all'ascella, destro vicino al polso",
+      "tori": {
+        "root": [
+          0.33,
+          -0.02
+        ],
+        "yaw": -135,
+        "hip": 0.4,
+        "lean": [
+          62,
+          0
+        ],
+        "twist": 0,
+        "kneel": {
+          "l": [
+            0.03,
+            -0.09,
+            -135
+          ],
+          "r": [
+            0.263,
+            -0.323,
+            -135
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.38
+        ],
+        "yaw": 180,
+        "hip": 0.16,
+        "lean": [
+          88,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.2,
+            1.21,
+            0,
+            360
+          ],
+          "l": [
+            -0.46,
+            1.19,
+            0,
+            380
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            -1,
+            0
+          ],
+          "l": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            0.25,
+            0.1,
+            -0.48
+          ],
+          "l": [
+            -0.62,
+            0.09,
+            -0.24
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 6.31,
+      "label": "Osae: controllo mantenuto",
+      "tori": {
+        "root": [
+          0.33,
+          -0.02
+        ],
+        "yaw": -135,
+        "hip": 0.39,
+        "lean": [
+          64,
+          0
+        ],
+        "twist": 0,
+        "kneel": {
+          "l": [
+            0.03,
+            -0.09,
+            -135
+          ],
+          "r": [
+            0.263,
+            -0.323,
+            -135
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "on": [
+              "uke",
+              "rWrist",
+              [
+                0,
+                1,
+                0
+              ],
+              40,
+              "flat"
+            ]
+          },
+          "l": {
+            "state": "hold",
+            "on": [
+              "uke",
+              "rElbow",
+              [
+                0,
+                1,
+                0
+              ],
+              40
+            ]
+          }
+        }
+      },
+      "uke": {
+        "root": [
+          -0.32,
+          0.38
+        ],
+        "yaw": 180,
+        "hip": 0.16,
+        "lean": [
+          88,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.2,
+            1.21,
+            0,
+            360
+          ],
+          "l": [
+            -0.46,
+            1.19,
+            0,
+            380
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            -1,
+            0
+          ],
+          "l": [
+            0,
+            -1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            0.25,
+            0.1,
+            -0.48
+          ],
+          "l": [
+            -0.62,
+            0.09,
+            -0.24
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              0,
+              -1,
+              0
+            ]
+          }
+        }
+      },
+      "id": "end"
+    }
+  ],
+  "camera": [
+    4.2,
+    2.3,
+    0.8
+  ]
+}

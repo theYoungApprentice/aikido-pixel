@@ -1,0 +1,202 @@
+# aikido-pixel – dojo Musubi
+
+Visualizzatore pixelart delle tecniche di aikido (tori + uke), in 3D → pixelart con Three.js.
+Ambito del primo prototipo: programma 6°–4° kyu di `../my-dojo/criteria.txt`.
+
+## Struttura
+
+- `data/taxonomy.json` – tassonomia generata (attacchi, tecniche, movimenti base, combinazioni) con link al glossario.
+- `data/bodies/<tori|uke>.json` – misure di riposo dei due corpi (18 giunti, mano), estratte dai modelli.
+- `data/authoring/<tipo>/<id>.spec.json` – sorgente compatta delle animazioni (bacino, piedi, ginocchia, polsi, prese).
+  Ikkyo omote e' generato da `web/scripts/authoring/ikkyo-omote.mjs` (piedi scritti nel riferimento del bacino): modificare li'.
+- `data/poses/<tipo>/<id>.json` – animazioni compilate (giunti 3D per keyframe), formato engine-agnostic.
+  `<tipo>` = `combo` | `move` | `attack`; stato `draft` o `reviewed`.
+- `tools/` – Python: `build_taxonomy.py`, `validate.py` (coverage report), test;
+  `tools/blender/make_humans.py` genera i corpi.
+- `web/` – Vite + Three.js: viewer (retargeting sul rig, mani, pass pixelart, player, UI).
+- `web/public/models/<tori|uke>.glb` – corpi MakeHuman/MPFB2 (asset CC0) con rig "game_engine" (53 ossa, 15 per mano).
+
+## Pipeline dei corpi
+
+1. `tools/blender/make_humans.py` (Blender 4.5 headless + estensione MPFB 2.0.18) genera tori e uke
+   con fisici leggermente diversi, rig `game_engine` e pesi di skinning, ed esporta i `.glb`.
+2. `web/scripts/extract-bodies.mjs` estrae da quei modelli le misure dello scheletro in `data/bodies/`.
+3. Authoring e viewer usano le stesse misure: i giunti compilati combaciano con le ossa del modello.
+
+Il viewer orienta ogni osso a partire dai 18 giunti: torsione del busto distribuita sulle vertebre
+(la rotazione dei fianchi si vede), cerniera di gomito e ginocchio, palmo orientato (libero o
+sull'arto afferrato) con parte della pronazione sull'avambraccio. Il gi è colorato per vertice dai pesi
+di skinning (pelle su testa, mani, avambracci distali e piedi; cintura in vita).
+
+## Mani
+
+`web/src/rig/handposes.js` è la libreria delle pose: `open`, `tegatana`, `katana` (presa sulla tsuka:
+mignolo e anulare chiudono di più, il pollice blocca dal lato opposto), `hold` (gomito), `fist`.
+Gli angoli sono per articolazione e si possono ritoccare per tecnica:
+
+```json
+"hand": { "r": { "state": "katana", "on": ["uke", "rWrist", [0, 1, 0]], "fingers": { "index": [40, 55, 35] } } }
+```
+
+`on` = arto afferrato e lato su cui appoggia il palmo (qui: da sopra). In compilazione il braccio viene
+portato con IK a far appoggiare il palmo; nel viewer la mano resta sull'arto anche tra due keyframe e
+le dita si chiudono finché toccano l'arto.
+
+## Fasi e regole della tecnica
+
+Sopra i keyframe, la spec ha un blocco `phases` (`web/src/rig/phases.js`): intervalli di tempo che iniziano e
+finiscono su un keyframe, con intenzione, provenienza (`observed` | `inferred` | `authored`, più `evidence`)
+e regole che il movimento compilato deve rispettare. `npm run build:poses` **rifiuta** (non scrive il file)
+una tecnica che le viola:
+
+| regola | significato |
+|---|---|
+| `holds` | la presa indicata (es. tori.r su `uke.rWrist`) esiste in ogni keyframe della fase |
+| `rests` | la mano è APPOGGIATA sull'arto senza afferrare (stato non "wrap"): `mode` `edge` (di taglio, bordo del mignolo) o `flat` (di palmo) |
+| `elbowBend` | "braccio di gesso": la piega del gomito resta tra `minDeg` (facoltativo) e `maxDeg` (0 = braccio teso) in ogni fotogramma della fase. Nel kihon: la piega della guardia (75° di flessione, cioè 100-110° di angolo interno) ±10° mentre la mano si libera |
+| `planted` | il piede non trasla oltre 3 cm (ruotare è lecito) |
+| `pelvisShift` | spostamento orizzontale del bacino inizio → fine, `min` / `max` in metri |
+| `footTurn` | il piede ruota nel mondo di almeno `minDeg` |
+| `limbRoll` | il braccio ruota attorno al proprio asse (direzione del gomito) di almeno `minDeg` |
+| `contact` | musubi: due giunti restano a contatto per tutta la fase (distanza entro `min`/`max`), campionato ogni 0,02 s |
+| `noPenetration` | nessuna parte del corpo dentro un'altra (stesso attore o tra attori) oltre 2 cm, ogni 0,02 s; vedi sotto |
+| `after` | ordine: la fase indicata deve essere finita (es. l'irimi dopo il taglio) |
+
+Valgono sempre, anche senza fasi: nessuna presa reciproca (due mani che si afferrano a vicenda) e, con
+`invariants.noGrip` (es. `["tori.r"]`), quella mano non afferra mai. Nell'ikkyo kihon la destra di tori non afferra:
+si libera dalla presa di uke ruotando bacino e polso e si appoggia sul polso di uke, di taglio fino al taglio e
+di palmo dopo (`on: [attore, giunto, lato, peso, 'edge' | 'flat']` in `hand`, vedi `grip.js`).
+
+Dalla presa in poi i due polsi non si staccano mai (musubi): lo verifica `contact` sulla distanza tra
+`tori.rWrist` e `uke.rWrist`, che resta tra 5 e 13 cm (fino al taglio, con la mano di uke o la mano di tori di
+taglio in mezzo) e fino a 16 cm dall'irimi, dove la mano di tori sta di palmo e di traverso sul polso. Serve a
+sorvegliare i fotogrammi tra un keyframe e l'altro: il player riappoggia il palmo solo dove la presa è
+dichiarata, quindi è nei passaggi di consegne (uke molla, tori appoggia) che il contatto si rompeva.
+
+Le braccia di tori non escono lateralmente dalla sagoma tra le spalle (`withinShoulders`, margine 3 cm sulla metà
+della larghezza delle spalle): per portare il braccio di uke a destra ruota il bacino sull'asse verticale, e il
+piede interno (il sinistro, dietro) fa un quarto di giro sul posto, con la gamba leggermente piegata che gira
+tutta insieme. Senza questa regola il braccio usciva fino a 27 cm oltre la spalla.
+Nei generatori: `phase('taglio', [t0, t1], { ... })` (vedi `ikkyo-omote.mjs`). I controlli hanno test che li
+mettono alla prova modificando il movimento (`src/rig/phases.test.js`, richiede `npm run build:poses`).
+
+Limiti: le regole controllano posizioni di giunti, non la geometria fine. Per esempio "tori afferra il polso
+e non la mano" è garantito solo dal fatto che le prese ammesse sono polso e gomito, non da una misura sulla
+mano. Le soglie (3 cm, 35°, 100°, 0,3 m) sono scelte nostre, non misurate sul video.
+
+## Compenetrazioni
+
+`src/rig/collision.js` approssima ogni parte del corpo con una capsula (segmento tra due giunti + raggio):
+braccio, avambraccio, mano, coscia, gamba, testa e busto (due capsule affiancate per addome e petto, perché è
+più largo che profondo). I raggi sono misurati sulla mesh MPFB di tori e uke (`scripts/measure-body-radii.mjs`,
+75esimo percentile della distanza dei vertici dall'osso) e tarati sulla posa neutra, dove braccia e mani
+toccano appena busto e cosce senza entrarci. Si controllano:
+
+- tra attori: tutte le parti, tranne la mano che ha un contatto dichiarato (presa o appoggio) su quell'attore;
+- nello stesso attore: braccio (metà verso il gomito), avambraccio e mano contro busto, testa, gambe e l'altro braccio.
+
+Sotto 2 cm di sovrapposizione non conta (stoffa e tessuti). Il solutore del braccio (`solveArm`) sceglie il gomito
+evitando il proprio corpo. L'altro attore no: provato, dove la posa non lascia spazio ribaltava il braccio.
+`npm run build:poses` riassume le compenetrazioni di ogni animazione (avviso) e rifiuta quelle che ne hanno in una
+fase con la regola `noPenetration` (nel kihon: dall'attacco al rilascio). Dettaglio fotogramma per fotogramma:
+`node scripts/audit-collisions.mjs [anim]`.
+
+Limiti: la mano è una capsula lungo l'avambraccio (le dita non sono modellate), il busto non ha spalle e glutei
+precisi, i piedi non sono controllati.
+
+## Gradi di libertà: la tabella
+
+`src/rig/dof.js` elenca i gradi di libertà, perché i 18 giunti del formato sono **posizioni**, non angoli, e i DOF
+esistevano solo dentro le funzioni di misura. Due strati, da non confondere:
+
+- **Coordinate**, `poseToCoords` / `coordsToPose`: parametrizzazione completa e invertibile di tutto ciò che il
+  formato può esprimere, cioè 37 numeri (3 di traslazione del bacino e 2 per ciascuno dei 17 ossi: 18×3 − 17
+  lunghezze). Il giro posa → coordinate → posa è esatto, a meno dell'errore numerico: serve a provare che la
+  parametrizzazione non perde nulla, non a dare angoli clinici.
+- **Angoli clinici**, `clinicalDof`: flessione del gomito, torsione dell'omero, anca, ginocchio, caviglia, busto,
+  collo. Sono derivati dalla posa e i limiti sono **importati** da `arm.js` e `limits.js`, non ricopiati: un test
+  verifica che i valori coincidano con quelli usati dalle regole delle fasi e dall'audit.
+
+Ogni voce dichiara catena, riferimento, zero, segno, limite con provenienza, dove è controllata, e soprattutto
+**se è osservabile**: dai giunti (25 voci), solo con la direzione del palmo (2: la prono-supinazione), solo sulle
+ossa del rig renderizzato (4: flessione e deviazione del polso), non rappresentata (5: scapola, torsione della
+testa, inversione della caviglia). Il criterio è geometrico: un osso senza figli è un segmento, quindi la rotazione
+attorno al suo asse non sposta nessun giunto; la torsione dell'omero e la rotazione dell'anca invece si leggono,
+perché gomito e ginocchio ruotano con esse.
+
+```bash
+npm run audit:dof     # andata e ritorno della parametrizzazione e copertura della tabella
+```
+
+Approssimazioni dichiarate, non conversioni: niente scapola, quindi movimento del complesso della spalla e
+gleno-omerale non sono distinguibili; un solo giunto fra bacino e collo, quindi lombare e toracico non separabili;
+dita fuori dal formato. Collisioni, dinamica e sicurezza clinica restano **non valutate**.
+
+### Perché non usiamo un modello biomeccanico esterno
+
+SKEL/BSM (24 giunti, 46 parametri di posa) è stato valutato e **scartato per licenza**: il suo uso è consentito solo
+per ricerca, didattica o progetti artistici non commerciali, vieta l'inclusione in un prodotto o servizio
+commerciale e qualsiasi ridistribuzione, e scaricarne i pesi richiede account su `skel.is.tue.mpg.de` e
+`smpl.is.tue.mpg.de`. Nessun asset è stato scaricato. Da notare, per il futuro: i `pose_limits` dentro SKEL sono
+prior di modello incompleti (solo una parte dei DOF, un intervallo invertito, prono-supinazione asimmetrica fra i
+lati), non ROM validati; e il repository non contiene nessun `.osim`. Anche `opensim-org/opensim-models`, da cui
+vengono i range in `refs/limiti_modelli.csv`, non dichiara una licenza.
+
+## Limiti articolari: cosa si controlla e con quale fonte
+
+`npm run audit:joints` controlla, fotogramma per fotogramma, i gradi di libertà che i giunti permettono di ricavare:
+
+| Parte | Controllo | Fonte dei valori | Esito |
+|---|---|---|---|
+| Braccio (gomito, omero, polso, pronosupinazione) | `ARM_LIMITS` in `arm.js` | **stime nostre**, senza fonte primaria | errore |
+| Gamba (anca flessione/abduzione, ginocchio, caviglia) | `limits.js` | massimi osservati in Roaas & Andersson 1982 (passivi, uomini 30–40 anni), `refs/limiti.csv` | **avviso**, non errore |
+| Rotazione dell'anca, inversione della caviglia, colonna, collo, dita | **nessuno** | non ricavabili dalle sole posizioni (torsioni) o senza fonte | non controllato |
+
+Le soglie delle gambe sono massimi di un campione piccolo e solo maschile: superarli non prova che la posa sia
+impossibile, ma che è fuori da tutto ciò che il campione ha mostrato. Un test verifica che la tabella nel codice
+coincida con il CSV. Gli angoli sono definiti in `limits.js` (zero e segni documentati lì).
+Le fonti raccolte e le loro lacune sono in `refs/` (vedi `refs/README.md` e `refs/lacune.md`).
+
+## Comandi
+
+Node è in `~/.local/node`, Blender in `~/.local/blender` (aggiungere `~/.local/node/bin` al PATH).
+
+```bash
+# Tassonomia
+python3 tools/build_taxonomy.py          # rigenera data/taxonomy.json da criteria.txt + glossario
+python3 tools/validate.py [--strict]     # validazione + coverage report
+python3 -m unittest discover -s tools
+
+# Corpi (solo se si cambiano i fisici)
+~/.local/blender/blender -b --python tools/blender/make_humans.py -- web/public/models
+(cd web && node scripts/extract-bodies.mjs)
+
+# Web (dalla cartella web/)
+npm install
+npx vite                                 # viewer in sviluppo
+npm test                                 # unit test (scheletro, schema, prese, mani, player, palette)
+node scripts/authoring/ikkyo-omote.mjs   # rigenera la spec di ikkyo omote
+npm run build:poses                      # compila le spec (avvisa su portata, prese, gambe incrociate)
+npm run check:pixel                      # verifica palette + snapshot con Chromium headless
+node scripts/sheet.mjs out.png "&pixel=0" 3 [1]   # foglio con tutti i keyframe (1 = solo principali)
+node scripts/closeup.mjs out.png 0 uke r 7       # primo piano di una mano da 4 angolazioni (DIRS=mano: macro)
+npm run audit:joints                     # limiti articolari e continuita' sul rig vero, fotogramma per fotogramma
+node scripts/audit-collisions.mjs [anim]  # compenetrazioni tra parti del corpo (capsule), fotogramma per fotogramma
+node scripts/probe-grip.mjs 0 uke r       # misura una presa: dita e pollice attorno all'arto
+node scripts/shot.mjs out.png 1100 760 "" "?t=2.3&zoom=hands&z=6&ui=0"   # screenshot
+```
+
+Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso, front, side, top),
+`zoom=hands`, `z` (ingrandimento), `ui=0` (solo la scena).
+
+## Licenze degli asset
+
+- Corpi: MakeHuman/MPFB2, asset CC0. Blender e MPFB (GPL) sono strumenti usati per generarli, non inclusi nell'app.
+- Riferimento consultato: disegno "Aikido ikkyo omote ura" (Wikimedia Commons, CC BY-SA 3.0), solo come riferimento, non riprodotto.
+
+## Stato
+
+- Task 1–4 completati; corpo e mani rifatti su modello riggato (MPFB) dopo la revisione dell'istruttore.
+- Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 19 keyframe, con fasi e regole)
+  e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni dell'istruttore, da rivedere.
+- Prossimo: Task 5 (editor pose) e Task 6 (spike di estrazione pose da video).

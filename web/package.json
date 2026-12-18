@@ -1,0 +1,25 @@
+{
+  "name": "aikido-pixel-web",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "vitest run",
+    "build:poses": "node scripts/build-poses.mjs",
+    "check:pixel": "node scripts/check-pixel.mjs",
+    "shot": "node scripts/shot.mjs",
+    "audit:joints": "node scripts/audit-joints.mjs",
+    "audit:dof": "node scripts/audit-dof.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "playwright-core": "1.65.2",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  }
+}

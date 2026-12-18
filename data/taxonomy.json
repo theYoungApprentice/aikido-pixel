@@ -1,0 +1,442 @@
+{
+  "schemaVersion": 1,
+  "dojo": "Musubi",
+  "source": "my-dojo/criteria.txt",
+  "scope": [
+    "kyu6",
+    "kyu5",
+    "kyu4"
+  ],
+  "grades": [
+    {
+      "id": "kyu6",
+      "kind": "kyu",
+      "number": 6
+    },
+    {
+      "id": "kyu5",
+      "kind": "kyu",
+      "number": 5
+    },
+    {
+      "id": "kyu4",
+      "kind": "kyu",
+      "number": 4
+    }
+  ],
+  "moves": [
+    {
+      "id": "mae-shikko",
+      "name": "Mae Shikko",
+      "category": "tai-sabaki",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "mae-ukemi",
+      "name": "Mae Ukemi",
+      "category": "ukemi",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ],
+      "glossary": {
+        "termine": "Mae-ukemi",
+        "kanji": "前受け身",
+        "significato": "Caduta o rotolamento in avanti.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "ushiro-shikko",
+      "name": "Ushiro Shikko",
+      "category": "tai-sabaki",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "ushiro-ukemi",
+      "name": "Ushiro Ukemi",
+      "category": "ukemi",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ],
+      "glossary": {
+        "termine": "Ushiro-ukemi",
+        "kanji": "後受け身",
+        "significato": "Caduta, rotolamento o resa all’indietro.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "irimi-tenkan",
+      "name": "Irimi-tenkan",
+      "category": "tai-sabaki",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "kaiten",
+      "name": "Kaiten",
+      "category": "tai-sabaki",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "tenkan",
+      "name": "Tenkan",
+      "category": "tai-sabaki",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ],
+      "glossary": {
+        "termine": "Tenkan",
+        "kanji": "転換",
+        "significato": "Rotazione o pivot; nell’aikido indica anche una rotazione in ingresso contro una presa a un polso, come in tai-no-henkō.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "tenshin",
+      "name": "Tenshin",
+      "category": "tai-sabaki",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "ushiro-tenkan",
+      "name": "Ushiro-tenkan",
+      "category": "tai-sabaki",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ],
+      "glossary": null
+    }
+  ],
+  "attacks": [
+    {
+      "id": "shomen-uchi",
+      "name": "Shomen-uchi",
+      "type": "strike",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6",
+        "kyu4"
+      ],
+      "glossary": {
+        "termine": "Shōmen-uchi",
+        "kanji": "正面打ち",
+        "significato": "Colpo verticale a mano aperta alla fronte.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "yokomen-uchi",
+      "name": "Yokomen-uchi",
+      "type": "strike",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ],
+      "glossary": {
+        "termine": "Yokomen-uchi",
+        "kanji": "横面打ち",
+        "significato": "Colpo diagonale a mano aperta alla tempia, al lato del viso o al collo.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "katate-dori-ai-hanmi",
+      "name": "Katate-dori ai-hanmi",
+      "type": "grab",
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ],
+      "glossary": {
+        "termine": "Katatedori",
+        "kanji": "片手取り",
+        "significato": "Presa con una mano.",
+        "match": "related"
+      }
+    },
+    {
+      "id": "gyaku-yokomen-uchi",
+      "name": "Gyaku-yokomen-uchi",
+      "type": "strike",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ],
+      "glossary": {
+        "termine": "Yokomen-uchi",
+        "kanji": "横面打ち",
+        "significato": "Colpo diagonale a mano aperta alla tempia, al lato del viso o al collo.",
+        "match": "related"
+      }
+    },
+    {
+      "id": "tsuki",
+      "name": "Tsuki",
+      "type": "strike",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ],
+      "glossary": {
+        "termine": "Tsuki",
+        "kanji": "突き",
+        "significato": "Affondo o colpo di pugno.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "katate-dori-gyaku-hanmi",
+      "name": "Katate-dori gyaku-hanmi",
+      "type": "grab",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5",
+        "kyu4"
+      ],
+      "glossary": {
+        "termine": "Katatedori",
+        "kanji": "片手取り",
+        "significato": "Presa con una mano.",
+        "match": "related"
+      }
+    },
+    {
+      "id": "ryote-dori",
+      "name": "Ryote-dori",
+      "type": "grab",
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ],
+      "glossary": {
+        "termine": "Ryōtedori",
+        "kanji": "両手取り",
+        "significato": "Presa di entrambe le mani.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "mae-geri",
+      "name": "Mae-geri",
+      "type": "kick",
+      "grade": "kyu4",
+      "grades": [
+        "kyu4"
+      ],
+      "glossary": null
+    }
+  ],
+  "techniques": [
+    {
+      "id": "ikkyo",
+      "name": "Ikkyo",
+      "glossary": {
+        "termine": "Ikkyō",
+        "kanji": "一教",
+        "significato": "“Primo insegnamento”; prima tecnica del programma osaewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "iriminage",
+      "name": "Iriminage",
+      "glossary": {
+        "termine": "Iriminage",
+        "kanji": "入身投げ",
+        "significato": "Proiezione eseguita da irimi; parte del programma nagewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "kotegaeshi",
+      "name": "Kotegaeshi",
+      "glossary": {
+        "termine": "Kotegaeshi",
+        "kanji": "小手返し",
+        "significato": "Proiezione ottenuta ruotando l’avambraccio; parte di nagewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "shihonage",
+      "name": "Shihonage",
+      "glossary": {
+        "termine": "Shihōnage",
+        "kanji": "四方投げ",
+        "significato": "Proiezione nelle quattro direzioni; parte di nagewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "kokyu-ho",
+      "name": "Kokyu-ho",
+      "glossary": {
+        "termine": "Kokyū",
+        "kanji": "呼吸",
+        "significato": "Respirazione; respiro.",
+        "match": "related"
+      }
+    },
+    {
+      "id": "naname-kokyunage",
+      "name": "Naname Kokyunage",
+      "glossary": {
+        "termine": "Kokyūnage",
+        "kanji": "呼吸投げ",
+        "significato": "“Proiezione del respiro”; parte di nagewaza. Uke può essere proiettato avanti o indietro, nelle varianti omote e ura.",
+        "match": "related"
+      }
+    },
+    {
+      "id": "nikkyo",
+      "name": "Nikkyo",
+      "glossary": null
+    }
+  ],
+  "combinations": [
+    {
+      "id": "tachi.katate-dori-ai-hanmi.ikkyo",
+      "position": "tachi",
+      "attack": "katate-dori-ai-hanmi",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ]
+    },
+    {
+      "id": "tachi.katate-dori-ai-hanmi.iriminage",
+      "position": "tachi",
+      "attack": "katate-dori-ai-hanmi",
+      "technique": "iriminage",
+      "variant": null,
+      "grade": "kyu6",
+      "grades": [
+        "kyu6"
+      ]
+    },
+    {
+      "id": "tachi.katate-dori-gyaku-hanmi.ikkyo",
+      "position": "tachi",
+      "attack": "katate-dori-gyaku-hanmi",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ]
+    },
+    {
+      "id": "tachi.katate-dori-gyaku-hanmi.iriminage",
+      "position": "tachi",
+      "attack": "katate-dori-gyaku-hanmi",
+      "technique": "iriminage",
+      "variant": null,
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ]
+    },
+    {
+      "id": "tachi.katate-dori-gyaku-hanmi.kotegaeshi",
+      "position": "tachi",
+      "attack": "katate-dori-gyaku-hanmi",
+      "technique": "kotegaeshi",
+      "variant": null,
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ]
+    },
+    {
+      "id": "tachi.katate-dori-gyaku-hanmi.shihonage",
+      "position": "tachi",
+      "attack": "katate-dori-gyaku-hanmi",
+      "technique": "shihonage",
+      "variant": null,
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ]
+    },
+    {
+      "id": "suwari.ryote-dori.kokyu-ho",
+      "position": "suwari",
+      "attack": "ryote-dori",
+      "technique": "kokyu-ho",
+      "variant": null,
+      "grade": "kyu5",
+      "grades": [
+        "kyu5"
+      ]
+    },
+    {
+      "id": "tachi.katate-dori-gyaku-hanmi.naname-kokyunage",
+      "position": "tachi",
+      "attack": "katate-dori-gyaku-hanmi",
+      "technique": "naname-kokyunage",
+      "variant": null,
+      "grade": "kyu4",
+      "grades": [
+        "kyu4"
+      ]
+    },
+    {
+      "id": "tachi.katate-dori-gyaku-hanmi.nikkyo",
+      "position": "tachi",
+      "attack": "katate-dori-gyaku-hanmi",
+      "technique": "nikkyo",
+      "variant": null,
+      "grade": "kyu4",
+      "grades": [
+        "kyu4"
+      ]
+    },
+    {
+      "id": "suwari.shomen-uchi.iriminage",
+      "position": "suwari",
+      "attack": "shomen-uchi",
+      "technique": "iriminage",
+      "variant": null,
+      "grade": "kyu4",
+      "grades": [
+        "kyu4"
+      ]
+    }
+  ],
+  "skipped": [
+    {
+      "grade": "kyu6",
+      "section": "REISHIKI",
+      "items": [
+        "Norme di comportamento"
+      ],
+      "reason": "etichetta, non rappresentabile come movimento"
+    }
+  ]
+}

@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Genera data/taxonomy.json dal programma d'esame (criteria.txt) del dojo Musubi.
+
+Uso:
+    python3 tools/build_taxonomy.py [--criteria PATH] [--glossary PATH] [--out PATH]
+
+Ambito del primo prototipo: dal 6° al 4° kyu. Il parser e' volutamente rigido:
+una voce sconosciuta fa fallire la generazione, cosi' nessuna tecnica viene
+persa in silenzio.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+import unicodedata
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFAULT_CRITERIA = ROOT.parent / "my-dojo" / "criteria.txt"
+DEFAULT_GLOSSARY = ROOT.parent / "my-dojo" / "docs" / "glossario_aikido.json"
+DEFAULT_OUT = ROOT / "data" / "taxonomy.json"
+
+SCHEMA_VERSION = 1
+
+# Ambito: gradi inclusi nel prototipo, in ordine di programma.
+SCOPE = [("kyu", 6), ("kyu", 5), ("kyu", 4)]
+ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6}
+
+
+def compact(text: str) -> str:
+    """Chiave di confronto: senza accenti, minuscola, solo lettere/cifre."""
+    nfkd = unicodedata.normalize("NFKD", text)
+    ascii_text = "".join(c for c in nfkd if not unicodedata.combining(c))
+    return re.sub(r"[^a-z0-9]", "", ascii_text.lower())
+
+
+# --- Vocabolario canonico: chiave compatta -> (id, nome visualizzato) -----------
+
+TAI_SABAKI = {
+    "kaiten": ("kaiten", "Kaiten"),
+    "tenkan": ("tenkan", "Tenkan"),
+    "tenshin": ("tenshin", "Tenshin"),
+    "irimitenkan": ("irimi-tenkan", "Irimi-tenkan"),
+    "ushirotenkan": ("ushiro-tenkan", "Ushiro-tenkan"),
+    "maeshikko": ("mae-shikko", "Mae Shikko"),
+    "ushiroshikko": ("ushiro-shikko", "Ushiro Shikko"),
+}
+UKEMI = {
+    "maeukemi": ("mae-ukemi", "Mae Ukemi"),
+    "maeuemi": ("mae-ukemi", "Mae Ukemi"),  # refuso presente in criteria.txt
+    "ushiroukemi": ("ushiro-ukemi", "Ushiro Ukemi"),
+}
+TECHNIQUES = {
+    "ikkyo": ("ikkyo", "Ikkyo"),
+    "nikkyo": ("nikkyo", "Nikkyo"),
+    "iriminage": ("iriminage", "Iriminage"),
+    "kotegaeshi": ("kotegaeshi", "Kotegaeshi"),
+    "shihonage": ("shihonage", "Shihonage"),
+    "nanamekokyunage": ("naname-kokyunage", "Naname Kokyunage"),
+    "kokyuho": ("kokyu-ho", "Kokyu-ho"),
+}
+# Attacchi: (id, nome, tipo)
+ATTACKS = {
+    "shomenuchi": ("shomen-uchi", "Shomen-uchi", "strike"),
+    "yokomenuchi": ("yokomen-uchi", "Yokomen-uchi", "strike"),
+    "gyakuyokomenuchi": ("gyaku-yokomen-uchi", "Gyaku-yokomen-uchi", "strike"),
+    "tsuki": ("tsuki", "Tsuki", "strike"),
+    "maegeri": ("mae-geri", "Mae-geri", "kick"),
+    "katatedoriaihanmi": ("katate-dori-ai-hanmi", "Katate-dori ai-hanmi", "grab"),
+    "katatedorigyakuhanmi": ("katate-dori-gyaku-hanmi", "Katate-dori gyaku-hanmi", "grab"),
+    "ryotedori": ("ryote-dori", "Ryote-dori", "grab"),
+}
+
+# Termini del glossario usati come ripiego quando manca la voce esatta.
+GLOSSARY_FALLBACK = {
+    "naname-kokyunage": "kokyunage",
+    "kokyu-ho": "kokyu",
+    "katate-dori-ai-hanmi": "katatedori",
+    "katate-dori-gyaku-hanmi": "katatedori",
+    "gyaku-yokomen-uchi": "yokomenuchi",
+    "mae-geri": None,
+}
+GLOSSARY_EXACT_KEYS = {
+    "kaiten": "kaiten",
+    "irimi-tenkan": "irimitenkan",
+    "katate-dori-ai-hanmi": "katatedori",
+}
+
+HEADING_RE = re.compile(r"(?<![A-Za-z])(VI|IV|V|III|II|I)\s+(KYU|DAN)\b")
+SPLIT_RE = re.compile(r"\s*[–—]\s*|\s+-\s+")
+
+
+class ParseError(ValueError):
+    pass
+
+
+def split_grade_blocks(text: str) -> dict[tuple[str, int], str]:
+    """Divide il file nei blocchi per grado (le intestazioni possono stare a meta' riga)."""
+    matches = list(HEADING_RE.finditer(text))
+    blocks: dict[tuple[str, int], str] = {}
+    for i, m in enumerate(matches):
+        end = matches[i + 1].start() if i + 1 < len(matches) else len(text)
+        key = (m.group(2).lower(), ROMAN[m.group(1)])
+        blocks[key] = text[m.end():end]
+    return blocks
+
+
+def parse_sections(block: str) -> list[tuple[str, list[str]]]:
+    """Restituisce [(intestazione, [voci])]; le righe senza ':' proseguono la sezione."""
+    sections: list[tuple[str, str]] = []
+    for raw in block.splitlines():
+        line = raw.strip()
+        if not line:
+            continue
+        if ":" in line:
+            head, _, rest = line.partition(":")
+            sections.append((head.strip(), rest.strip()))
+        elif sections:
+            head, body = sections[-1]
+            # A capo senza separatore equivale a un separatore tra due voci.
+            joiner = " " if (not body or body.endswith(("-", "–", "—"))) else " – "
+            sections[-1] = (head, f"{body}{joiner}{line}".strip())
+        # righe iniziali senza sezione (es. "20 lezioni regolari") vengono ignorate
+    result = []
+    for head, body in sections:
+        items = [p.strip(" -–—") for p in SPLIT_RE.split(body) if p.strip(" -–—")]
+        result.append((head, items))
+    return result
+
+
+def lookup(table: dict, item: str, ctx: str):
+    key = compact(item)
+    if key not in table:
+        raise ParseError(f"Voce sconosciuta '{item}' in '{ctx}' (chiave '{key}')")
+    return table[key]
+
+
+def load_glossary(path: Path) -> dict[str, dict]:
+    entries = json.loads(path.read_text(encoding="utf-8"))
+    return {compact(e["termine"]): e for e in entries}
+
+
+def glossary_ref(entry_id: str, name: str, glossary: dict[str, dict]):
+    exact = glossary.get(GLOSSARY_EXACT_KEYS.get(entry_id) or compact(name))
+    if exact:
+        match = "exact" if compact(exact["termine"]) == compact(name) else "related"
+        return _gl(exact, match)
+    fb = GLOSSARY_FALLBACK.get(entry_id)
+    if fb and fb in glossary:
+        return _gl(glossary[fb], "related")
+    return None
+
+
+def _gl(entry: dict, match: str) -> dict:
+    return {
+        "termine": entry["termine"],
+        "kanji": entry.get("kanji"),
+        "significato": entry.get("significato"),
+        "match": match,
+    }
+
+
+def build(criteria_path: Path, glossary_path: Path) -> dict:
+    blocks = split_grade_blocks(criteria_path.read_text(encoding="utf-8"))
+    glossary = load_glossary(glossary_path)
+
+    moves: dict[str, dict] = {}
+    attacks: dict[str, dict] = {}
+    techniques: dict[str, dict] = {}
+    combos: dict[str, dict] = {}
+    skipped: list[dict] = []
+    grades: list[dict] = []
+
+    def grade_label(kind: str, n: int) -> str:
+        return f"{kind}{n}"
+
+    for kind, n in SCOPE:
+        if (kind, n) not in blocks:
+            raise ParseError(f"Grado {n}° {kind} non trovato in {criteria_path}")
+        label = grade_label(kind, n)
+        grades.append({"id": label, "kind": kind, "number": n})
+        for head, items in parse_sections(blocks[(kind, n)]):
+            hkey = compact(head)
+            if hkey == "reishiki":
+                skipped.append({"grade": label, "section": head, "items": items,
+                                "reason": "etichetta, non rappresentabile come movimento"})
+                continue
+            if hkey in ("taisabaki", "ukemi"):
+                table, category = (TAI_SABAKI, "tai-sabaki") if hkey == "taisabaki" else (UKEMI, "ukemi")
+                for item in items:
+                    mid, name = lookup(table, item, head)
+                    entry = moves.setdefault(mid, {
+                        "id": mid, "name": name, "category": category,
+                        "grade": label, "grades": [],
+                        "glossary": glossary_ref(mid, name, glossary),
+                    })
+                    if label not in entry["grades"]:
+                        entry["grades"].append(label)
+                continue
+            if hkey == "kogeki":
+                for item in items:
+                    aid, name, atype = lookup(ATTACKS, item, head)
+                    _add_attack(attacks, aid, name, atype, label, glossary)
+                continue
+            # Sezione tecnica: "[SUWARI-WAZA ]ATTACCO"
+            position = "tachi"
+            attack_head = head
+            if hkey.startswith("suwariwaza"):
+                position = "suwari"
+                attack_head = re.sub(r"(?i)^suwari-?waza\s*", "", head)
+            aid, aname, atype = lookup(ATTACKS, attack_head, head)
+            _add_attack(attacks, aid, aname, atype, label, glossary)
+            for item in items:
+                tid, tname = lookup(TECHNIQUES, item, head)
+                techniques.setdefault(tid, {
+                    "id": tid, "name": tname,
+                    "glossary": glossary_ref(tid, tname, glossary),
+                })
+                cid = f"{position}.{aid}.{tid}"
+                entry = combos.setdefault(cid, {
+                    "id": cid, "position": position, "attack": aid, "technique": tid,
+                    "variant": None, "grade": label, "grades": [],
+                })
+                if label not in entry["grades"]:
+                    entry["grades"].append(label)
+
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        "dojo": "Musubi",
+        "source": "my-dojo/criteria.txt",
+        "scope": [grade_label(k, n) for k, n in SCOPE],
+        "grades": grades,
+        "moves": sorted(moves.values(), key=lambda e: (e["grade"], e["id"])),
+        "attacks": list(attacks.values()),
+        "techniques": list(techniques.values()),
+        "combinations": list(combos.values()),
+        "skipped": skipped,
+    }
+
+
+def _add_attack(attacks, aid, name, atype, label, glossary):
+    entry = attacks.setdefault(aid, {
+        "id": aid, "name": name, "type": atype, "grade": label, "grades": [],
+        "glossary": glossary_ref(aid, name, glossary),
+    })
+    if label not in entry["grades"]:
+        entry["grades"].append(label)
+
+
+def main(argv=None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--criteria", type=Path, default=DEFAULT_CRITERIA)
+    ap.add_argument("--glossary", type=Path, default=DEFAULT_GLOSSARY)
+    ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    args = ap.parse_args(argv)
+    try:
+        data = build(args.criteria, args.glossary)
+    except ParseError as e:
+        print(f"ERRORE: {e}", file=sys.stderr)
+        return 1
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Scritto {args.out} ({len(data['combinations'])} combinazioni, "
+          f"{len(data['moves'])} movimenti, {len(data['attacks'])} attacchi)")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

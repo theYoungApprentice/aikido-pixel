@@ -1,0 +1,226 @@
+// Costruttore di pose ad alto livello: da pochi parametri (bacino, piedi, ginocchia, polsi,
+// busto) calcola i 18 giunti con IK a due ossa, sulle proporzioni del corpo dell'attore.
+//
+// Spec di un attore (coordinate mondo, metri, Y su; yaw 0 = guarda verso +Z):
+// {
+//   root: [x, z],             posizione a terra del bacino
+//   yaw: 0,                   gradi, direzione del bacino
+//   hip: 0.9,                 altezza del bacino
+//   lean: [avanti, lato],     gradi di inclinazione del busto (lato positivo = verso sinistra)
+//   twist: 0,                 gradi di rotazione delle spalle rispetto al bacino (positivo = verso sinistra)
+//   feet: { l: [x, z, lift?, yaw?], r: ... }   caviglie a terra (lift = sollevamento)
+//   kneel: { l: [x, z, yaw?], r: ... }         ginocchio a terra in (x, z); il piede va dietro, in punta
+//   knee: { l: [dx, dy, dz], r: ... }          direzione verso cui si piega il ginocchio (opzionale)
+//   hands: { l: [x, y, z] | null, r: ... }     polsi (null = braccio rilassato)
+//   elbow: { l: [x, y, z], r: ... }            direzione verso cui punta il gomito (opzionale)
+//   hand: { l: <mano>, r: <mano> }             stato mano, vedi handposes.js; in piu':
+//         on: [attore, giunto, lato?, peso?, modo?]   appoggia la mano sull'arto di un altro attore; il polso
+//                                              viene calcolato in modo che il palmo appoggi sull'arto,
+//                                              dal lato indicato (es. [0, 1, 0] = da sopra); peso = quanto
+//                                              conta il lato; modo = 'edge' (di taglio, bordo del mignolo
+//                                              sull'arto) | 'flat' (di palmo), entrambi lungo l'arto con le dita
+//                                              verso il corpo; senza modo, presa di traverso (vedi grip.js)
+// }
+
+import { bodyFor, normalizePose } from './skeleton.js';
+import { handSpec } from './handposes.js';
+import { carryGrip, gripHandFrame, limbFrame, resolveGrip, solveGripArm, twoBoneIK } from './grip.js';
+import { elbowSwivel, solveArm } from './arm.js';
+
+export { twoBoneIK };
+
+const DEG = Math.PI / 180;
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const mul = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const len = (a) => Math.hypot(a[0], a[1], a[2]);
+const norm = (a) => {
+  const l = len(a);
+  return l > 1e-9 ? mul(a, 1 / l) : [0, 1, 0];
+};
+
+const frame = (a) => ({ f: [Math.sin(a), 0, Math.cos(a)], l: [Math.cos(a), 0, -Math.sin(a)] });
+
+/** Costruisce { joints, hands } da una spec. `body` = corpo o nome attore. */
+export function buildActorPose(spec, body) {
+  const b = bodyFor(spec.body ?? body);
+  const L = b.boneLength;
+  const N = b.neutral;
+  const root = spec.root ?? [0, 0];
+  const yaw = (spec.yaw ?? 0) * DEG;
+  const hip = spec.hip ?? N.pelvis[1] - 0.03;
+  const [leanF = 0, leanS = 0] = spec.lean ?? [0, 0];
+  const twist = (spec.twist ?? 0) * DEG;
+  const hipFrame = frame(yaw);
+  const shFrame = frame(yaw + twist);
+
+  const pelvis = [root[0], hip, root[1]];
+  const up = norm(add(add([0, Math.cos(leanF * DEG) * Math.cos(leanS * DEG), 0], mul(shFrame.f, Math.sin(leanF * DEG))),
+    mul(shFrame.l, Math.sin(leanS * DEG))));
+  // Busto: offset di riposo (piccola curvatura) ruotati sull'asse inclinato.
+  const spine = add(pelvis, mul(up, L.spine));
+  const neck = add(spine, mul(up, L.neck));
+  const head = add(neck, mul(norm(add(up, mul(shFrame.f, 0.25))), L.head));
+
+  // Spalle: stessa posizione relativa al busto del corpo di riposo (avanti/alto/lato).
+  const restSh = sub(N.lShoulder, N.spine);
+  const shoulder = (s) => add(add(add(spine, mul(shFrame.l, restSh[0] * s)), mul(up, restSh[1])), mul(shFrame.f, restSh[2]));
+  const lShoulder = shoulder(1);
+  const rShoulder = shoulder(-1);
+
+  const arm = (s, sh) => {
+    const key = s > 0 ? 'l' : 'r';
+    const target = spec.hands?.[key];
+    const l1 = L[`${key}Elbow`];
+    const l2 = L[`${key}Wrist`];
+    if (target) return { target, hint: spec.elbow?.[key] ?? null, l1, l2 };
+    // Braccio rilassato: pende per gravita' (non lungo l'asse del busto, che piegato in avanti lo manderebbe
+    // dentro le cosce), appena in fuori e in avanti.
+    const down = [0, -1, 0];
+    const elbow = add(sh, add(add(mul(down, l1 * 0.99), mul(shFrame.l, 0.03 * s)), mul(shFrame.f, -0.01)));
+    const wrist = add(elbow, add(mul(down, l2 * 0.99), mul(shFrame.f, 0.06)));
+    return { elbow, wrist };
+  };
+  const lArm = arm(1, lShoulder);
+  const rArm = arm(-1, rShoulder);
+
+  const restHip = sub(N.lHip, N.pelvis);
+  const hipJoint = (s) => add(add(pelvis, mul(hipFrame.l, restHip[0] * s)), [0, restHip[1], 0]);
+  const leg = (s) => {
+    const key = s > 0 ? 'l' : 'r';
+    const hj = hipJoint(s);
+    const l1 = L[`${key}Knee`];
+    const l2 = L[`${key}Ankle`];
+    const lt = L[`${key}Toe`];
+    const kn = spec.kneel?.[key];
+    if (kn) {
+      // Ginocchio a terra; tibia appoggiata all'indietro; piede in punta (dita flesse).
+      const fy = (kn[2] ?? (spec.yaw ?? 0)) * DEG;
+      const fwd = [Math.sin(fy), 0, Math.cos(fy)];
+      const knee = [kn[0], 0.06, kn[1]];
+      const ankle = add(knee, add(mul(fwd, -l2 * 0.93), [0, 0.12, 0]));
+      const toe = [ankle[0] - fwd[0] * 0.02, 0.02, ankle[2] - fwd[2] * 0.02];
+      const toeDir = norm(sub(toe, ankle));
+      return { hip: hj, knee: add(hj, mul(norm(sub(knee, hj)), l1)), ankle, toe: add(ankle, mul(toeDir, lt)) };
+    }
+    const f = spec.feet?.[key] ?? [hj[0], hj[2]];
+    const lift = f[2] ?? 0;
+    const fy = (f[3] ?? spec.yaw ?? 0) * DEG;
+    const ankleY = N[`${key}Ankle`][1];
+    const ankle = [f[0], ankleY + lift, f[1]];
+    const pole = spec.knee?.[key] ?? add(mul(hipFrame.f, 1), [0, 0.05, 0]);
+    const knee = twoBoneIK(hj, ankle, pole, l1, l2);
+    const toeH = N[`${key}Toe`][1] - N[`${key}Ankle`][1];
+    const horiz = Math.sqrt(Math.max(lt * lt - toeH * toeH, 0));
+    const toe = [ankle[0] + Math.sin(fy) * horiz, ankle[1] + toeH, ankle[2] + Math.cos(fy) * horiz];
+    return { hip: hj, knee, ankle, toe };
+  };
+  const lLeg = leg(1);
+  const rLeg = leg(-1);
+
+  const raw = {
+    pelvis, spine, neck, head,
+    lShoulder, lElbow: lArm.elbow ?? lShoulder, lWrist: lArm.wrist ?? lShoulder,
+    rShoulder, rElbow: rArm.elbow ?? rShoulder, rWrist: rArm.wrist ?? rShoulder,
+    lHip: lLeg.hip, lKnee: lLeg.knee, lAnkle: lLeg.ankle, lToe: lLeg.toe,
+    rHip: rLeg.hip, rKnee: rLeg.knee, rAnkle: rLeg.ankle, rToe: rLeg.toe,
+  };
+  // Braccia con il polso indicato: gomito scelto rispettando i limiti articolari (arm.js);
+  // l'eventuale `elbow` della spec e' la direzione preferita, non un obbligo.
+  for (const [key, a] of [['l', lArm], ['r', rArm]]) {
+    if (!a.target) continue;
+    const h = handSpec((spec.hand ?? {})[key]);
+    const r = solveArm(raw, key, { wrist: a.target, lengths: [a.l1, a.l2], pole: a.hint, hand: h.palm ? { aim: null, palm: h.palm } : null });
+    raw[`${key}Elbow`] = r.elbow;
+    raw[`${key}Wrist`] = r.wrist;
+  }
+  return { joints: normalizePose(raw, b), hands: { l: outHand(spec, 'l'), r: outHand(spec, 'r') } };
+}
+
+const round = (joints) => {
+  for (const j of Object.keys(joints)) joints[j] = joints[j].map((n) => Math.round(n * 1000) / 1000);
+  return joints;
+};
+
+/** Stato mano per il JSON compilato: stringa se basta, altrimenti oggetto. */
+function outHand(spec, side) {
+  const h = handSpec((spec.hand ?? {})[side]);
+  const out = { state: h.state };
+  if (h.palm) out.palm = h.palm;
+  if (h.fingers) out.fingers = h.fingers;
+  if (h.on) out.grip = { actor: h.on[0], joint: h.on[1], ...(h.on[2] ? { side: h.on[2] } : {}), ...(h.on[4] ? { mode: h.on[4] } : {}) };
+  else if (h.grip) out.grip = h.grip;
+  return Object.keys(out).length === 1 ? out.state : out;
+}
+
+/** Prese da risolvere in una spec attore: solo quelle senza polso esplicito. */
+function onGrips(spec) {
+  const out = [];
+  for (const side of ['l', 'r']) {
+    const h = handSpec((spec.hand ?? {})[side]);
+    if (h.on && !spec.hands?.[side]) out.push({ side, ref: { actor: h.on[0], joint: h.on[1], ...(h.on[4] ? { mode: h.on[4] } : {}) }, palmSide: h.on[2] ?? null, palmWeight: h.on[3] ?? 1 });
+  }
+  return out;
+}
+
+/**
+ * Compila una "spec animazione" in un'animazione valida per lo schema.
+ * Gli attori senza prese da risolvere vengono costruiti per primi; gli altri appoggiano le mani su di loro.
+ */
+export function compileAnimation(spec) {
+  const out = { ...spec };
+  out.schemaVersion = spec.schemaVersion ?? 1;
+  // Prese coerenti nel tempo: ogni keyframe parte dalla presa del precedente (stesso verso della mano,
+  // rotazione vicina), altrimenti due keyframe vicini possono scegliere soluzioni opposte e la mano
+  // girerebbe di 180 gradi tra l'uno e l'altro.
+  const prevRel = {};
+  out.keyframes = spec.keyframes.map((kf) => {
+    const compiled = { t: kf.t, label: kf.label };
+    if (kf.note) compiled.note = kf.note;
+    if (kf.minor) compiled.minor = true;
+    const poses = {};
+    const dependent = spec.actors.filter((a) => onGrips(kf[a]).length);
+    for (const actor of spec.actors) poses[actor] = buildActorPose(kf[actor], actor);
+    for (const actor of dependent) {
+      let joints = poses[actor].joints;
+      const gripSign = {};
+      for (const g of onGrips(kf[actor])) {
+        const grip = resolveGrip(g.ref, poses);
+        if (!grip) throw new Error(`${spec.id} t=${kf.t}: presa non risolvibile ${g.ref.actor}.${g.ref.joint}`);
+        const key = `${actor}.${g.side}:${g.ref.actor}.${g.ref.joint}`;
+        // Continuita' con la presa del keyframe precedente, nello spazio: la mano di chi afferra cambia
+        // orientamento con gradualita' (e' l'arto afferrato che ruota dentro la mano), non si rigira.
+        const prev = prevRel[key];
+        let ref = null;
+        const limbNow = limbFrame(g.ref, poses);
+        if (prev) ref = { side: prev.frame.side, aim: prev.frame.aim, weight: 0 };
+        // Anche il gomito resta vicino a dove era nel keyframe precedente (se e' ancora fattibile).
+        const prefDir = prev?.swivel ?? null;
+        const solved = solveGripArm(joints, g.side, grip, actor, g.palmSide, { rel: prev?.rel ?? null, ref, prefDir, palmWeight: g.palmWeight });
+        const rel = solved._grip;
+        delete solved._grip;
+        joints = solved;
+        const fr = gripHandFrame(normalizePose(joints, actor), g.side, grip, actor, g.palmSide, rel.sign);
+        prevRel[key] = { rel, frame: fr, limb: limbNow, swivel: elbowSwivel(joints, g.side) };
+        // Verso dell'arto scelto qui: il player lo rilegge invece di ricavarlo di nuovo dai giunti, cosi'
+        // non "riprende" la presa (mano che si apre e gira attorno all'arto) dove il solutore non lo voleva.
+        gripSign[g.side] = rel.sign;
+      }
+      poses[actor] = { ...poses[actor], joints: normalizePose(joints, actor), gripSign };
+    }
+    for (const actor of spec.actors) {
+      compiled[actor] = { ...poses[actor], joints: round(poses[actor].joints) };
+      if (kf[actor].slide) compiled[actor].slide = kf[actor].slide;
+    }    compiled.contacts = kf.contacts ?? [];
+    return compiled;
+  });
+  return out;
+}
+
+/** Distanza tra il polso richiesto e quello ottenuto (portata del braccio). */
+export function reachError(spec, pose, side) {
+  const target = spec.hands?.[side];
+  if (!target) return 0;
+  const w = pose.joints[side === 'l' ? 'lWrist' : 'rWrist'];
+  return len(sub(w, target));
+}

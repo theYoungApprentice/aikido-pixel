@@ -1,0 +1,87 @@
+"""Test della tassonomia. Esecuzione: python3 -m unittest discover -s tools -v"""
+import copy
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import build_taxonomy as bt  # noqa: E402
+import validate as v  # noqa: E402
+
+EXPECTED_COMBOS = {
+    "tachi.katate-dori-ai-hanmi.ikkyo",
+    "tachi.katate-dori-ai-hanmi.iriminage",
+    "tachi.katate-dori-gyaku-hanmi.ikkyo",
+    "tachi.katate-dori-gyaku-hanmi.iriminage",
+    "tachi.katate-dori-gyaku-hanmi.kotegaeshi",
+    "tachi.katate-dori-gyaku-hanmi.shihonage",
+    "suwari.ryote-dori.kokyu-ho",
+    "tachi.katate-dori-gyaku-hanmi.naname-kokyunage",
+    "tachi.katate-dori-gyaku-hanmi.nikkyo",
+    "suwari.shomen-uchi.iriminage",
+}
+EXPECTED_MOVES = {
+    "kaiten", "tenkan", "tenshin", "irimi-tenkan", "ushiro-tenkan",
+    "mae-shikko", "ushiro-shikko", "mae-ukemi", "ushiro-ukemi",
+}
+EXPECTED_ATTACK_STRIKES = {"shomen-uchi", "yokomen-uchi", "gyaku-yokomen-uchi", "tsuki", "mae-geri"}
+
+
+class TaxonomyTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tax = bt.build(bt.DEFAULT_CRITERIA, bt.DEFAULT_GLOSSARY)
+
+    def test_schema_valido(self):
+        self.assertEqual(v.validate_taxonomy(self.tax), [])
+
+    def test_combinazioni_attese(self):
+        self.assertEqual({c["id"] for c in self.tax["combinations"]}, EXPECTED_COMBOS)
+
+    def test_movimenti_attesi(self):
+        self.assertEqual({m["id"] for m in self.tax["moves"]}, EXPECTED_MOVES)
+
+    def test_attacchi_attesi(self):
+        ids = {a["id"] for a in self.tax["attacks"]}
+        self.assertTrue(EXPECTED_ATTACK_STRIKES <= ids)
+
+    def test_nessun_id_duplicato(self):
+        for key in ("moves", "attacks", "techniques", "combinations"):
+            ids = [e["id"] for e in self.tax[key]]
+            self.assertEqual(len(ids), len(set(ids)), key)
+
+    def test_duplicato_rilevato(self):
+        bad = copy.deepcopy(self.tax)
+        bad["moves"].append(copy.deepcopy(bad["moves"][0]))
+        self.assertTrue(any("duplicato" in e for e in v.validate_taxonomy(bad)))
+
+    def test_riferimento_inesistente_rilevato(self):
+        bad = copy.deepcopy(self.tax)
+        bad["combinations"][0]["technique"] = "inesistente"
+        self.assertTrue(v.validate_taxonomy(bad))
+
+    def test_glossario_collegato(self):
+        ikkyo = next(t for t in self.tax["techniques"] if t["id"] == "ikkyo")
+        self.assertEqual(ikkyo["glossary"]["kanji"], "一教")
+
+    def test_voce_sconosciuta_fallisce(self):
+        with tempfile.TemporaryDirectory() as d:
+            crit = Path(d) / "c.txt"
+            crit.write_text("VI KYU\nTAI SABAKI: Kaiten – Volo\nV KYU\nIV KYU\n", encoding="utf-8")
+            with self.assertRaises(bt.ParseError):
+                bt.build(crit, bt.DEFAULT_GLOSSARY)
+
+    def test_stato_pose(self):
+        with tempfile.TemporaryDirectory() as d:
+            poses = Path(d)
+            (poses / "move").mkdir()
+            (poses / "move" / "kaiten.json").write_text(json.dumps({"status": "reviewed"}))
+            self.assertEqual(v.pose_status(poses, "move", "kaiten"), "reviewed")
+            self.assertEqual(v.pose_status(poses, "move", "tenkan"), "missing")
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Aikido Pixel – dojo Musubi</title>
+    <style>
+      :root { --bg: #14161c; --panel: #1d2029; --btn: #2c3040; --line: #3b4155; --fg: #e8e8ee; --dim: #9aa0b4; --accent: #ffd23f; }
+      html, body { margin: 0; height: 100%; background: var(--bg); color: var(--fg);
+        font-family: system-ui, sans-serif; font-size: 14px; }
+      #app { display: flex; flex-direction: column; height: 100%; }
+      .row { display: flex; gap: 8px; align-items: center; padding: 6px 12px; background: var(--panel);
+        flex-wrap: wrap; }
+      .row + .row { border-top: 1px solid var(--line); }
+      button, select { background: var(--btn); color: inherit; border: 1px solid var(--line);
+        border-radius: 6px; padding: 6px 12px; font: inherit; cursor: pointer; }
+      button:hover:not(:disabled) { background: #3a4058; }
+      button:disabled { opacity: 0.4; cursor: default; }
+      button.on { border-color: var(--accent); color: var(--accent); }
+      label { display: inline-flex; gap: 4px; align-items: center; color: var(--dim); }
+      .sep { width: 1px; height: 22px; background: var(--line); }
+      body.bare .row, body.bare #info, body.bare #notice { display: none; }
+      #view { flex: 1; min-height: 0; position: relative; }
+      #view canvas { width: 100%; height: 100%; display: block; }
+      #notice { position: absolute; inset: auto 0 12px 0; text-align: center; color: var(--dim);
+        pointer-events: none; }
+      #timeline { flex: 1; min-width: 160px; accent-color: var(--accent); }
+      #time { color: var(--dim); font-variant-numeric: tabular-nums; min-width: 84px; }
+      #chips { display: flex; gap: 6px; flex-wrap: wrap; }
+      #chips button { padding: 3px 10px; font-size: 12px; }
+      #info { padding: 8px 12px 10px; background: var(--panel); border-top: 1px solid var(--line);
+        max-height: 22%; overflow: auto; }
+      #info h2 { margin: 0 0 2px; font-size: 16px; }
+      #info .kanji { color: var(--accent); margin-left: 6px; }
+      #info p { margin: 4px 0 0; color: var(--dim); line-height: 1.35; }
+      .badge { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px;
+        border: 1px solid var(--line); margin-left: 8px; color: var(--dim); }
+      .badge.draft { color: #ffb347; border-color: #ffb347; }
+      .badge.reviewed { color: #7ddc8a; border-color: #7ddc8a; }
+    </style>
+  </head>
+  <body>
+    <div id="app">
+      <div class="row" id="selectors"></div>
+      <div id="view"><div id="notice"></div></div>
+      <div class="row" id="transport"></div>
+      <div class="row" id="options"></div>
+      <div id="info"></div>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
