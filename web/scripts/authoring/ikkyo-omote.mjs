@@ -109,7 +109,8 @@ let T = frame([0, -0.45], HARA_YAW);
 // Il piede davanti punta quasi in avanti (in hanmi): se parte girato verso l'interno, i ~90 gradi di
 // rotazione del giro portano la gamba oltre la rotazione d'anca possibile (misurato, vedi legRotation).
 const tR0 = foot(T, -0.2, 0.25, -8);
-const tL0 = foot(T, 0.22, -0.13, 45); // il piede dietro non sta troppo indietro (indicazione dell'istruttore)
+// Il piede dietro ha la punta verso l'esterno di circa 90 gradi (indicazione dell'istruttore).
+const tL0 = foot(T, 0.22, -0.13, 90); // il piede dietro non sta troppo indietro (indicazione dell'istruttore)
 // GUARDIA (ai-hanmi, indicazione dell'istruttore; esempio: aikidocaceres.wordpress.com/2014/02/15/kamae, ma piu' alta):
 // - destra (avanti): mano tra cintura e ombelico, a due palmi dal corpo, gomito piegato 100-110 gradi (angolo
 //   interno tra braccio e avambraccio, cioe' 70-80 di flessione), mano parallela al pavimento e di taglio:
@@ -133,11 +134,17 @@ const toriStand = (fr, extra = {}) => ({ root: fr.root, yaw: fr.yaw, hip: 0.86, 
  * proprio asse di 100 gradi (massimo osservato nel campione: 55, refs/limiti.csv, Roaas 1982) e ci arrivava
  * in 0,12 s. Indicazione dell'istruttore: "la gamba ruota come CONSEGUENZA della rotazione del bacino".
  */
-const kneeOverFoot = (f, up = 0.05) => {
-  const a = ((f[3] ?? 0) * Math.PI) / 180;
+// `share` = quanta parte dell'orientamento del piede il ginocchio segue, rispetto alla direzione del bacino.
+// Serve per il piede DIETRO, che l'istruttore vuole aperto di circa 90 gradi: se il ginocchio lo seguisse
+// tutto, la rotazione assiale della gamba misurerebbe 89 gradi (massimo osservato 55). In un corpo vero
+// quella torsione si divide fra anca e tibia; questo rig NON ha la rotazione della tibia (il ginocchio e' una
+// cerniera pura), quindi la si divide qui: il ginocchio punta a meta' strada fra bacino e piede.
+const kneeOverFoot = (f, fr, share = 1, up = 0.05) => {
+  const a = (((fr.yaw + ((f[3] ?? 0) - fr.yaw) * share) * Math.PI) / 180);
   return [r3(Math.sin(a)), up, r3(Math.cos(a))];
 };
-const toriKnees = (feet) => ({ r: kneeOverFoot(feet.r), l: kneeOverFoot(feet.l) });
+const KNEE_SHARE_BACK = 0.5; // il ginocchio dietro segue meta' dell'apertura del piede
+const toriKnees = (feet, fr) => ({ r: kneeOverFoot(feet.r, fr), l: kneeOverFoot(feet.l, fr, KNEE_SHARE_BACK) });
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
 /** Polso destro sulla sfera della guardia; `k` scala il raggio (1 = stessa piega del gomito della guardia). */
 const castPoint = (fr, extra, d, k = 1) => {
@@ -193,7 +200,7 @@ const uL_far = foot(U, 0.22, -0.26, 50);
 const ukeStand = (fr, lean, twist, extra = {}) => ({ root: fr.root, yaw: fr.yaw, hip: 0.86, lean: [lean, 0], twist, ...extra });
 
 kf(0, 'Ma-ai: tori in guardia (ai-hanmi), destra avanti di taglio, sinistra davanti al centro',
-  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
+  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }, T), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
   ukeStand(U, 4, -8, { feet: { r: uR_far, l: uL_far }, hand: { r: 'open', l: 'open' } }));
 
 const Ug = frame([0, 0.4], UKE_START_YAW);
@@ -201,12 +208,12 @@ const uR0 = foot(Ug, -0.2, 0.25, -20);
 const uL0 = foot(Ug, 0.22, -0.26, 50);
 U = frame([0.01, 0.68], UKE_START_YAW);
 kf(at_t(-0.25), 'Uke entra: il piede destro avanza',
-  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
+  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }, T), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
   ukeStand(U, 10, -8, { feet: { r: midStep(uR_far, uR0, 0.07, 0.6), l: uL_far }, hands: { r: at3(T, -0.12, 0.62, 0.9) },
     hand: { r: 'open', l: 'open' } }), { minor: true });
 
 kf(T0, 'Presa: uke afferra il polso destro di tori',
-  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
+  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }, T), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
   ukeStand(Ug, 16, -10, { feet: { r: uR0, l: uL0 }, elbow: { r: [0, -1, 0] }, hand: { r: ukeR_onToriWrist, l: 'open' } }));
 
 // ------------------------------------------------------------------ 1. uscita: taisabaki in avanti e di lato
@@ -347,7 +354,7 @@ for (const [t, v, reach] of [[0.7, 0.14, 0], [0.86, 0.36, 0], [at_t(0.4), 0.62, 
   const wr = castPoint(Te, X, D_GUARD);
   const feet = { r: midStep(tR0, tR2, 0, Math.max(0, (v - 0.35) * 1.6)), l: midStep(tL0, tL1, 0, Math.min(1, v * 1.5)) };
   kf(t, 'Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke',
-    toriStand(Te, { ...X, slide: ['l', 'r'], feet, knee: toriKnees(feet), // scivolano: prima l'esterno (sinistro), poi il destro
+    toriStand(Te, { ...X, slide: ['l', 'r'], feet, knee: toriKnees(feet, Te), // scivolano: prima l'esterno (sinistro), poi il destro
       hands: { r: wr, l: guardL(Te, X) }, elbow: toriReadyElbow(Te),
       // Il palmo della destra va, durante l'uscita, dal palmo della guardia a quello che avra' appoggiata sul
       // polso di uke (uke nagashi: Stenudd mette la torsione della mano QUI, insieme al passo). Cosi' nella
@@ -362,7 +369,7 @@ const UKE_EXIT = ukeStand(UB(0, 0, UKE_YAW), 8, -12, { hip: 0.84, feet: { r: uR0
 // fra i due c'era un salto e il contatto si rompeva (16,3 cm).
 const EXIT_WRIST = castPoint(T, { hip: 0.85, lean: [5, 0], twist: 0 }, D_GUARD);
 kf(at_t(0.95), 'Fine uscita: il sinistro e\' avanti a sinistra; il braccio di uke e\' alto ed esteso',
-  toriStand(T, { hip: 0.85, twist: 0, slide: ['l', 'r'], feet: { r: tR2, l: tL1 }, knee: toriKnees({ r: tR2, l: tL1 }), hands: { r: EXIT_WRIST, l: guardL(T, { hip: 0.85 }) },
+  toriStand(T, { hip: 0.85, twist: 0, slide: ['l', 'r'], feet: { r: tR2, l: tL1 }, knee: toriKnees({ r: tR2, l: tL1 }, T), hands: { r: EXIT_WRIST, l: guardL(T, { hip: 0.85 }) },
     elbow: toriReadyElbow(T), hand: { r: { state: 'tegatana', palm: EXIT_PALM }, l: toriReadyHand(T).l } }),
   UKE_EXIT);
 ukeReach(EXIT_WRIST, 0.47, false, false, 30); // uke afferra ancora: segue il polso che sale
@@ -537,7 +544,7 @@ for (const t of [1.82, 1.95, T_MID, 2.43, 2.57, T_T1]) { // T_T0 e' gia' il keyf
   kf(t, u === 0 ? 'Il bacino comincia a ruotare: il braccio di uke, alto, comincia a scendere'
     : u < 1 ? 'Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera'
       : 'Il bacino ha ruotato di 90 gradi: uke e\' sbilanciato, la mano libera verso terra',
-  toriStand(T, { ...X, feet: tFeet, knee: toriKnees(tFeet), // il piede segue il bacino, non lo precede
+  toriStand(T, { ...X, feet: tFeet, knee: toriKnees(tFeet, T), // il piede segue il bacino, non lo precede
     hands: { r: tw, ...(held ? { l: toriLeftApproach } : {}) },
     elbow: { r: toriReadyElbow(T).r, l: [r3(T.l[0] * 0.75), -0.6, r3(T.l[1] * 0.75)] },
     // Finche' uke tiene, la destra di tori e' ancora la MANO PRESA, non una mano che appoggia: dichiarare qui
