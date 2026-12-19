@@ -20,6 +20,7 @@ from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
+from pydrake.all import RigidTransform, RotationMatrix
 from pydrake.multibody.inverse_kinematics import InverseKinematics
 from pydrake.solvers import Solve
 
@@ -60,9 +61,16 @@ def fit_one(actor, fr, built, q_init=None):
     # L'altro attore resta dov'e' (non e' vincolato), quindi le uniche collisioni che contano sono le proprie.
     ik.AddMinimumDistanceLowerBoundConstraint(PEN_BOUND, influence_distance_offset=INFLUENCE)
 
+    # Il bacino va portato dove lo vogliono i bersagli PRIMA di risolvere: partendo dall'origine, un attore
+    # che sta a un metro di distanza e girato dall'altra parte (uke) finisce in un minimo pessimo e se lo
+    # trascina per tutti i fotogrammi successivi, visto che ognuno parte dal precedente.
+    pelvis = plant.GetBodyByName("pelvis", models[actor])
+    plant.SetFreeBodyPose(plant_context, pelvis,
+                          RigidTransform(RotationMatrix(), yup2z(fr[actor]["joints"]["pelvis"])))
+
     q = ik.q()
-    if q_init is not None:
-        ik.get_mutable_prog().SetInitialGuess(q, q_init)
+    ik.get_mutable_prog().SetInitialGuess(
+        q, q_init if q_init is not None else plant.GetPositions(plant_context))
     result = Solve(ik.prog())
     qs = result.GetSolution(q)
     plant.SetPositions(plant_context, qs)

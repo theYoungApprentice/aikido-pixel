@@ -227,7 +227,7 @@
   <joint name="left_ankle" type="revolute">
     <parent link="left_shank"/><child link="left_foot"/>
     <origin xyz="0.0476 0.0167 -0.4265" rpy="0 0 0"/>
-    <axis xyz="0 1 0"/>
+    <axis xyz="-0.9937 0.0226 -0.11"/>
     <limit lower="-0.9599" upper="0.6981" effort="100" velocity="10"/>
   </joint>
   <link name="right_upper_arm">
@@ -395,7 +395,7 @@
   <joint name="right_ankle" type="revolute">
     <parent link="right_shank"/><child link="right_foot"/>
     <origin xyz="-0.0476 0.0167 -0.4265" rpy="0 0 0"/>
-    <axis xyz="0 1 0"/>
+    <axis xyz="-0.9937 -0.0226 0.11"/>
     <limit lower="-0.9599" upper="0.6981" effort="100" velocity="10"/>
   </joint>
   <!-- Coppie che si toccano per COSTRUZIONE: vanno escluse dal controllo delle compenetrazioni, altrimenti

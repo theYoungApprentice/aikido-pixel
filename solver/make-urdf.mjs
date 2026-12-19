@@ -120,6 +120,25 @@ function urdfFor(name) {
 
   const off = (j) => toZup(sub(R[j], R[PARENT[j]]));
   const seg = (j) => toZup(sub(R[j], R[PARENT[j]])); // estremita' del segmento nel riferimento del padre
+  /** Versore. */
+  const unit3 = (v) => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
+  const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  /**
+   * Asse di una cerniera ricavato dai due segmenti che collega: perpendicolare a entrambi, cioe' il solo
+   * asse attorno a cui la flessione ha senso. Serve perche' gli assi scritti a mano valgono solo finche' i
+   * segmenti stanno dove ce li aspettiamo: nella posa di riposo il PIEDE punta lungo -Y (non lungo -Z come
+   * gamba e braccio), quindi l'asse `y` scritto a mano era quasi PARALLELO al piede (|piede . asse| = 0,89)
+   * e la caviglia non lo muoveva: tutto il suo arco (-55..40) cambiava l'angolo gamba-piede solo da 64,8 a
+   * 75,5 gradi, dove i bersagli ne chiedono 86-106. La caviglia restava percio' a fondo corsa in 31
+   * fotogrammi su 31 e l'errore finiva su ginocchio e anca.
+   */
+  const hingeAxis = (parentJoint, jointName, childJoint) => {
+    const a = unit3(toZup(sub(R[jointName], R[parentJoint])));
+    const b = unit3(toZup(sub(R[childJoint], R[jointName])));
+    const n = cross3(a, b);
+    if (Math.hypot(...n) < 1e-6) return AX.y; // segmenti allineati: il piano non e' definito
+    return unit3(n).map(r4).join(' ');
+  };
 
   // ---- tronco
   link('pelvis', { capsule: [[0, 0, 0], seg('spine'), BODY_RADII.torsoDepth] });
@@ -151,7 +170,9 @@ function urdfFor(name) {
     link(`${S}_shank`, { capsule: [[0, 0, 0], seg(`${s}Ankle`), BODY_RADII.shin] });
     joint(`${S}_knee`, `${S}_thigh`, `${S}_shank`, off(`${s}Knee`), AX.y, L.kneeFlex);
     link(`${S}_foot`, { capsule: [[0, 0, 0], seg(`${s}Toe`), 0.03] });
-    joint(`${S}_ankle`, `${S}_shank`, `${S}_foot`, off(`${s}Ankle`), AX.y, L.ankleDorsi);
+    // Asse della caviglia ricavato dalla geometria (vedi hingeAxis): scritto a mano era parallelo al piede.
+    joint(`${S}_ankle`, `${S}_shank`, `${S}_foot`, off(`${s}Ankle`),
+      hingeAxis(`${s}Knee`, `${s}Ankle`, `${s}Toe`), L.ankleDorsi);
   }
   p(`  <!-- Coppie che si toccano per COSTRUZIONE: vanno escluse dal controllo delle compenetrazioni, altrimenti
        il vincolo e' impossibile da soddisfare. Drake filtra da solo i corpi uniti da un giunto, ma qui i giunti
