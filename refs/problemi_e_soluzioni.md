@@ -53,6 +53,35 @@ il difetto si chiude e l'accoppiamento previsto dall'istruttore compare da se', 
 | prono-supinazione della destra di tori | ferma a **0 gradi**, mai usata | 127,8-180, **16 fotogrammi su 31 a fondo corsa** |
 | aderenza alle posizioni | 3,8 cm | 4,3 cm |
 
+**La causa vera, trovata dopo** (2026-12-18). Per giorni il palmo ha continuato a ruotare in modi impossibili
+nonostante i vincoli, e il motivo non erano i vincoli ma il **modello**. L'asse della prono-supinazione era
+scritto a mano come `z`, mentre l'avambraccio a riposo non e' verticale: **disallineamento di 61,3 gradi in
+ogni posa**, compresa quella di riposo. Cioe' `forearm_pron` non ha mai fatto ruotare il palmo *attorno
+all'avambraccio*, ma attorno a un asse obliquo. In piu' la capsula della mano era scritta come `[0,0,-L]`,
+quindi la mano era storta rispetto al proprio avambraccio e ne' l'aim ne' la normale del palmo coincidevano
+con un asse del link. Nessun costo e nessun vincolo sul palmo poteva funzionare: si riferivano a direzioni
+che sul modello non erano quelle.
+
+Corretto ricavando tutto dalla geometria (asse della pronazione lungo l'avambraccio, mano in linea con
+l'avambraccio, assi del polso perpendicolari). Gli assi della mano sono ora **esportati** in `handAxes` dentro
+`<attore>.jointmap.json`, e il risolutore li legge invece di tenerli scritti a mano.
+
+| | assi assunti | assi ricavati |
+|---|---|---|
+| disallineamento asse pronazione / avambraccio | **61,3 gradi** | **0,0** |
+| test della regola 13 (palmo in giu', pollice interno) | non riproducibile | **prono-supinazione 180**, il fondo corsa |
+| palmo destro di tori, scarto dal bersaglio | 39 medi, **148 peggiore** | **6,0 medi, 11,4 peggiore** |
+| aim destro di tori | 26 medi, 51 peggiore | **5,7 medi, 12,0 peggiore** |
+
+A 2,09 s - il fotogramma segnalato dall'istruttore - il palmo e' a 4,7 gradi dal bersaglio e la
+prono-supinazione sta a 172, e scende con continuita' fino a 126 nei fotogrammi successivi: la mano *supina*
+mentre scorre sul polso, cioe' il pollice ruota verso l'alto, l'unico verso che la regola 13 consente dal
+fondo corsa. Nessun salto e nessuna rotazione verso l'esterno.
+
+Resta aperto, nuovo: la prono-supinazione della destra di **uke** sta a -5 (il fondo corsa opposto) in 31
+fotogrammi su 31, con il palmo a 27 gradi medi dal bersaglio. La presa di uke sul polso di tori chiede piu'
+supinazione di quanta il modello ne conceda.
+
 Due cose imparate, utili a chiunque rifaccia questo pezzo:
 - l'asse del palmo nel modello non si deduce dalle posizioni dei giunti (le torsioni non le spostano): va
   ancorato a una posa riconoscibile. Il test di accettazione della regola 13 (braccio avanti, palmo parallelo
