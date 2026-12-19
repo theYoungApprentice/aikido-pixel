@@ -77,6 +77,11 @@ EDGE_PALM_VERTICAL_DEG = 15.0   # quanto il piano della mano puo' discostarsi da
 # Quanto un piede puo' staccarsi da terra in QUOTA: molto meno dei 2 cm orizzontali, altrimenti il piede si
 # inclina invece di restare appoggiato (vedi il commento sui piedi in solve_trajectory).
 FOOT_TOL_UP = 0.005
+# Il ginocchio non si blocca in iperestensione. Il limite del modello, -10 gradi, e' il massimo PASSIVO
+# misurato (Roaas 1982): e' quanto un ginocchio arriva a cedere, non una posa in cui si sta in piedi. Senza
+# questo vincolo la gamba dietro di tori restava incollata a -10 per tutti i 31 fotogrammi, bloccata dritta
+# all'indietro.
+KNEE_MIN_DEG = 0.0
 # Tetto di tempo per passata (s). Il problema con l'orientamento e le collisioni non converge sempre entro
 # il monte iterazioni: oltre questo tempo si prende quello che c'e' e lo si VERIFICA, invece di tenere la
 # macchina occupata a oltranza.
@@ -349,6 +354,13 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
                                                     plant_ctx[k]),
                             Q[k],
                         ))
+        # --- il ginocchio non si blocca in iperestensione (vedi KNEE_MIN_DEG).
+        for actor in ACTORS:
+            for s in ("l", "r"):
+                j = plant.GetJointByName(f"{SIDE[s]}_knee", models[actor])
+                prog.AddBoundingBoxConstraint(np.radians(KNEE_MIN_DEG),
+                                              float(j.position_upper_limits()[0]),
+                                              Q[k][j.position_start()])
         # --- mano di taglio: polso neutro e piano della mano verticale (vedi EDGE_* in testa al file).
         for actor in ACTORS:
             for s in ("l", "r"):
