@@ -23,6 +23,7 @@ from pathlib import Path
 import numpy as np
 from pydrake.multibody.inverse_kinematics import (
     AddUnitQuaternionConstraintOnPlant,
+    AngleBetweenVectorsConstraint,
     AngleBetweenVectorsCost,
     MinimumDistanceLowerBoundConstraint,
     PointToPointDistanceConstraint,
@@ -66,6 +67,16 @@ PALM_AXIS = np.array([-1.0, 0.0, 0.0])
 # centimetri di scarto su un giunto secondario. Tarati perche' il palmo pesi senza vincere sulle posizioni.
 PALM_W = 0.5
 AIM_W = 0.25
+# Mano appoggiata DI TAGLIO sul polso (`mode: edge`): l'istruttore la vuole «verticalmente di taglio sul
+# polso di uke, le dita come in preghiera», cioe' la mano prosegue l'avambraccio (polso neutro) e il piano
+# della mano sta verticale. Sono vincoli, non costi: senza, il risolutore cercava il contatto piegando il
+# polso fino a fondo corsa (misurato: flessione -60 su -60 e deviazione +20 su +20 per tutti i fotogrammi
+# dopo il taglio) e il palmo si appiattiva a 43 gradi dalla verticale.
+EDGE_WRIST_NEUTRAL_DEG = 12.0   # quanto il polso puo' discostarsi dal prolungamento dell'avambraccio
+EDGE_PALM_VERTICAL_DEG = 15.0   # quanto il piano della mano puo' discostarsi dalla verticale
+# Quanto un piede puo' staccarsi da terra in QUOTA: molto meno dei 2 cm orizzontali, altrimenti il piede si
+# inclina invece di restare appoggiato (vedi il commento sui piedi in solve_trajectory).
+FOOT_TOL_UP = 0.005
 # Tetto di tempo per passata (s). Il problema con l'orientamento e le collisioni non converge sempre entro
 # il monte iterazioni: oltre questo tempo si prende quello che c'e' e lo si VERIFICA, invece di tenere la
 # macchina occupata a oltranza.
@@ -307,12 +318,16 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
                                  np.eye(3) * weight_of(joint), plant_ctx[k]),
                     Q[k],
                 ))
-            # --- piedi a terra.
+            # --- piedi a terra. La tolleranza in QUOTA e' molto piu' stretta di quella orizzontale: il piede
+            # ruota sul posto ma non si solleva. Con 2 cm su tutti e tre gli assi il risolutore abbassava la
+            # caviglia di 15 mm e alzava la punta di 16 mm, cioe' inclinava il piede in su di ~13 gradi
+            # rispetto al piede piatto dei bersagli (difetto segnalato dall'istruttore).
             for joint in FEET:
                 target = yup2z(fr[actor]["joints"][joint])
                 frame_b, p_bq = point_of(plant, models, jointmaps, actor, joint)
+                tol = np.array([FOOT_TOL, FOOT_TOL, FOOT_TOL_UP])
                 prog.AddConstraint(
-                    PositionConstraint(plant, world, target - FOOT_TOL, target + FOOT_TOL,
+                    PositionConstraint(plant, world, target - tol, target + tol,
                                        frame_b, p_bq, plant_ctx[k]),
                     Q[k],
                 )
@@ -334,6 +349,25 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
                                                     plant_ctx[k]),
                             Q[k],
                         ))
+        # --- mano di taglio: polso neutro e piano della mano verticale (vedi EDGE_* in testa al file).
+        for actor in ACTORS:
+            for s in ("l", "r"):
+                if (fr["hands"][actor][s].get("grip") or {}).get("mode") != "edge":
+                    continue
+                lim = np.radians(EDGE_WRIST_NEUTRAL_DEG)
+                for nm in ("wrist_flex", "wrist_dev"):
+                    j = plant.GetJointByName(f"{SIDE[s]}_{nm}", models[actor])
+                    prog.AddBoundingBoxConstraint(-lim, lim, Q[k][j.position_start()])
+                # Il piano della mano e' verticale quando la normale del palmo e' ORIZZONTALE, cioe' a 90
+                # gradi dalla verticale del mondo.
+                prog.AddConstraint(
+                    AngleBetweenVectorsConstraint(
+                        plant, plant.GetFrameByName(f"{SIDE[s]}_hand", models[actor]), PALM_AXIS,
+                        world, np.array([0.0, 0.0, 1.0]),
+                        np.radians(90.0 - EDGE_PALM_VERTICAL_DEG),
+                        np.radians(90.0 + EDGE_PALM_VERTICAL_DEG), plant_ctx[k]),
+                    Q[k],
+                )
         # --- contatti dichiarati dalla fase (musubi).
         for c in phase.get("contact", []):
             fa, pa = point_of(plant, models, jointmaps, *c["a"].split("."))

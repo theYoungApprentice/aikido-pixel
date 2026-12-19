@@ -109,6 +109,17 @@ L'unico tetto che morde e' `Major iterations limit`, tenuto a 120 senza collisio
 escono quindi per limite di iterazioni, non per ottimo raggiunto: per questo la soluzione **si rimisura
 sempre** con `measure()` e `verdict()`, che e' il controllo che conta.
 
+### Vincoli che vengono dalle indicazioni dell'istruttore
+
+| regola | come e' imposta | misura prima -> dopo |
+|---|---|---|
+| mano di taglio «verticalmente sul polso, le dita come in preghiera» | polso neutro (`EDGE_WRIST_NEUTRAL_DEG`, 12 gradi) e piano della mano verticale (`EDGE_PALM_VERTICAL_DEG`, 15) dove la presa dichiara `mode: edge` | flessione del polso **-60 (a fondo corsa) -> -12/0**; piano della mano **43 -> 75-78 gradi dalla verticale** |
+| «il piede non si inclina, rimane appoggiato a terra» | tolleranza in QUOTA dei piedi separata da quella orizzontale (`FOOT_TOL_UP`, 5 mm contro 2 cm) | sollevamento della punta **16 mm -> 5 mm** |
+
+Con una sola scatola da 2 cm su tutti e tre gli assi il risolutore abbassava la caviglia di 15 mm e alzava la
+punta di 16, cioe' inclinava il piede di circa 13 gradi pur restando "dentro il vincolo": la tolleranza
+isotropa era il difetto.
+
 ## Cosa il risolutore decide, e cosa no
 
 **L'orientamento della mano ora e' un bersaglio.** I bersagli `aim` (polso -> nocche) e `palmDir` (normale

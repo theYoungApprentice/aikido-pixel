@@ -109,8 +109,11 @@ let T = frame([0, -0.45], HARA_YAW);
 // Il piede davanti punta quasi in avanti (in hanmi): se parte girato verso l'interno, i ~90 gradi di
 // rotazione del giro portano la gamba oltre la rotazione d'anca possibile (misurato, vedi legRotation).
 const tR0 = foot(T, -0.2, 0.25, -8);
-// Il piede dietro ha la punta verso l'esterno di circa 90 gradi (indicazione dell'istruttore).
-const tL0 = foot(T, 0.22, -0.13, 90); // il piede dietro non sta troppo indietro (indicazione dell'istruttore)
+// Il piede dietro e' aperto di 45 gradi, non 90: a 90 la guardia e la gamba dietro risultano troppo aperte
+// e la gamba fa una torsione irreale (indicazione dell'istruttore, dopo aver visto i 90). I «circa 90 gradi»
+// che aveva indicato sono la ROTAZIONE del piede davanti e della gamba piegata durante il giro, non
+// l'apertura del piede dietro in guardia.
+const tL0 = foot(T, 0.22, -0.13, 45); // il piede dietro non sta troppo indietro (indicazione dell'istruttore)
 // GUARDIA (ai-hanmi, indicazione dell'istruttore; esempio: aikidocaceres.wordpress.com/2014/02/15/kamae, ma piu' alta):
 // - destra (avanti): mano tra cintura e ombelico, a due palmi dal corpo, gomito piegato 100-110 gradi (angolo
 //   interno tra braccio e avambraccio, cioe' 70-80 di flessione), mano parallela al pavimento e di taglio:
@@ -135,15 +138,15 @@ const toriStand = (fr, extra = {}) => ({ root: fr.root, yaw: fr.yaw, hip: 0.86, 
  * in 0,12 s. Indicazione dell'istruttore: "la gamba ruota come CONSEGUENZA della rotazione del bacino".
  */
 // `share` = quanta parte dell'orientamento del piede il ginocchio segue, rispetto alla direzione del bacino.
-// Serve per il piede DIETRO, che l'istruttore vuole aperto di circa 90 gradi: se il ginocchio lo seguisse
-// tutto, la rotazione assiale della gamba misurerebbe 89 gradi (massimo osservato 55). In un corpo vero
-// quella torsione si divide fra anca e tibia; questo rig NON ha la rotazione della tibia (il ginocchio e' una
-// cerniera pura), quindi la si divide qui: il ginocchio punta a meta' strada fra bacino e piede.
+// Con il piede dietro a 45 gradi il ginocchio puo' seguirlo tutto (misurato: 46 gradi di rotazione assiale
+// della gamba, dentro il massimo osservato di 55, Roaas 1982). Serviva dividerla solo con il piede a 90, che
+// portava la torsione a 89 gradi; quella divisione faceva pero' apparire il ginocchio puntato verso l'esterno
+// piu' del naturale, ed e' uno dei difetti che l'istruttore ha segnalato.
 const kneeOverFoot = (f, fr, share = 1, up = 0.05) => {
   const a = (((fr.yaw + ((f[3] ?? 0) - fr.yaw) * share) * Math.PI) / 180);
   return [r3(Math.sin(a)), up, r3(Math.cos(a))];
 };
-const KNEE_SHARE_BACK = 0.5; // il ginocchio dietro segue meta' dell'apertura del piede
+const KNEE_SHARE_BACK = 1; // il ginocchio dietro segue il piede: con 45 gradi di apertura ci sta nei limiti
 const toriKnees = (feet, fr) => ({ r: kneeOverFoot(feet.r, fr), l: kneeOverFoot(feet.l, fr, KNEE_SHARE_BACK) });
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
 /** Polso destro sulla sfera della guardia; `k` scala il raggio (1 = stessa piega del gomito della guardia). */
