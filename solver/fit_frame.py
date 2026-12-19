@@ -31,6 +31,8 @@ from pydrake.multibody.inverse_kinematics import InverseKinematics
 
 ROOT = Path(__file__).resolve().parent
 ACTORS = ("tori", "uke")
+# Asse dei fianchi nella posa di riposo (Z-alto): lo zero da cui si misura l'imbardata del bacino.
+REST_HIPS = np.array([-1.0, 0.0, 0.0])
 
 # Pesi dell'aderenza ai bersagli: i piedi e il bacino tengono la posa a terra, le braccia seguono la
 # tecnica, il resto accompagna. Condivisi con fit_trajectory.py: una sola fonte di verita'.
@@ -148,8 +150,14 @@ def fit(frame_index=0, verbose=True, skip_collisions=False, q_init=None, max_sec
     context = plant_context
     for actor in ACTORS:
         pelvis = plant.GetBodyByName("pelvis", models[actor])
+        # Anche l'ORIENTAMENTO, non solo la posizione: uke e' girato verso tori, e partendo con la rotazione
+        # identita' la IK deve girarlo tutto, finendo in un minimo dove tronco e spalle saturano per
+        # compensare. L'imbardata si ricava dalla linea dei fianchi dei bersagli.
+        hips = yup2z(fr[actor]["joints"]["rHip"]) - yup2z(fr[actor]["joints"]["lHip"])
+        yaw = np.arctan2(hips[1], hips[0]) - np.arctan2(REST_HIPS[1], REST_HIPS[0])
         plant.SetFreeBodyPose(
-            context, pelvis, RigidTransform(RotationMatrix(), yup2z(fr[actor]["joints"]["pelvis"]))
+            context, pelvis,
+            RigidTransform(RotationMatrix.MakeZRotation(yaw), yup2z(fr[actor]["joints"]["pelvis"]))
         )
     q0 = q_init if q_init is not None else plant.GetPositions(context)
     prog.SetInitialGuess(q, q0)
