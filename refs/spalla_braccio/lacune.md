@@ -27,6 +27,26 @@ Consultazione: 2026-12-15. “Non trovato” significa non verificato nelle font
    `hip_3` — in questo repository non c'è. Restano: gli articoli che la misurano (Haering 2014, Wang 1998,
    Engin & Chen), il modello Holzbaur dell'arto superiore che è distribuito altrove (simtk.org, non in questo
    repository), oppure una misura nostra con goniometro.
+   **Pista individuata, non adottata** (2026-12-18, righe nuove in `registro_fonti.csv`): **McCully et al.
+   2005** (PMID 16337527) misura la rotazione assiale **passiva a coppia nota** a 0° e 90° di elevazione nei
+   piani coronale, scapolare e sagittale, n=16, convenzione ISB. È la forma esatta del dato che serve, ed è
+   *passiva*, quindi omogenea con Roaas e Zwerus; riporta inoltre i valori **omero-toracici**, che sono il
+   livello di astrazione giusto per un modello senza scapola come il nostro. Dall'abstract sono verificati
+   disegno, campione e andamenti (effetto del piano significativo sulla rotazione interna P<.001 ma non
+   sull'esterna P=.584; passivo > attivo; omero-toracico > gleno-omerale). **I numeri della Tabella I no**:
+   l'articolo non è in PubMed Central (verificato con idconv) ed è a pagamento.
+   Humphries, Cirovic & Shaheen 2017 (PMID 28777666) copre 60/90/120° su tre piani ma misura la gleno-omerale
+   *isolata*: per noi è il livello sbagliato, utile come confronto.
+
+   Perché conta, misurato sul nostro caso: `right_shoulder_3` va a fondo corsa (±90, da Rajagopal `arm_rot`)
+   in 17 fotogrammi su 31, e in quei fotogrammi il braccio destro di tori sta a **75-90° di elevazione** —
+   proprio la regione dove, secondo l'andamento di McCully, l'arco reale è *più ampio*. Il tetto costante
+   morde dove un braccio vero è più mobile: non ci blocca un limite anatomico, ci blocca l'assenza
+   dell'accoppiamento.
+
+   Cautela sulla provenienza: la segnalazione che ha portato a queste due fonti attribuiva il secondo
+   articolo a «Kolz / Lawrence», mentre gli autori verificati sono Humphries, Cirovic, Shaheen. Un errore su
+   due articoli citati: è il motivo per cui questo registro distingue «aperto» da «citato».
 8. Non trascritti tutti gli strati di età/BMI Zwerus, tutte le classi di età Roy, né tutti i percentili Vairo. La selezione di medie e percentili attivi è esplicita, non una tabella esaustiva della letteratura.
 
 ## Fonti parziali e non aperte integralmente
