@@ -125,6 +125,35 @@ Del risolutore di traiettoria:
   iterazioni, quindi la soluzione va **sempre** rimisurata con `measure()`/`verdict()` invece di fidarsi
   dell'esito dichiarato dal risolutore.
 
+### La caviglia e' il collo di bottiglia della gamba (misurato, non ancora risolto)
+
+I bersagli chiedono un ginocchio piegato di **34-52 gradi**; il risolutore ne produce **0-7** sulla gamba
+dietro, e il bacino finisce **5 cm piu' in alto**. Non sono l'anca ne' il ginocchio a cedere: nessuno dei due
+tocca i limiti. E' la **caviglia**, a fondo corsa (-55 gradi) in **19 fotogrammi su 31**.
+
+Causa: il modello ha una sola coordinata di caviglia (dorsiflessione) e **non ha la sottoastragalica**, che
+`convenzioni.md` elenca come coordinata separata e reale. Vincolando in quota sia la caviglia sia la punta
+(per impedire al piede di inclinarsi, indicazione dell'istruttore) l'orientamento del piede resta determinato,
+e con un solo grado di liberta' a servirlo la gamba perde la possibilita' di piegarsi.
+
+Due rimedi provati, **entrambi scartati per ora**, con la misura:
+
+| tentativo | esito |
+|---|---|
+| aggiungere la sottoastragalica (±20 gradi, Rajagopal2016) | il gate per fotogramma crolla: uke intero fuori di 87 cm, mezza gamba a fondo corsa. Il grado di liberta' in piu' sposta il minimo in cui finisce il risolutore, e l'inizializzazione per fotogramma non regge |
+| vincolare in quota la sola caviglia, punta libera di alzarsi | la gamba si sblocca (caviglia a fondo corsa **0/31**, ginocchio **0-52**, aderenza da 6,0 a 4,8 cm) ma la mano destra peggiora: palmo da 11 a 14 gradi medi e **aim ribaltato a 143 gradi** in qualche fotogramma del giro |
+
+Il secondo e' la strada giusta ma va completata: liberando la punta cambia il bacino di attrazione del
+braccio, e i bersagli di orientamento della mano (che sono costi) non bastano a tenerlo. Tentativi falliti
+anche su questo: imporre il lato del palmo su tutti i fotogrammi invece che sui soli appoggi sovravincola
+(aderenza da 9,6 a 28,5), e lo stesso per il verso della mano (compare una violazione di `jointSpeed`).
+Prossima idea non ancora provata: dopo l'avvio analitico del polso, **vincolare i tre angoli del polso a
+restare in una fascia attorno a quei valori**, invece di aggiungere altri vincoli angolari nel mondo.
+
+Nota per chi ci torna: la rotazione della tibia **non** e' la risposta. `convenzioni.md` dice che nei modelli
+Arnold e Rajagopal e' un vincolo dipendente dalla flessione del ginocchio, non un grado di liberta'
+indipendente.
+
 Correzione di misura trovata strada facendo: la compenetrazione si misura con la **distanza con segno** fra le
 capsule (distanza fra i segmenti meno la somma dei raggi, la definizione di `collision.js`), non con
 `ComputePointPairPenetration`, che per due capsule sghembe riporta una profondita' lungo la normale di
