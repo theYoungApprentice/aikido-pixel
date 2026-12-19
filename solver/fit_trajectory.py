@@ -184,9 +184,14 @@ def initial_guess(range_name, data, built):
         if not saved.exists():
             continue
         q = np.array(json.loads(saved.read_text())["q"], dtype=float)
-        if q.shape[0] == n:
+        if q.shape[0] == n and q.shape[1] == built[1].num_positions():
             print(f"inizializzazione: {name} ({what})")
             return q
+        if q.shape[0] == n:
+            # Succede dopo una modifica al modello: il file salvato ha un numero di variabili diverso.
+            # Senza questo controllo Drake muore dentro SetInitialGuess con un errore illeggibile.
+            print(f"  {name} ignorato: {q.shape[1]} variabili, il modello ora ne ha "
+                  f"{built[1].num_positions()} (il modello e' cambiato)")
     print("inizializzazione: niente di salvato, calcolo la soluzione per fotogramma adesso")
     first = fit(0, verbose=False, skip_collisions=True, max_seconds=60, built=built)
     prev = fit(0, verbose=False, q_init=first["q"], max_seconds=60, built=built)
