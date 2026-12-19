@@ -41,7 +41,7 @@ FEET = tuple(f"{s}{p}" for s in "lr" for p in ("Ankle", "Toe"))
 MARGIN_DEG = 2.0
 
 
-def fit_one(actor, fr, built, q_init=None):
+def fit_one(actor, fr, built, q_init=None, skip_collisions=False):
     """Posa di un solo attore sui suoi bersagli: gli altri corpi non esistono."""
     diagram, plant, scene_graph, models, jointmaps = built
     diagram_context = diagram.CreateDefaultContext()
@@ -59,11 +59,11 @@ def fit_one(actor, fr, built, q_init=None):
         ik.AddPositionConstraint(frameB=frame_b, p_BQ=p_bq, frameA=world,
                                  p_AQ_lower=target - FOOT_TOL, p_AQ_upper=target + FOOT_TOL)
     # L'altro attore resta dov'e' (non e' vincolato), quindi le uniche collisioni che contano sono le proprie.
-    ik.AddMinimumDistanceLowerBoundConstraint(PEN_BOUND, influence_distance_offset=INFLUENCE)
+    if not skip_collisions:
+        ik.AddMinimumDistanceLowerBoundConstraint(PEN_BOUND, influence_distance_offset=INFLUENCE)
 
     # Il bacino va portato dove lo vogliono i bersagli PRIMA di risolvere: partendo dall'origine, un attore
-    # che sta a un metro di distanza e girato dall'altra parte (uke) finisce in un minimo pessimo e se lo
-    # trascina per tutti i fotogrammi successivi, visto che ognuno parte dal precedente.
+    # che sta a un metro di distanza e girato dall'altra parte (uke) finisce in un minimo pessimo.
     pelvis = plant.GetBodyByName("pelvis", models[actor])
     plant.SetFreeBodyPose(plant_context, pelvis,
                           RigidTransform(RotationMatrix(), yup2z(fr[actor]["joints"]["pelvis"])))
@@ -106,8 +106,14 @@ def main(range_name="1.69-2.72", only=None):
         rows = []
         prev = None
         for fr in frames:
-            r = fit_one(actor, fr, built, q_init=prev)
-            prev = r["q"]
+            # Due passate per fotogramma, come fa fit_frame: la prima senza collisioni porta la posa vicino
+            # al bersaglio, la seconda la sistema con tutti i vincoli. Incatenare soltanto il fotogramma
+            # precedente lasciava uke collassato in 7 fotogrammi su 31, e il collasso si propagava.
+            first = fit_one(actor, fr, built, q_init=prev, skip_collisions=True)
+            r = fit_one(actor, fr, built, q_init=first["q"])
+            # Il fotogramma successivo riparte da qui solo se questo e' venuto bene: una posa collassata
+            # altrimenti se la trascina dietro.
+            prev = r["q"] if np.mean(list(r["errs"].values())) < 0.15 else None
             rows.append(r)
         mean = np.mean([np.mean(list(r["errs"].values())) for r in rows])
         worst = max(((j, e, r["t"] if "t" in r else None) for r in rows for j, e in r["errs"].items()),
