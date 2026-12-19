@@ -113,6 +113,16 @@ Del builder a keyframe (la via sostituita dal risolutore di traiettoria):
 Del risolutore di traiettoria:
 
 - **Limiti di spalla ancora per asse** (manca il reach cone), come alla voce corrispondente della sezione 2.
+  **Tentato e non praticabile con i dati che abbiamo**: il reach cone e' un poligono sferico, cioe'
+  un'intersezione di semispazi, e un insieme del genere e' convesso, quindi al massimo un emisfero. Gli archi
+  che abbiamo sono massimi PER ASSE (anca: flessione 185 gradi di arco, abduzione 100; spalla: 270 e 210) e
+  descrivono un insieme largo quasi quanto un emisfero: costruendo il quadrilatero sferico sulle quattro
+  direzioni estreme, due vertici risultano a **168 gradi** l'uno dall'altro (anca) e il poligono degenera in
+  una striscia, tanto da tagliare un proprio vertice (150 gradi di flessione risultavano fuori). Il poligono
+  vero richiede l'INVILUPPO, che e' esattamente il dato contenuto nei testi non letti di Baerlocher & Boulic
+  2001 e Herda 2005. Finche' non ci sono, i limiti per asse restano l'approssimazione onesta.
+  Da sapere comunque: il cono non avrebbe risolto le saturazioni rimaste, che sono sul TERZO asse (la
+  rotazione assiale), mentre il cono ritaglia il prodotto flessione x abduzione.
 - Solo la fase di raccolta e' risolta come traiettoria (1,69-2,72 s). L'ultimo terzo (irimi, caduta, osae) ha
   i bersagli esportati in `solver/targets/2.72-6.31.json` ma **senza i campi di orientamento della mano**:
   vanno riesportati con `export-targets.mjs` aggiornato prima di risolverli.
