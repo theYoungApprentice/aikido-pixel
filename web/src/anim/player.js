@@ -138,10 +138,21 @@ function keyframeGripFrame(kf, actor, side) {
   if (!(key in c)) {
     const h = handSpec(kf[actor].hands?.[side]);
     const g = resolveGrip(h.grip, kf);
-    // Il verso dell'arto e' quello scelto dal solutore in compilazione (kf[actor].gripSign), non uno
-    // ricavato di nuovo: altrimenti due keyframe consecutivi potevano risultare di verso opposto e il
-    // segmento veniva trattato come una "ripresa" (la mano si apriva e girava attorno all'arto).
-    c[key] = g ? gripHandFrame(kf[actor].joints, side, g, actor, h.grip.side ?? null, kf[actor].gripSign?.[side] ?? null) : null;
+    // Orientamento della mano scelto dal RISOLUTORE, se il keyframe lo porta (`handFrame`): va usato invece
+    // di ricavarlo di nuovo, per lo stesso motivo per cui si usa `gripSign` salvato. Il risolutore lavora
+    // con la prono-supinazione come grado di liberta' vero, con il suo fondo corsa e i suoi limiti;
+    // gripHandFrame invece ricostruisce l'orientamento dalla sola geometria della presa e non sa niente
+    // dell'arco disponibile, per cui puo' chiedere al palmo rotazioni che un avambraccio non fa.
+    const solved = kf[actor].handFrame?.[side];
+    if (solved?.aim && solved?.palm) {
+      c[key] = { ...(g ? { grip: g } : {}), aim: solved.aim, palm: solved.palm,
+                 side: solved.side ?? null, sign: solved.sign ?? null, oblique: solved.oblique ?? 0 };
+    } else {
+      // Il verso dell'arto e' quello scelto dal solutore in compilazione (kf[actor].gripSign), non uno
+      // ricavato di nuovo: altrimenti due keyframe consecutivi potevano risultare di verso opposto e il
+      // segmento veniva trattato come una "ripresa" (la mano si apriva e girava attorno all'arto).
+      c[key] = g ? gripHandFrame(kf[actor].joints, side, g, actor, h.grip.side ?? null, kf[actor].gripSign?.[side] ?? null) : null;
+    }
   }
   return c[key];
 }

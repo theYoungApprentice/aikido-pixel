@@ -19,6 +19,7 @@ from pathlib import Path
 import numpy as np
 
 from fit_frame import ACTORS, build, point_of
+from fit_trajectory import hand_axes
 
 ROOT = Path(__file__).resolve().parent
 POSES = ROOT.parent / "data" / "poses" / "combo"
@@ -27,6 +28,33 @@ POSES = ROOT.parent / "data" / "poses" / "combo"
 def z2yup(p):
     """Da Z-alto (x, y, z) a Y-alto (x, z, -y): l'inversa di yup2z() in fit_frame.py."""
     return [round(float(p[0]), 4), round(float(p[2]), 4), round(-float(p[1]), 4)]
+
+
+# Vicino di ogni giunto afferrabile, per ricavare l'asse dell'arto (stessa scelta di grip.js: il polso ha
+# per asse l'avambraccio, il gomito ha per asse l'omero).
+LIMB_NEIGHBOUR = {"rWrist": "rElbow", "lWrist": "lElbow", "rElbow": "rShoulder", "lElbow": "lShoulder"}
+
+
+def _grip_side(joints_self, frame, grip, side, actor):
+    """Versore radiale dall'arto afferrato verso il palmo, ortogonale all'asse dell'arto (come gripSide)."""
+    other = grip["actor"]
+    joint = grip["joint"]
+    nb = LIMB_NEIGHBOUR.get(joint)
+    if nb is None:
+        return None
+    a = np.array(frame[other]["joints"][joint], dtype=float)
+    b = np.array(frame[other]["joints"][nb], dtype=float)
+    axis = b - a
+    n = np.linalg.norm(axis)
+    if n < 1e-9:
+        return None
+    axis = axis / n
+    radial = np.array(joints_self[f"{side}Wrist"], dtype=float) - a
+    radial = radial - axis * float(np.dot(radial, axis))
+    n = np.linalg.norm(radial)
+    if n < 1e-9:
+        return None
+    return [round(float(x), 4) for x in radial / n]
 
 
 def clean_hand(h):
@@ -60,9 +88,30 @@ def main(range_name):
             for joint in data["frames"][k][actor]["joints"]:
                 frame_b, p_bq = point_of(plant, models, jointmaps, actor, joint)
                 joints[joint] = z2yup(plant.CalcPointsPositions(pc, frame_b, p_bq, world).flatten())
+            # Orientamento della mano COME L'HA RISOLTO il risolutore, non ricavato di nuovo dal viewer.
+            # Senza questo, il player ricostruisce aim e palmo con gripHandFrame dalla sola geometria della
+            # presa: non sa niente dell'arco della prono-supinazione e chiede al palmo rotazioni che un
+            # avambraccio non fa. E' il motivo per cui le correzioni al modello non si vedevano a schermo.
+            hand_frame = {}
+            for s in ("l", "r"):
+                aim_ax, palm_ax = hand_axes(jointmaps, actor, s)
+                rot = plant.CalcRelativeTransform(
+                    pc, world, plant.GetFrameByName(f"{'left' if s == 'l' else 'right'}_hand",
+                                                    models[actor])).rotation().matrix()
+                fr = {"aim": z2yup(rot @ aim_ax), "palm": z2yup(rot @ palm_ax)}
+                # `side` come lo definisce grip.js: versore radiale dall'arto afferrato verso il palmo,
+                # ortogonale all'asse dell'arto. Il player lo usa per raddrizzare l'aim e per riconoscere
+                # che due keyframe tengono la presa dallo stesso lato.
+                grip = (data["frames"][k]["hands"][actor][s].get("grip") or {})
+                if grip.get("actor") and grip.get("joint"):
+                    side_v = _grip_side(joints, data["frames"][k], grip, s, actor)
+                    if side_v is not None:
+                        fr["side"] = side_v
+                hand_frame[s] = fr
             kf[actor] = {
                 "joints": joints,
                 "hands": {s: clean_hand(data["frames"][k]["hands"][actor][s]) for s in ("l", "r")},
+                "handFrame": hand_frame,
             }
         keyframes.append(kf)
 
