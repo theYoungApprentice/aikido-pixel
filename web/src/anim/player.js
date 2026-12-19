@@ -250,7 +250,16 @@ export function sample(anim, t) {
             prefDir: swivelRef(free, a[actor].joints, b[actor].joints, side, u),
           });
           joints = { ...free, [`${side}Elbow`]: r.elbow, [`${side}Wrist`]: r.wrist };
-          out[actor].hands[side] = { ...h, frame: { aim: target.aim, palm: target.palm } };
+          // Se i keyframe portano l'orientamento RISOLTO, si interpola quello invece di usare il frame
+          // della presa trasportato rigidamente sull'arto: trasportandolo, il palmo segue la rotazione
+          // dell'arto afferrato (il polso di uke) e non la propria, e nel segmento in cui la presa inizia
+          // faceva un gradino. Misurato: 797 gradi/s fra 2,14 e 2,15, con il limite della regola a 360.
+          const sa = a[actor].handFrame?.[side];
+          const sb = b[actor].handFrame?.[side];
+          const solvedFrame = sa?.palm && sb?.palm
+            ? { aim: norm3(slerp3(sa.aim, sb.aim, u)), palm: norm3(slerp3(sa.palm, sb.palm, u)) }
+            : { aim: target.aim, palm: target.palm };
+          out[actor].hands[side] = { ...h, frame: solvedFrame };
         }
         gripped.add(side);
         continue;

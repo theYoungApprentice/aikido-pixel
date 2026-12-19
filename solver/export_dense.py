@@ -57,13 +57,20 @@ def _grip_side(joints_self, frame, grip, side, actor):
     return [round(float(x), 4) for x in radial / n]
 
 
-def clean_hand(h):
-    """La mano come la vuole lo schema: niente campi a null (validatePoseActor li rifiuta)."""
+def clean_hand(h, palm_solved=None):
+    """La mano come la vuole lo schema: niente campi a null (validatePoseActor li rifiuta).
+
+    `palm_solved`, se dato, sostituisce il palmo dichiarato dall'authoring con quello RISOLTO. Serve perche'
+    la mano libera prende l'orientamento da qui (`hands[lato].palm`), mentre la mano in presa lo prende da
+    `handFrame`: se i due non coincidono, nel passaggio da libera a in presa il player mescola due direzioni
+    diverse e il palmo fa un gradino. Misurato: 797 gradi/s a 2,16 s, dove la presa viene dichiarata.
+    """
     out = {"state": h["state"]}
     if h.get("grip"):
         out["grip"] = h["grip"]
-    if h.get("palm"):
-        out["palm"] = [round(float(x), 4) for x in h["palm"]]
+    palm = palm_solved if palm_solved is not None else h.get("palm")
+    if palm:
+        out["palm"] = [round(float(x), 4) for x in palm]
     return out
 
 
@@ -110,7 +117,8 @@ def main(range_name):
                 hand_frame[s] = fr
             kf[actor] = {
                 "joints": joints,
-                "hands": {s: clean_hand(data["frames"][k]["hands"][actor][s]) for s in ("l", "r")},
+                "hands": {s: clean_hand(data["frames"][k]["hands"][actor][s], hand_frame[s]["palm"])
+                          for s in ("l", "r")},
                 "handFrame": hand_frame,
             }
         keyframes.append(kf)
