@@ -19,6 +19,14 @@ Consultazione: 2026-12-15. “Non trovato” significa non verificato nelle font
 5. Coordinate del rig: zero/segni/offset, frame locali, sequenza Euler e mapping destro/sinistro non disponibili. Gli endpoint non sono direttamente trasferibili.
 6. Range prescritti `.osim` Holzbaur e conversione Xu: non estratti/verificati. Nessun valore del modello adottato.
 7. Limiti condizionati dalla posa, contatto aikido/judo, carico, velocità, compensi del tronco, covarianza fra gradi di libertà e tolleranza clinica: non verificati.
+   **Cercato nei modelli OpenSim pubblici e NON trovato** (2026-12-18, `estrai_osim_vincoli.py`,
+   `vincoli_osim_estratti.csv`): su 47 modelli del repository `opensim-org/opensim-models` ci sono 18
+   `CoordinateCouplerConstraint`, e **nessuno riguarda spalla o anca**. Sono 14 sul ginocchio (traslazioni di
+   tibia e rotula in funzione della flessione, con spline a 6-12 punti) e 4 su corpi ausiliari del modello di
+   polso. La dipendenza della rotazione assiale dall'elevazione — il dato che serve per `shoulder_3` e
+   `hip_3` — in questo repository non c'è. Restano: gli articoli che la misurano (Haering 2014, Wang 1998,
+   Engin & Chen), il modello Holzbaur dell'arto superiore che è distribuito altrove (simtk.org, non in questo
+   repository), oppure una misura nostra con goniometro.
 8. Non trascritti tutti gli strati di età/BMI Zwerus, tutte le classi di età Roy, né tutti i percentili Vairo. La selezione di medie e percentili attivi è esplicita, non una tabella esaustiva della letteratura.
 
 ## Fonti parziali e non aperte integralmente
