@@ -37,6 +37,8 @@ from fit_frame import (
 
 ROOT = Path(__file__).resolve().parent
 FEET = tuple(f"{s}{p}" for s in "lr" for p in ("Ankle", "Toe"))
+# Asse dei fianchi nella posa di riposo (Z-alto): lo zero da cui si misura l'imbardata del bacino.
+REST_HIPS = np.array([-1.0, 0.0, 0.0])
 # Sotto questo margine un giunto si considera "a fondo corsa": sta spingendo contro il proprio limite.
 MARGIN_DEG = 2.0
 
@@ -62,11 +64,16 @@ def fit_one(actor, fr, built, q_init=None, skip_collisions=False):
     if not skip_collisions:
         ik.AddMinimumDistanceLowerBoundConstraint(PEN_BOUND, influence_distance_offset=INFLUENCE)
 
-    # Il bacino va portato dove lo vogliono i bersagli PRIMA di risolvere: partendo dall'origine, un attore
-    # che sta a un metro di distanza e girato dall'altra parte (uke) finisce in un minimo pessimo.
+    # Il bacino va portato dove lo vogliono i bersagli PRIMA di risolvere, POSIZIONE E ORIENTAMENTO: uke e'
+    # girato di 180 gradi verso tori, e partendo con la rotazione identita' la IK deve girarlo tutto, finendo
+    # in un minimo dove tronco e spalle saturano per compensare (misurato: 10,8 cm di scarto medio e sei
+    # gradi di liberta' a fondo corsa in 31 fotogrammi su 31).
+    hips = yup2z(fr[actor]["joints"]["rHip"]) - yup2z(fr[actor]["joints"]["lHip"])
+    yaw = np.arctan2(hips[1], hips[0]) - np.arctan2(REST_HIPS[1], REST_HIPS[0])
     pelvis = plant.GetBodyByName("pelvis", models[actor])
     plant.SetFreeBodyPose(plant_context, pelvis,
-                          RigidTransform(RotationMatrix(), yup2z(fr[actor]["joints"]["pelvis"])))
+                          RigidTransform(RotationMatrix.MakeZRotation(yaw),
+                                         yup2z(fr[actor]["joints"]["pelvis"])))
 
     q = ik.q()
     ik.get_mutable_prog().SetInitialGuess(

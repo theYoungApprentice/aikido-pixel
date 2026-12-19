@@ -108,14 +108,18 @@ function urdfFor(name) {
     p(`    <origin xyz="${xyz.join(' ')}" rpy="0 0 0"/></joint>`);
   };
 
-  /** Catena di tre revolute (giunto sferico) con link senza massa in mezzo. */
+  /**
+   * Catena di tre revolute (giunto sferico) con link senza massa in mezzo.
+   * `axes` accetta sia i nomi 'x'|'y'|'z' sia versori espliciti [x, y, z].
+   */
   const ball = (prefix, parent, child, xyz, limits, axes = ['y', 'x', 'z']) => {
     const mids = [`${prefix}_a`, `${prefix}_b`];
+    const ax = (a) => (typeof a === 'string' ? AX[a] : a.map(r4).join(' '));
     link(mids[0], { mass: 0.01 });
     link(mids[1], { mass: 0.01 });
-    joint(`${prefix}_1`, parent, mids[0], xyz, AX[axes[0]], limits[0]);
-    joint(`${prefix}_2`, mids[0], mids[1], [0, 0, 0], AX[axes[1]], limits[1]);
-    joint(`${prefix}_3`, mids[1], child, [0, 0, 0], AX[axes[2]], limits[2]);
+    joint(`${prefix}_1`, parent, mids[0], xyz, ax(axes[0]), limits[0]);
+    joint(`${prefix}_2`, mids[0], mids[1], [0, 0, 0], ax(axes[1]), limits[1]);
+    joint(`${prefix}_3`, mids[1], child, [0, 0, 0], ax(axes[2]), limits[2]);
   };
 
   const off = (j) => toZup(sub(R[j], R[PARENT[j]]));
@@ -123,6 +127,21 @@ function urdfFor(name) {
   /** Versore. */
   const unit3 = (v) => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  /**
+   * Assi anatomici del corpo, ricavati dalla posa di riposo invece che assunti.
+   * Nella posa di riposo questo corpo guarda lungo -Y (la direzione del piede), non lungo -X: gli assi
+   * scritti a mano come 'y' per la flessione valevano solo sotto l'assunzione sbagliata.
+   *   FLEX_AXIS  medio-laterale: positivo = arto in AVANTI (flessione)
+   *   ABD_AXIS_*  antero-posteriore: positivo = arto verso l'ESTERNO (abduzione), speculare fra i lati
+   *   LONG_AXIS  asse lungo dell'arto: la rotazione assiale
+   */
+  const lat = unit3(toZup(sub(R.rHip, R.lHip)));            // verso il lato destro del corpo
+  const fwdRaw = toZup(sub(R.lToe, R.lAnkle));
+  const fwd = unit3([fwdRaw[0], fwdRaw[1], 0]);             // avanti, sul piano orizzontale
+  const FLEX_AXIS = lat;                                     // flessione attorno al medio-laterale
+  const ABD_AXIS_L = fwd;
+  const ABD_AXIS_R = fwd.map((v) => -v);
+  const LONG_AXIS = 'z';
   /**
    * Asse di una cerniera ricavato dai due segmenti che collega: perpendicolare a entrambi, cioe' il solo
    * asse attorno a cui la flessione ha senso. Serve perche' gli assi scritti a mano valgono solo finche' i
@@ -143,7 +162,10 @@ function urdfFor(name) {
   // ---- tronco
   link('pelvis', { capsule: [[0, 0, 0], seg('spine'), BODY_RADII.torsoDepth] });
   link('chest', { capsule: [[0, 0, 0], seg('neck'), BODY_RADII.torsoDepth] });
-  ball('trunk', 'pelvis', 'chest', off('spine'), [L.trunkFlex, L.trunkSide, L.trunkRot]);
+  // Il tronco: il torace sta SOPRA il bacino, quindi il verso della flessione e' opposto a quello dell'anca
+  // (verificato: con lo stesso verso, +30 gradi piegavano il tronco all'indietro).
+  ball('trunk', 'pelvis', 'chest', off('spine'), [L.trunkFlex, L.trunkSide, L.trunkRot],
+    [FLEX_AXIS.map((v) => -v), ABD_AXIS_L, LONG_AXIS]);
   link('head', { capsule: [[0, 0, 0], [0, 0, r4(BODY_RADII.head)], BODY_RADII.head] });
   fixed('neck_fixed', 'chest', 'head', off('neck'));
 
@@ -154,9 +176,12 @@ function urdfFor(name) {
     // L'origine del link `chest` e' il punto `spine`, non `neck`: lo scostamento della spalla va misurato da
     // li' (con `neck` le spalle finivano 34 cm troppo in alto).
     ball(`${S}_shoulder`, 'chest', `${S}_upper_arm`, off(`${s}Shoulder`),
-      [L.shoulderFlex, L.shoulderAdd, L.shoulderRot]);
+      [L.shoulderFlex, L.shoulderAdd, L.shoulderRot],
+      [FLEX_AXIS, s === 'l' ? ABD_AXIS_L : ABD_AXIS_R, LONG_AXIS]);
     link(`${S}_forearm`, { capsule: [[0, 0, 0], seg(`${s}Wrist`), BODY_RADII.forearm] });
-    joint(`${S}_elbow`, `${S}_upper_arm`, `${S}_forearm`, off(`${s}Elbow`), AX.y, L.elbowFlex);
+    // Il gomito flette portando l'avambraccio in AVANTI, come l'anca (al contrario del ginocchio).
+    joint(`${S}_elbow`, `${S}_upper_arm`, `${S}_forearm`, off(`${s}Elbow`),
+      FLEX_AXIS.map(r4).join(' '), L.elbowFlex);
     link(`${S}_forearm_rot`, { mass: 0.01 });
     joint(`${S}_forearm_pron`, `${S}_forearm`, `${S}_forearm_rot`, off(`${s}Wrist`), AX.z, L.forearmPron);
     link(`${S}_hand`, { capsule: [[0, 0, 0], [0, 0, r4(-b.hand[s].wristToKnuckles)], BODY_RADII.hand] });
@@ -166,9 +191,19 @@ function urdfFor(name) {
 
     // ---- gamba: anca (3) + ginocchio (1) + caviglia (1)
     link(`${S}_thigh`, { capsule: [[0, 0, 0], seg(`${s}Knee`), BODY_RADII.thigh] });
-    ball(`${S}_hip`, 'pelvis', `${S}_thigh`, off(`${s}Hip`), [L.hipFlex, L.hipAbd, L.hipRot]);
+    // Assi dell'anca RICAVATI dal corpo, non scritti a mano (vedi BODY_AXES): con gli assi fissi 'y','x','z'
+    // la flessione finiva sul piano frontale e l'abduzione su quello sagittale, cioe' i due archi erano
+    // scambiati. Misurato: hip_1 a +30 gradi spostava il ginocchio di lato (componente laterale 0,99) e
+    // hip_2 in avanti (sagittale 0,96). Conseguenza: la flessione d'anca era limitata a [-45, 55] (l'arco
+    // dell'abduzione) invece che a [-35, 150], e l'abduzione era libera fino a 150.
+    ball(`${S}_hip`, 'pelvis', `${S}_thigh`, off(`${s}Hip`), [L.hipFlex, L.hipAbd, L.hipRot],
+      [FLEX_AXIS, s === 'l' ? ABD_AXIS_L : ABD_AXIS_R, LONG_AXIS]);
     link(`${S}_shank`, { capsule: [[0, 0, 0], seg(`${s}Ankle`), BODY_RADII.shin] });
-    joint(`${S}_knee`, `${S}_thigh`, `${S}_shank`, off(`${s}Knee`), AX.y, L.kneeFlex);
+    // Anche il ginocchio ha l'asse medio-laterale, ma di VERSO OPPOSTO all'anca: l'anca flette portando la
+    // coscia in avanti, il ginocchio flette portando il tallone indietro, e `kneeFlex` ha la flessione
+    // positiva. Verificato: con lo stesso verso dell'anca, +60 gradi portavano la caviglia in avanti.
+    joint(`${S}_knee`, `${S}_thigh`, `${S}_shank`, off(`${s}Knee`),
+      FLEX_AXIS.map((v) => r4(-v)).join(' '), L.kneeFlex);
     link(`${S}_foot`, { capsule: [[0, 0, 0], seg(`${s}Toe`), 0.03] });
     // Asse della caviglia ricavato dalla geometria (vedi hingeAxis): scritto a mano era parallelo al piede.
     joint(`${S}_ankle`, `${S}_shank`, `${S}_foot`, off(`${s}Ankle`),
