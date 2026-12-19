@@ -49,6 +49,25 @@ export const combos = taxonomy.combinations.map((c) => {
 
 export const moves = taxonomy.moves.map((m) => entry('move', m, { name: m.name, category: m.category }));
 export const attackList = taxonomy.attacks.map((a) => entry('attack', a, { name: a.name }));
+
+/**
+ * Animazioni presenti in data/poses che NON sono voci di tassonomia: varianti e tracce di lavorazione
+ * (`<id>.solved`, `<id>.cleanup`, ...). Senza questa lista il viewer non puo' aprirle, perche' le voci
+ * selezionabili venivano solo dalla tassonomia: `?anim=` non le trovava e ricadeva sulla prima animazione
+ * disponibile, cioe' su un'altra. Chi correggeva la traccia risolta non vedeva mai la propria correzione.
+ */
+export const extras = [...animations.keys()]
+  .filter((key) => ![...taxonomy.combinations, ...taxonomy.moves, ...taxonomy.attacks]
+    .some((e) => key.endsWith(`/${e.id}`)))
+  .map((key) => {
+    const [kind, id] = [key.slice(0, key.indexOf('/')), key.slice(key.indexOf('/') + 1)];
+    const anim = animations.get(key);
+    return {
+      key, kind, id, available: true,
+      grade: null, gradeLabel: 'variante', glossary: null,
+      name: anim?.title ?? id,
+    };
+  });
 export const grades = taxonomy.grades.map((g) => ({ id: g.id, label: `${g.number}° ${g.kind}` }));
 
 /** Attacchi che compaiono in almeno una tecnica (con posizione), ordinati per grado. */

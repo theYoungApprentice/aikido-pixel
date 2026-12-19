@@ -5,7 +5,7 @@ import { PixelPass, RESOLUTIONS } from './pixel/pixelpass.js';
 import { restPoseAt } from './rig/skeleton.js';
 import { Player, SPEEDS } from './anim/player.js';
 import {
-  animations, attackList, attacksWithTechniques, combos, grades, moves,
+  animations, attackList, attacksWithTechniques, combos, extras, grades, moves,
 } from './catalog.js';
 
 const params = new URLSearchParams(location.search);
@@ -114,6 +114,9 @@ function fillItems() {
     items = (type === 'move' ? moves : attackList);
   }
   items = items.filter((e) => !grade || e.grades?.includes(grade) || e.grade === grade);
+  // Le varianti e le tracce di lavorazione (<id>.solved, <id>.cleanup) non stanno in tassonomia: senza
+  // aggiungerle qui non sarebbero selezionabili, e chi le corregge non vedrebbe mai la propria correzione.
+  if (type === 'combo' && !grade) items = [...items, ...extras.filter((e) => e.kind === 'combo')];
   for (const e of items) itemSel.append(option(e.key, markAvail(e)));
   if (!items.length) itemSel.append(option('', '— nessuna voce —'));
   select(items[0] ?? null);
@@ -132,7 +135,7 @@ typeSel.addEventListener('change', () => { fillAttacks(); fillItems(); });
 gradeSel.addEventListener('change', () => { fillAttacks(); fillItems(); });
 attackSel.addEventListener('change', fillItems);
 itemSel.addEventListener('change', () => {
-  const all = [...combos, ...moves, ...attackList];
+  const all = [...combos, ...moves, ...attackList, ...extras];
   select(all.find((e) => e.key === itemSel.value) ?? null);
 });
 
@@ -244,7 +247,7 @@ options.append(chips);
 // ---------------------------------------------------------------- avvio
 fillAttacks();
 const wanted = params.get('anim'); // es. ?anim=combo/tachi.katate-dori-ai-hanmi.ikkyo&t=2.4
-const all = [...combos, ...moves, ...attackList];
+const all = [...combos, ...moves, ...attackList, ...extras];
 const initial = all.find((e) => e.key === wanted) ?? all.find((e) => e.available) ?? null;
 if (initial) {
   typeSel.value = initial.kind;
