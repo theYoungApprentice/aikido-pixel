@@ -183,11 +183,29 @@ function urdfFor(name) {
     joint(`${S}_elbow`, `${S}_upper_arm`, `${S}_forearm`, off(`${s}Elbow`),
       FLEX_AXIS.map(r4).join(' '), L.elbowFlex);
     link(`${S}_forearm_rot`, { mass: 0.01 });
-    joint(`${S}_forearm_pron`, `${S}_forearm`, `${S}_forearm_rot`, off(`${s}Wrist`), AX.z, L.forearmPron);
-    link(`${S}_hand`, { capsule: [[0, 0, 0], [0, 0, r4(-b.hand[s].wristToKnuckles)], BODY_RADII.hand] });
+    // L'asse della prono-supinazione DEVE stare lungo l'avambraccio, altrimenti il palmo non ruota attorno
+    // all'avambraccio ma attorno a un asse obliquo. Scritto a mano come 'z' era disallineato di 61 gradi in
+    // OGNI posa, compresa quella di riposo (l'avambraccio a riposo non e' verticale: [-0,5 -0,72 -0,48]).
+    // E' il difetto per cui la mano sembrava ruotare in modi impossibili: nessun costo o vincolo sul palmo
+    // poteva rimediare, perche' il grado di liberta' non faceva il movimento che il suo nome dichiara.
+    const foreAxis = unit3(toZup(sub(R[`${s}Wrist`], R[`${s}Elbow`])));
+    joint(`${S}_forearm_pron`, `${S}_forearm`, `${S}_forearm_rot`, off(`${s}Wrist`),
+      foreAxis.map(r4).join(' '), L.forearmPron);
+    // La mano prosegue l'avambraccio: il corpo da' solo le LUNGHEZZE (wristToKnuckles, palmWidth), non una
+    // direzione, quindi l'orientamento va definito, e "polso neutro = mano in linea con l'avambraccio" e'
+    // l'unica definizione che non inventa nulla. Scritta a mano come [0,0,-L] la mano risultava storta
+    // rispetto al proprio avambraccio, e di conseguenza aim e normale del palmo non erano nessuno dei tre
+    // assi del link: ecco perche' il palmo sembrava ruotare in modi impossibili.
+    link(`${S}_hand`, { capsule: [[0, 0, 0], foreAxis.map((v) => r4(v * b.hand[s].wristToKnuckles)),
+                                  BODY_RADII.hand] });
     link(`${S}_wrist_mid`, { mass: 0.01 });
-    joint(`${S}_wrist_flex`, `${S}_forearm_rot`, `${S}_wrist_mid`, [0, 0, 0], AX.y, L.wristFlex);
-    joint(`${S}_wrist_dev`, `${S}_wrist_mid`, `${S}_hand`, [0, 0, 0], AX.x, L.wristDev);
+    // Flessione e deviazione: perpendicolari all'avambraccio e fra loro, ricavate dalla stessa geometria.
+    // La flessione resta attorno al medio-laterale (la componente di FLEX_AXIS ortogonale all'avambraccio),
+    // la deviazione attorno all'asse che completa la terna.
+    const wFlex = unit3(sub(FLEX_AXIS, foreAxis.map((v) => v * FLEX_AXIS.reduce((a, x, i) => a + x * foreAxis[i], 0))));
+    const wDev = unit3(cross3(foreAxis, wFlex));
+    joint(`${S}_wrist_flex`, `${S}_forearm_rot`, `${S}_wrist_mid`, [0, 0, 0], wFlex.map(r4).join(' '), L.wristFlex);
+    joint(`${S}_wrist_dev`, `${S}_wrist_mid`, `${S}_hand`, [0, 0, 0], wDev.map(r4).join(' '), L.wristDev);
 
     // ---- gamba: anca (3) + ginocchio (1) + caviglia (1)
     link(`${S}_thigh`, { capsule: [[0, 0, 0], seg(`${s}Knee`), BODY_RADII.thigh] });
@@ -270,6 +288,21 @@ for (const name of ['tori', 'uke']) {
     map[`${s}Toe`] = [`${S}_foot`, off2(`${s}Toe`)];
   }
   const file = join(out, `${name}.jointmap.json`);
-  writeFileSync(file, JSON.stringify(map, null, 1) + '\n');
+  // Assi della MANO, ricavati come nell'URDF: aim (polso -> nocche) lungo l'avambraccio, normale del palmo
+  // perpendicolare ad aim e all'asse di flessione del polso. Esportarli evita che chi consuma il modello se
+  // li inventi: erano assunti (-Z e -X) e dopo la correzione degli assi non corrispondevano piu' a niente.
+  const u3 = (v) => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
+  const cr = (a, b2) => [a[1] * b2[2] - a[2] * b2[1], a[2] * b2[0] - a[0] * b2[2], a[0] * b2[1] - a[1] * b2[0]];
+  const latR = u3(toZup(sub(R['rHip'], R['lHip'])));
+  const handAxes = {};
+  for (const s of ['l', 'r']) {
+    const aim = u3(toZup(sub(R[`${s}Wrist`], R[`${s}Elbow`])));
+    const d = latR.reduce((a, x, i) => a + x * aim[i], 0);
+    const wFlexA = u3(latR.map((x, i) => x - aim[i] * d));
+    // La flessione porta le dita VERSO il palmo: la normale del palmo e' quindi il verso in cui la
+    // flessione positiva sposta l'aim, cioe' cross(asse di flessione, aim).
+    handAxes[s] = { aim: aim.map(r4), palm: u3(cr(wFlexA, aim)).map(r4), flex: wFlexA.map(r4) };
+  }
+  writeFileSync(file, JSON.stringify({ ...map, handAxes }, null, 1) + '\n');
   console.log(`${file}  (${Object.keys(map).length} giunti)`);
 }

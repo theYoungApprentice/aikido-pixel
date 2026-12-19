@@ -55,14 +55,20 @@ ROOT = Path(__file__).resolve().parent
 FEET = tuple(f"{s}{p}" for s in "lr" for p in ("Ankle", "Toe"))
 SIDE = {"l": "left", "r": "right"}
 
-# --- Orientamento della mano: assi nel riferimento del link `<lato>_hand`.
-# `aim` (polso -> nocche) e' l'asse della capsula della mano scritta da make-urdf.mjs, cioe' -Z.
-# La normale del palmo e' -X, verificato sul modello: a angoli zero i riferimenti dei link sono allineati al
-# mondo, e una flessione del polso di +70 gradi (che per arm.js va VERSO IL PALMO) sposta le nocche di
-# -7,5 cm lungo X. I bersagli arrivano da handOrientation() in export-targets.mjs: la stessa funzione che
-# usa il rig, cosi' palmo e presa non si misurano in due modi diversi.
-AIM_AXIS = np.array([0.0, 0.0, -1.0])
-PALM_AXIS = np.array([-1.0, 0.0, 0.0])
+# --- Orientamento della mano: gli assi NON si assumono, si leggono dal modello.
+# `make-urdf.mjs` li esporta in `<attore>.jointmap.json` sotto `handAxes`, ricavati dalla geometria: aim
+# (polso -> nocche) lungo l'avambraccio, normale del palmo perpendicolare ad aim e all'asse di flessione.
+# Erano scritti qui a mano come -Z e -X: con gli assi dei giunti corretti non corrispondevano piu' a niente,
+# e il risultato era che nessun costo o vincolo sul palmo poteva funzionare, perche' si riferivano a
+# direzioni che sul modello non erano ne' l'aim ne' il palmo. Verifica: con gli assi letti dal modello, la
+# posa della regola 13 (palmo parallelo al pavimento, pollice all'interno) cade a prono-supinazione 180,
+# cioe' al fondo corsa, come l'istruttore ha indicato.
+
+
+def hand_axes(jointmaps, actor, side):
+    """(aim, palm) della mano `side` di `actor`, nel riferimento del link della mano."""
+    a = jointmaps[actor]["handAxes"][side]
+    return np.array(a["aim"], dtype=float), np.array(a["palm"], dtype=float)
 # Pesi del costo c*(1-cos(theta)): a 30 gradi di errore il palmo costa 0,07, cioe' quanto una decina di
 # centimetri di scarto su un giunto secondario. Tarati perche' il palmo pesi senza vincere sulle posizioni.
 PALM_W = 0.5
@@ -240,6 +246,7 @@ def warm_start_wrists(qs, range_name, built, verbose=True):
                 key = f"{actor}.{s}"
                 want_aim = yup2z(h["aim"]) / np.linalg.norm(yup2z(h["aim"]))
                 want_palm = yup2z(h["palmDir"]) / np.linalg.norm(yup2z(h["palmDir"]))
+                aim_ax, palm_ax = hand_axes(jointmaps, actor, s)
                 joints = [plant.GetJointByName(f"{SIDE[s]}_{n}", models[actor])
                           for n in ("forearm_pron", "wrist_flex", "wrist_dev")]
                 hand_frame = plant.GetFrameByName(f"{SIDE[s]}_hand", models[actor])
@@ -250,8 +257,8 @@ def warm_start_wrists(qs, range_name, built, verbose=True):
                     for j, a in zip(joints, angles):
                         j.set_angle(pc, a)
                     R = plant.CalcRelativeTransform(pc, world, hand_frame).rotation().matrix()
-                    c = (PALM_W * (1 - float(np.dot(R @ PALM_AXIS, want_palm)))
-                         + AIM_W * (1 - float(np.dot(R @ AIM_AXIS, want_aim))))
+                    c = (PALM_W * (1 - float(np.dot(R @ palm_ax, want_palm)))
+                         + AIM_W * (1 - float(np.dot(R @ aim_ax, want_aim))))
                     if pen_prev and key in prev:
                         # continuita': a parita' di errore, sta vicino al fotogramma precedente
                         c += 0.05 * float(np.sum((np.array(angles) - prev[key]) ** 2))
@@ -287,14 +294,10 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
                      palms=True, palm_axis=None, solver="snopt"):
     """Un solo problema per tutti i nodi: aderenza come costo, tutto il resto come vincolo.
 
-    `palms` aggiunge i bersagli di orientamento della mano; `palm_axis` serve solo all'esperimento che
-    verifica quale asse del link e' la normale del palmo. `solver` sceglie fra SNOPT (active-set: va bene
+    `palms` aggiunge i bersagli di orientamento della mano. `solver` sceglie fra SNOPT (active-set: va bene
     per le sole posizioni) e IPOPT (punto interno: regge meglio le 2108 variabili quando l'orientamento
     della mano libera molte superbasiche, dove SNOPT si fermava a 19 s con kIterationLimit).
     """
-    global PALM_AXIS
-    if palm_axis is not None:
-        PALM_AXIS = np.array(palm_axis, dtype=float)
     diagram, plant, scene_graph, models, jointmaps = built
     data = load_targets(range_name)
     frames = data["frames"]
@@ -352,8 +355,9 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
                     if not (h.get("aim") and h.get("palmDir")):
                         continue  # orientamento non ricavabile dalla posa: niente bersaglio inventato
                     hand = plant.GetFrameByName(f"{SIDE[s]}_hand", models[actor])
-                    for axis, target_dir, w in ((AIM_AXIS, h["aim"], AIM_W),
-                                                (PALM_AXIS, h["palmDir"], PALM_W)):
+                    aim_ax, palm_ax = hand_axes(jointmaps, actor, s)
+                    for axis, target_dir, w in ((aim_ax, h["aim"], AIM_W),
+                                                (palm_ax, h["palmDir"], PALM_W)):
                         orientation.append(prog.AddCost(
                             AngleBetweenVectorsCost(plant, hand, axis, world, yup2z(target_dir), w,
                                                     plant_ctx[k]),
@@ -379,7 +383,8 @@ def solve_trajectory(range_name, with_collisions=True, q_init=None, max_seconds=
                 # gradi dalla verticale del mondo.
                 prog.AddConstraint(
                     AngleBetweenVectorsConstraint(
-                        plant, plant.GetFrameByName(f"{SIDE[s]}_hand", models[actor]), PALM_AXIS,
+                        plant, plant.GetFrameByName(f"{SIDE[s]}_hand", models[actor]),
+                        hand_axes(jointmaps, actor, s)[1],
                         world, np.array([0.0, 0.0, 1.0]),
                         np.radians(90.0 - EDGE_PALM_VERTICAL_DEG),
                         np.radians(90.0 + EDGE_PALM_VERTICAL_DEG), plant_ctx[k]),
@@ -504,8 +509,9 @@ def measure(qs, range_name, built):
                     continue
                 R = plant.CalcRelativeTransform(pc, world, plant.GetFrameByName(f"{SIDE[s]}_hand",
                                                                                models[actor])).rotation()
-                got_palm = R.matrix() @ PALM_AXIS
-                got_aim = R.matrix() @ AIM_AXIS
+                aim_ax, palm_ax = hand_axes(jointmaps, actor, s)
+                got_palm = R.matrix() @ palm_ax
+                got_aim = R.matrix() @ aim_ax
                 ang = lambda a, b: float(np.degrees(np.arccos(np.clip(np.dot(a, b), -1, 1))))
                 hands[f"{actor}.{s}"] = {
                     "palmo": ang(got_palm, yup2z(h["palmDir"]) / np.linalg.norm(yup2z(h["palmDir"]))),
