@@ -203,11 +203,15 @@ function sameGrip(x, y) {
  * Stato dell'animazione al tempo t (secondi).
  * Restituisce { <attore>: {joints, hands}, contacts, segment, u, keyframe }.
  * `keyframe` e' l'indice del keyframe piu' vicino (per le etichette).
+ * `eased: false` toglie l'addolcimento del tempo: serve all'editor, che deve mostrare il keyframe che
+ * si sta correggendo. Con l'addolcimento il tempo di un keyframe `minor` NON da' quel keyframe (l'easing
+ * lavora sui tratti fra keyframe maggiori), quindi si correggerebbe una posa guardandone un'altra.
  */
-export function sample(anim, t) {
+export function sample(anim, t, { eased = true } = {}) {
   const kfs = anim.keyframes;
   const end = duration(anim);
-  const tt = easedTime(anim, Math.min(Math.max(t, 0), end));
+  const clamped = Math.min(Math.max(t, 0), end);
+  const tt = eased ? easedTime(anim, clamped) : clamped;
   const i = segmentIndex(anim, tt);
   const a = kfs[i];
   const b = kfs[Math.min(i + 1, kfs.length - 1)];
@@ -389,6 +393,7 @@ export class Player {
     this.anim = anim;
     this.time = 0;
     this.playing = false;
+    this.pinned = false;
     this.emit();
   }
 
@@ -400,6 +405,7 @@ export class Player {
   play() {
     if (this.time >= this.duration) this.time = 0;
     this.playing = true;
+    this.pinned = false;
     this.emit();
   }
   pause() { this.playing = false; this.emit(); }
@@ -410,12 +416,27 @@ export class Player {
 
   seek(t) {
     this.time = Math.min(Math.max(t, 0), this.duration);
+    this.pinned = false;
+    this.emit();
+  }
+
+  /**
+   * Si ferma ESATTAMENTE su un keyframe: `sample` non addolcisce il tempo finche' si resta fermi li'.
+   * Senza, fermandosi sul tempo di un keyframe `minor` si vedrebbe la posa addolcita del tratto e non
+   * quella del keyframe, cioe' si correggerebbe una posa guardandone un'altra. Lo usa l'editor;
+   * play, seek e il caricamento di un'altra animazione tolgono il fermo.
+   */
+  seekKeyframe(t) {
+    this.playing = false;
+    this.time = Math.min(Math.max(t, 0), this.duration);
+    this.pinned = true;
     this.emit();
   }
 
   /** Avanza di dt secondi reali. Restituisce true se lo stato e' cambiato. */
   update(dt) {
     if (!this.playing) return false;
+    this.pinned = false;
     this.time += dt * this.speed;
     if (this.time >= this.duration) {
       if (this.loop) this.time %= this.duration || 1;
@@ -428,6 +449,7 @@ export class Player {
   /** Salta al keyframe successivo (+1) o precedente (-1) e mette in pausa. */
   step(direction) {
     this.playing = false;
+    this.pinned = false;
     const kfs = this.anim.keyframes.filter((k) => !k.minor);
     const eps = 1e-6;
     if (direction > 0) {
@@ -440,5 +462,5 @@ export class Player {
     this.emit();
   }
 
-  sample() { return sample(this.anim, this.time); }
+  sample() { return sample(this.anim, this.time, { eased: !this.pinned }); }
 }

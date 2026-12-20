@@ -49,6 +49,13 @@ export class Stage {
     this.renderFn = () => this.renderer.render(this.scene, this.camera);
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
+    // La scena non cambia misura solo con la finestra: il pannello dell'editor la restringe, e le righe
+    // dei comandi, andando a capo, la accorciano. Three scrive la misura nello stile del canvas, quindi
+    // senza seguire il contenitore il canvas resta grande quanto prima e copre quello che ha sotto.
+    if (typeof ResizeObserver !== 'undefined') {
+      this._observer = new ResizeObserver(() => this.resize());
+      this._observer.observe(container);
+    }
     this.resize();
   }
 
@@ -114,5 +121,4 @@ export class Stage {
     this._raf = requestAnimationFrame(loop);
   }
 
-  stop() { cancelAnimationFrame(this._raf); }
-}
+  stop() { cancelAnimationFrame(this._raf); }}

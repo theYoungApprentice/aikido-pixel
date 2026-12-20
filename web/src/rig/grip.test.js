@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { gripGap, gripHandFrame, gripSide, resolveGrip, solveGripArm, thumbDir } from './grip.js';
 import { armCost, torsoFrame } from './arm.js';
-import { buildActorPose, compileAnimation } from './builder.js';
+import { buildActorPose, compileAnimation, compileKeyframes } from './builder.js';
 import { HAND_POSES, resolveHandPose, handSpec } from './handposes.js';
 import { sample } from '../anim/player.js';
 import { dist } from './skeleton.js';
@@ -90,6 +90,26 @@ describe('prese', () => {
     const s = sample(anim, 0.5);
     const g = resolveGrip({ actor: 'tori', joint: 'rWrist' }, s);
     expect(gripGap(s.uke.joints, 'r', g, 'uke')).toBeLessThan(0.01);
+  });
+
+  it('ricompilare un keyframe solo, dallo stato del precedente, da\' lo stesso risultato', () => {
+    // Su cui si regge l'editor manuale: corregge un keyframe e ricompila quello, non tutta la tecnica.
+    const tori2 = { ...toriSpec, root: [0.3, -0.4], hands: { r: [0.2, 1.05, 0.0] } };
+    const tori3 = { ...toriSpec, root: [0.4, -0.3], hands: { r: [0.25, 1.15, 0.05] } };
+    const spec = {
+      id: 'test', kind: 'combo', status: 'draft', actors: ['tori', 'uke'],
+      keyframes: [
+        { t: 0, label: 'a', tori: toriSpec, uke: ukeSpec },
+        { t: 1, label: 'b', tori: tori2, uke: ukeSpec },
+        { t: 2, label: 'c', tori: tori3, uke: ukeSpec },
+      ],
+    };
+    const full = compileAnimation(structuredClone(spec));
+    const prefix = compileKeyframes(spec, { count: 2 });
+    const one = compileKeyframes(spec, { from: 2, count: 1, state: prefix.states[1] });
+    expect(one.keyframes).toHaveLength(1);
+    expect(one.keyframes[0]).toEqual(full.keyframes[2]);
+    expect(prefix.keyframes).toEqual(full.keyframes.slice(0, 2));
   });
 });
 

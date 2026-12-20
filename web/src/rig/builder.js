@@ -170,11 +170,31 @@ function onGrips(spec) {
 export function compileAnimation(spec) {
   const out = { ...spec };
   out.schemaVersion = spec.schemaVersion ?? 1;
+  out.keyframes = compileKeyframes(spec).keyframes;
+  return out;
+}
+
+/**
+ * Compila i keyframe da `from` in avanti (al massimo `count`), ripartendo dallo stato di continuita'
+ * lasciato dal keyframe precedente (`state`). Restituisce { keyframes, states }, dove `states[k]` e' lo
+ * stato DOPO `keyframes[k]`.
+ *
+ * Lo stato di continuita' e' cio' che lega un keyframe al precedente: per ogni presa, l'orientamento
+ * della mano e la direzione del gomito scelti li', da cui il keyframe dopo riparte (senza, due keyframe
+ * vicini possono scegliere soluzioni opposte e la mano gira di 180 gradi). Siccome dipende solo dal
+ * passato, un keyframe si puo' ricompilare da solo: misurato sull'ikkyo, 0,17 s invece di 4,5 s per
+ * tutte e 27 le pose. Serve all'editor manuale (src/editor/), che ricompila a ogni correzione.
+ */
+export function compileKeyframes(spec, { from = 0, count = Infinity, state = null } = {}) {
   // Prese coerenti nel tempo: ogni keyframe parte dalla presa del precedente (stesso verso della mano,
   // rotazione vicina), altrimenti due keyframe vicini possono scegliere soluzioni opposte e la mano
   // girerebbe di 180 gradi tra l'uno e l'altro.
-  const prevRel = {};
-  out.keyframes = spec.keyframes.map((kf) => {
+  const prevRel = state ? structuredClone(state) : {};
+  const keyframes = [];
+  const states = [];
+  const last = Math.min(spec.keyframes.length, from + count);
+  for (let index = from; index < last; index++) {
+    const kf = spec.keyframes[index];
     const compiled = { t: kf.t, label: kf.label };
     if (kf.note) compiled.note = kf.note;
     if (kf.minor) compiled.minor = true;
@@ -211,10 +231,12 @@ export function compileAnimation(spec) {
     for (const actor of spec.actors) {
       compiled[actor] = { ...poses[actor], joints: round(poses[actor].joints) };
       if (kf[actor].slide) compiled[actor].slide = kf[actor].slide;
-    }    compiled.contacts = kf.contacts ?? [];
-    return compiled;
-  });
-  return out;
+    }
+    compiled.contacts = kf.contacts ?? [];
+    keyframes.push(compiled);
+    states.push(structuredClone(prevRel));
+  }
+  return { keyframes, states };
 }
 
 /** Distanza tra il polso richiesto e quello ottenuto (portata del braccio). */
