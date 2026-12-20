@@ -593,22 +593,29 @@ for (const t of [1.82, 1.95, T_MID, 2.25, 2.43, 2.57, T_T1]) { // T_T0 e' gia' i
     const l = Math.hypot(...d) || 1;
     ukeWrist = tw.map((v, i) => r3(v + (d[i] / l) * 0.08));
   }
-  const rPalm = edgePalmGeom(ukeStand(UP, ukeLean, -12, { hip: ukeHip, feet: { r: uR0, l: uL1 }, elbow: { r: elbowRoll(T, roll) } }), T, 0);
-  // Step del taglio (regola 14): quando la mano si mette di taglio, il gomito RUOTA attorno all'asse
-  // spalla-polso, e uke molla. Senza questa rotazione il tegatana sul polso di uke chiede al polso 243 gradi
-  // di prono-supinazione (fondo corsa 180) e la mano non puo' presentarlo: era la richiesta impossibile che
-  // teneva il palmo a 60 gradi medi dal bersaglio e che si vedeva come una mano che continua a girare.
-  // CUT_SWIVEL = -80 e' la rotazione che rende il tegatana raggiungibile ALZANDO MENO IL GOMITO: lo porta da
-  // 1,03 a 1,16 m, nove centimetri sotto la spalla («puo' alzarsi un poco, ma non fino alla spalla»).
-  // Le alternative misurate alzavano il gomito fino a 1,24-1,29, cioe' alla spalla o sopra.
+  // Prono-supinazione della destra, dichiarata (regola 15, breakdown dell'istruttore): durante l'uscita e
+  // il giro la mano arriva con il palmo rivolto al proprio volto, verticale, cioe' 90; quando la presa si
+  // allenta ruota «a ventaglio verso l'interno circa 90 gradi», con il POLLICE verso l'interno e il MIGNOLO
+  // verso l'esterno, cioe' pronando da 90 fino al fondo corsa 180, dove il palmo torna parallelo al
+  // pavimento ed e' il lato del mignolo a toccare il polso di uke.
+  // Prima il palmo veniva dedotto dalla geometria dell'appoggio (edgePalmGeom / gripHandFrame) e chiedeva
+  // 243 gradi, 63 oltre il fondo corsa: una posa che non esiste. Da li' venivano sia la mano che girava
+  // senza rispettare le regole sia il gomito alzato, perche' il solutore delle prese alza il gomito quando
+  // e' l'unico modo di rendere raggiungibile l'orientamento chiesto alla mano.
+  const pronNow = held ? 90 : Math.round(lerpN(90, 180, Math.min(1, (t - T_MID) / (CUT_TURN_END - T_MID))));
   const baseElbowR = toriReadyElbow(T).r;
-  // La posa con il gomito di partenza serve solo a leggere spalla e polso, su cui sta l'asse della
-  // rotazione: la direzione del gomito non li sposta.
+  // La posa con il gomito di partenza serve solo a leggere i giunti del braccio, su cui si calcola il palmo:
+  // la direzione del gomito non sposta spalla e polso.
   const tJ0 = buildActorPose(toriStand(T, { ...X, feet: tFeet, knee: toriKnees(tFeet, T),
     hands: { r: tw, ...(held ? { l: toriLeftApproach } : {}) },
     elbow: { r: baseElbowR, l: [r3(T.l[0] * 0.75), -0.6, r3(T.l[1] * 0.75)] } }), 'tori').joints;
-  const kCut = held ? 0 : Math.min(1, (t - T_MID) / (CUT_TURN_END - T_MID));
-  const rElbowDir = kCut > 0 ? elbowSwivelled(tJ0, 'r', baseElbowR, CUT_SWIVEL * kCut) : baseElbowR;
+  const rPalm = palmAtPronation(tJ0, 'r', pronNow);
+  // Nota: passare al solutore delle prese il lato di appoggio che realizzerebbe il palmo voluto NON
+  // funziona, provato e misurato. gripHandFrame lo prende come preferenza e poi lo RUOTA (gamma) per far
+  // combaciare il polso con quello imposto dal keyframe, quindi l'orientamento finale lo decide la
+  // posizione del polso, non il lato. E' il limite del builder a keyframe su questo punto: la posizione del
+  // polso e l'orientamento della mano non si possono imporre tutti e due, e qui il polso vince.
+  const rElbowDir = baseElbowR;
   kf(t, u === 0 ? 'Il bacino comincia a ruotare: il braccio di uke, alto, comincia a scendere'
     : u < 1 ? 'Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera'
       : 'Il bacino ha ruotato di 90 gradi: uke e\' sbilanciato, la mano libera verso terra',
@@ -619,6 +626,11 @@ for (const t of [1.82, 1.95, T_MID, 2.25, 2.43, 2.57, T_T1]) { // T_T0 e' gia' i
     // l'appoggio di taglio chiede al polso una prono-supinazione di 261 gradi (su un massimo di 175), cioe' una
     // posa che non esiste. Ha pero' gia' il palmo che avra' appoggiata (edgePalmGeom, ricavato dall'arto di
     // uke): il palmo quindi non ruota insieme al bacino, e al passaggio non deve girare su se stesso.
+    // Mentre uke tiene, la destra non appoggia niente: il palmo e' DICHIARATO e segue il breakdown
+    // (regola 15), cioe' arriva verticale rivolto al proprio volto. Quando uke molla, la mano appoggia di
+    // taglio sul polso di uke e l'orientamento lo decide il solutore delle prese: li' il palmo dichiarato
+    // non si puo' imporre senza rompere l'appoggio, perche' con il palmo parallelo al pavimento il bordo
+    // del mignolo e' LATERALE e la mano non puo' stare sopra l'arto. Vedi la nota in fondo al file.
     hand: { r: held ? { state: 'tegatana', palm: rPalm } : toriHold(0, T, 'edge', -0.3).r, l: held
       ? { state: 'open', palm: palmDir(T, [0, 1, 0]) } // accoglie salendo: la presa si dichiara quando ci arriva
       : toriHold(roll, T).l } }),
