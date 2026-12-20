@@ -106,6 +106,20 @@ export function authoringServer() {
           const m = /^\/api\/authoring\/([^/]+)\/([^/]+)(\/edits)?$/.exec(url.pathname);
           const p = m && paths(m[1], decodeURIComponent(m[2]));
           if (!p) return send(res, 400, { error: 'tipo o id non validi' });
+
+          // Creazione di una spec che non c'e' ancora: e' cosi' che si comincia un movimento o una
+          // tecnica dall'editor, invece di poter solo correggere quello che un generatore ha gia' fatto.
+          // Non sovrascrive mai: se il file esiste si risponde 409 e chi ha chiesto lo apre e basta.
+          if (req.method === 'POST' && !m[3]) {
+            if (existsSync(p.spec)) return send(res, 409, { error: `la spec esiste gia': ${p.kind}/${p.id}` });
+            const spec = JSON.parse(await readBody(req));
+            if (spec.id !== p.id || spec.kind !== p.kind) {
+              return send(res, 400, { error: `la spec dice ${spec.kind}/${spec.id}, l'indirizzo dice ${p.kind}/${p.id}` });
+            }
+            if (!existsSync(p.dir)) mkdirSync(p.dir, { recursive: true });
+            writeFileSync(p.spec, `${JSON.stringify(spec, null, 2)}\n`);
+            return send(res, 201, { created: true, file: p.spec });
+          }
           if (!existsSync(p.spec)) return send(res, 404, { error: `spec assente: ${p.kind}/${p.id}` });
 
           if (req.method === 'GET' && !m[3]) {

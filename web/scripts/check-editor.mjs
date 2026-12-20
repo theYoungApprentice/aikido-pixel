@@ -34,6 +34,10 @@ const backup = existsSync(editsFile) ? readFileSync(editsFile, 'utf8') : null;
 const posesBefore = Object.fromEntries(
   readdirSync(posesDir).map((f) => [f, readFileSync(join(posesDir, f), 'utf8')]),
 );
+// Elenco dei file presenti PRIMA in ogni cartella toccata: quelli creati durante la prova vanno via.
+const dirs = [posesDir, join(here, '..', '..', 'data', 'poses', 'move'),
+  join(here, '..', '..', 'data', 'authoring', 'combo'), join(here, '..', '..', 'data', 'authoring', 'move')];
+const filesBefore = Object.fromEntries(dirs.map((d) => [d, existsSync(d) ? readdirSync(d) : []]));
 let restored = false;
 function restore() {
   if (restored) return;
@@ -41,6 +45,14 @@ function restore() {
   if (backup !== null) writeFileSync(editsFile, backup);
   else if (existsSync(editsFile)) rmSync(editsFile);
   for (const [f, text] of Object.entries(posesBefore)) writeFileSync(join(posesDir, f), text);
+  // Le spec create durante la prova (la voce senza spec) non devono restare: si tolgono i file che
+  // all'inizio non c'erano, in authoring e nelle pose compilate.
+  for (const [dir, prima] of Object.entries(filesBefore)) {
+    if (!existsSync(dir)) continue;
+    for (const f of readdirSync(dir)) {
+      if (!prima.includes(f)) rmSync(join(dir, f));
+    }
+  }
 }
 // Anche se il processo muore per strada: leggendo l'output con `| head` la pipe si chiude, node prende
 // EPIPE sulla prima stampa successiva e muore senza passare dal `finally`. E' successo, e ha lasciato
@@ -722,6 +734,58 @@ try {
     && importato.dopo.attori === 2,
     'ma i piedi sono quelli del movimento importato, e la tecnica a due resta valida',
     `${importato.dopo.errori} errori`);
+
+  // 14. una voce del programma SENZA spec: si crea dall'editor, a una o due persone, e si lavora.
+  // E' la risposta a "senno' cosa serve l'editor": prima correggeva solo quello che un generatore
+  // aveva gia' prodotto, e le voci ancora da fare non erano apribili.
+  for (const [anim, persone, attesi] of [['move/mae-shikko', ['tori'], 1], ['combo/tachi.katate-dori-ai-hanmi.iriminage', ['tori', 'uke'], 2]]) {
+    await page.goto(`${server.resolvedUrls.local[0]}?edit=1&anim=${encodeURIComponent(anim)}`);
+    await page.waitForFunction(() => window.__app?.editor && (window.__app.editor.spec || window.__app.editor.missing),
+      null, { timeout: 60000 });
+    const vuota = await page.evaluate(() => ({
+      manca: !!window.__app.editor.missing,
+      id: window.__app.editor.missing?.id ?? null,
+      bottoni: [...document.querySelectorAll('#editor button')].map((b) => b.textContent),
+    }));
+    check(vuota.manca && vuota.bottoni.includes('una persona') && vuota.bottoni.includes('due persone'),
+      `una voce senza spec offre di crearla (${anim})`, `${vuota.id}: ${vuota.bottoni.join(', ')}`);
+
+    const creata = await page.evaluate(async (p) => {
+      const ed = window.__app.editor;
+      await ed.createSpec(p);
+      while (!ed.spec || ed.pending) await new Promise((r) => setTimeout(r, 50));
+      // Ci si lavora subito: un keyframe nuovo e una correzione con la maniglia del bacino.
+      ed.addKeyframe();
+      while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+      const m = ed.handles.items.get('pelvis').mesh;
+      const t = [m.position.x + 0.2, m.position.y, m.position.z];
+      ed.commitHandle('pelvis', t);
+      while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+      await ed.save();
+      return {
+        attori: ed.spec.actors, keyframes: ed.spec.keyframes.length, errori: ed.errors,
+        radice: [...ed.spec.keyframes[ed.kf][ed.actor].root],
+        visibili: [window.__app.tori.group.visible, window.__app.uke.group.visible],
+        salvato: ed.saved,
+      };
+    }, persone);
+    check(creata.attori.length === attesi && creata.errori.length === 0,
+      `la spec creata e' valida (${anim})`, `${creata.attori.join(',')}, ${creata.errori.length} errori`);
+    check(creata.keyframes === 2 && near(creata.radice[0], 0.2, 0.01) && creata.salvato,
+      `sulla spec appena creata si aggiungono step e si correggono pose (${anim})`,
+      `${creata.keyframes} keyframe, bacino spostato a ${creata.radice[0]}`);
+    check(creata.visibili[1] === (attesi === 2), `in scena ci sono le persone dichiarate (${anim})`,
+      `tori ${creata.visibili[0]}, uke ${creata.visibili[1]}`);
+  }
+
+  // La compilazione le porta fino a data/poses, cioe' le rende visibili nel viewer.
+  const compilate = await page.evaluate(async () => {
+    await window.__app.editor.build();
+    return window.__app.editor.buildLog;
+  });
+  check(/OK mae-shikko/.test(compilate ?? '') && /OK tachi\.katate-dori-ai-hanmi\.iriminage/.test(compilate ?? ''),
+    'le voci create dall\'editor arrivano in data/poses con build:poses',
+    (compilate ?? '').split('\n').filter((l) => l.startsWith('OK')).length + ' animazioni compilate');
 
   if (shot) {
     await page.evaluate(() => { window.__app.editor.selectKeyframe(12); });

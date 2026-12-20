@@ -168,6 +168,17 @@ Nel pannello:
 - **Salva** scrive il file delle correzioni; **Compila** esegue `build:poses` e riscrive `data/poses`,
   cioe' quello che il viewer normale legge, e ne mostra il log.
 
+### Cominciare una voce che non esiste ancora
+
+Le voci del programma d'esame senza spec (nel viewer: "non disponibile") si aprono lo stesso in editing:
+il pannello offre **crea la spec**, a scelta **una persona** (un movimento che si fa da soli: tai sabaki,
+ukemi) o **due persone** (una tecnica: tori e uke in guardia, uno di fronte all'altro a distanza di
+ma-ai). Nasce con un keyframe in guardia — la stessa di `src/rig/stance.js` che usano i generatori — ed e'
+subito valida e compilabile: da li' si aggiungono gli step, si correggono le pose e si compila. Il server
+non sovrascrive mai una spec che esiste gia' (risponde 409).
+
+Senza questo l'editor sapeva solo correggere quello che un generatore aveva gia' prodotto.
+
 Dettagli che contano:
 
 - Quello che si vede e' la spec **ricompilata nel browser** con lo stesso `compileAnimation` di
@@ -369,7 +380,7 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 78 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 87 controlli in
   Chromium headless, tutti verdi.
 - `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole

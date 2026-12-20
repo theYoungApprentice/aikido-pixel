@@ -1,32 +1,16 @@
 // Helper comuni ai generatori di spec (scripts/authoring/*.mjs).
 //
-// Le posizioni si scrivono nel riferimento del bacino ("lat" = verso sinistra, "fwd" = avanti) e si
-// convertono in coordinate mondo una volta sola, nel keyframe in cui il piede si appoggia: i piedi
-// restano fermi nel mondo finche' non fanno un passo.
+// La geometria del terreno e la guardia di partenza stanno in src/rig/stance.js, perche' le usa anche
+// l'editor nel browser (per creare una spec che ancora non esiste): qui si ri-esportano, cosi' i
+// generatori continuano a importare tutto da un posto solo.
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildActorPose } from '../../src/rig/builder.js';
+import { at, at3, foot, frame, pivot, r3 } from '../../src/rig/stance.js';
 
-const DEG = Math.PI / 180;
-export const r3 = (n) => Math.round(n * 1000) / 1000;
+export { r3, frame, at, at3, foot, pivot };
 
-/** Riferimento del bacino: root [x, z] e yaw in gradi. */
-export const frame = (root, yaw) => {
-  const a = yaw * DEG;
-  return { root, yaw, f: [Math.sin(a), Math.cos(a)], l: [Math.cos(a), -Math.sin(a)] };
-};
-/** Punto a terra [x, z] da coordinate del bacino. */
-export const at = (fr, lat, fwd) => [r3(fr.root[0] + fr.l[0] * lat + fr.f[0] * fwd), r3(fr.root[1] + fr.l[1] * lat + fr.f[1] * fwd)];
-/** Punto 3D [x, y, z] da coordinate del bacino. */
-export const at3 = (fr, lat, fwd, y) => {
-  const [x, z] = at(fr, lat, fwd);
-  return [x, r3(y), z];
-};
-/** Piede: [x, z, sollevamento, yaw] con yaw relativo al bacino. */
-export const foot = (fr, lat, fwd, relYaw = 0) => [...at(fr, lat, fwd), 0, Math.round(fr.yaw + relYaw)];
-/** Lo stesso piede (posizione invariata) con un altro orientamento: rotazione sull'avampiede. */
-export const pivot = (f, yaw) => [f[0], f[1], f[2] ?? 0, Math.round(yaw)];
 /** Piede in volo: a meta' strada tra due appoggi, sollevato di `lift`. */
 export const midStep = (a, b, lift = 0.06, k = 0.5) => [r3(a[0] + (b[0] - a[0]) * k), r3(a[1] + (b[1] - a[1]) * k), lift, Math.round(a[3] + (b[3] - a[3]) * k)];
 export const add2 = (p, d) => [r3(p[0] + d[0]), r3(p[1] + d[1])];

@@ -22,6 +22,7 @@ import { applyEdits, deepMerge, emptyEdits, kfKey } from '../rig/edits.js';
 import { validateAnimation } from '../rig/schema.js';
 import { checkInvariants } from '../rig/phases.js';
 import { HAND_STATES } from '../rig/handposes.js';
+import { blankSpec } from '../rig/stance.js';
 import { Handles } from './handles.js';
 import { ACTOR_FIELDS, CREATABLE, handlesFor } from './fields.js';
 import { HALF_TURN, mirrorActorSpec, reflection, rotation } from './mirror.js';
@@ -59,6 +60,7 @@ export class PoseEditor {
     this.keys = [];
     this.compiled = null; // { keyframes, states } per keyframe: la cache della compilazione
     this.job = 0; // numero del lavoro di compilazione in corso (per annullare quelli superati)
+    this.openJob = 0; // numero dell'apertura in corso (due selezioni ravvicinate si accavallano)
     this.pending = 0;
     this.kf = 0;
     this.curKey = null;
@@ -93,6 +95,10 @@ export class PoseEditor {
     // niente di quello che si vede (le correzioni arrivano al viewer solo con "Compila"), e l'alternativa
     // e' perdere mezz'ora di lavoro per aver toccato un menu.
     if (this.entry && !this.saved && this.edits) await this.save();
+    // Due aperture possono accavallarsi: all'avvio il viewer sceglie prima il primo elemento della lista
+    // e subito dopo la voce chiesta nell'URL. Senza questo numero d'ordine vince quella che risponde per
+    // ultima, e il pannello finisce per mostrare la spec di una voce e il nome di un'altra.
+    const job = ++this.openJob;
     this.entry = entry;
     this.baseSpec = null;
     this.edits = null;
@@ -111,17 +117,29 @@ export class PoseEditor {
     let data;
     try {
       const res = await fetch(`/api/authoring/${entry.kind}/${encodeURIComponent(entry.id)}`);
+      if (job !== this.openJob) return undefined; // un'apertura piu' recente ha gia' preso il posto
       data = await res.json();
+      if (res.status === 404) {
+        // Non c'e' ancora: si puo' cominciarla da qui. Senza, l'editor saprebbe solo correggere quello
+        // che un generatore ha gia' prodotto, e le voci del programma ancora da fare resterebbero fuori.
+        this.missing = entry;
+        await this.loadLibrary();
+        if (job !== this.openJob) return undefined;
+        return this.draw(`«${entry.name ?? entry.id}» non ha ancora una spec: si puo' crearla qui sotto.`);
+      }
       if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
     } catch (e) {
+      if (job !== this.openJob) return undefined;
       return this.draw(`Niente spec per questa voce: ${e.message}. L'editor lavora sulle spec di
         data/authoring (le tracce .solved e .cleanup non ne hanno).`);
     }
+    this.missing = null;
     this.baseSpec = data.spec;
     this.edits = data.edits ?? emptyEdits(data.spec.id);
     this.curKey = null;
     this.actor = data.spec.actors.includes(this.actor) ? this.actor : data.spec.actors[0];
     await this.loadLibrary();
+    if (job !== this.openJob) return undefined;
     // Si apre sul keyframe che si stava guardando nel viewer (il bottone "Editor pose" passa `t`),
     // non sempre sul primo: chi arriva qui ha gia' visto il punto che non gli torna.
     const wantT = Number(new URLSearchParams(location.search).get('t'));
@@ -469,6 +487,28 @@ export class PoseEditor {
       + (dovEra ? ', portata dove si trovava' : ', com\'era nel suo file'));
   }
 
+  /**
+   * Crea la spec di una voce che non ce l'ha: un keyframe con gli attori in guardia (src/rig/stance.js),
+   * valido e gia' compilabile. Da li' si aggiungono keyframe e si correggono le pose come per le altre.
+   * `actors` = ['tori'] per un movimento che si fa da soli, ['tori', 'uke'] per una tecnica.
+   */
+  async createSpec(actors) {
+    const e = this.missing;
+    if (!e) return;
+    const spec = blankSpec({ id: e.id, kind: e.kind, actors, title: e.name ?? e.id });
+    this.draw('Creo la spec…');
+    const res = await fetch(`/api/authoring/${e.kind}/${encodeURIComponent(e.id)}`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(spec),
+    });
+    const data = await res.json();
+    if (!res.ok) return this.draw(`Non creata: ${data.error}`);
+    this.missing = null;
+    await this.open(e);
+    return this.draw(`Creata ${data.file}. Un keyframe in guardia: aggiungi gli step e correggi le pose.`);
+  }
+
   undoLast() {
     if (!this.undo.length) return;
     this.edits = JSON.parse(this.undo.pop());
@@ -735,6 +775,24 @@ export class PoseEditor {
 
     if (!this.spec) {
       p.append(el('p', { className: 'ed-msg', textContent: this.message ?? '' }));
+      // Voce del programma senza spec: si comincia da qui, scegliendo quante persone ci sono dentro.
+      if (this.missing) {
+        p.append(el('div', { className: 'ed-title', textContent: 'crea la spec' }),
+          el('div', { className: 'ed-row' },
+            el('button', {
+              textContent: 'una persona',
+              title: 'Un movimento che si fa da soli (tai sabaki, ukemi): un keyframe in guardia',
+              onclick: () => this.createSpec(['tori']),
+            }),
+            el('button', {
+              textContent: 'due persone',
+              title: 'Una tecnica: tori e uke in guardia, uno di fronte all\'altro a distanza di ma-ai',
+              onclick: () => this.createSpec(['tori', 'uke']),
+            })),
+          el('div', { className: 'ed-row ed-sub' }, el('span', {
+            textContent: `${this.missing.kind}/${this.missing.id} — parte con un keyframe in guardia, poi si aggiungono gli step`,
+          })));
+      }
       return;
     }
 

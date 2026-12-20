@@ -23,38 +23,12 @@
 import { writeFileSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { frame, foot, pivot, at3, r3 } from './lib.mjs';
+import { frame, foot, pivot, r3 } from './lib.mjs';
+import { HIP, LEAN, POSTO, guardia, passo } from '../../src/rig/stance.js';
 
-const HIP = 0.86; // altezza del bacino in guardia (m)
-const LEAN = [4, 0]; // busto appena avanti, come nella guardia dell'ikkyo
-
-// Guardia di partenza, nel riferimento del bacino. Le posizioni sono PER PIEDE, non per ruolo: il piede
-// destro sta a destra del bacino (lat negativo) sia quando e' davanti sia quando e' dietro. Legarle al
-// ruolo ("davanti"/"dietro") fa incrociare le gambe appena un piede passa davanti all'altro — misurato:
-// caviglie a -31 cm sul lato dopo il tenkan, cioe' la sinistra a destra della destra.
-const POSTO = {
-  // piede, quando e' DAVANTI: avanti e sul proprio lato, di taglio
-  avanti: { r: { lat: -0.16, fwd: 0.28, yaw: 0 }, l: { lat: 0.16, fwd: 0.28, yaw: 0 } },
-  // piede, quando e' DIETRO: indietro, piu' largo e aperto in fuori
-  dietro: { r: { lat: -0.2, fwd: -0.16, yaw: -53 }, l: { lat: 0.2, fwd: -0.16, yaw: 53 } },
-};
-/** Passo: il piede `f` va al suo posto (`avanti` o `dietro`) nella guardia, nel riferimento nuovo. */
-const passo = (f, ruolo) => ({ foot: f, ...POSTO[ruolo][f] });
-
-/** Mani in guardia (tegatana), nel riferimento del bacino: davanti al corpo, altezza del plesso.
- *  Tenute avanti di 40 cm: piu' vicine al corpo il solutore del braccio infila il gomito nel petto
- *  (misurato: braccio dentro il petto per 12 cm durante il giro). */
-const guardia = (fr) => ({
-  hands: {
-    r: at3(fr, -0.14, 0.42, 1.06),
-    l: at3(fr, 0.1, 0.3, 0.99),
-  },
-  elbow: { r: [-0.3, -1, 0.1], l: [0.3, -1, 0.1] },
-  hand: {
-    r: { state: 'tegatana', palm: [0.99, 0, -0.139] },
-    l: { state: 'tegatana', palm: [-0.99, 0, 0.139] },
-  },
-});
+// La guardia di partenza (altezza del bacino, inclinazione, posto dei piedi, braccia in tegatana) sta in
+// src/rig/stance.js: la stessa che usa l'editor quando crea una spec nuova, cosi' c'e' una definizione
+// sola di "come si sta in guardia".
 
 /** Punto [x, z] ruotato di `deg` attorno al centro `c`, con lo stesso verso di yaw del builder. */
 function rotAround(p, c, deg) {
