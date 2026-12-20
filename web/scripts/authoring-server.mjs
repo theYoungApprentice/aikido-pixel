@@ -1,0 +1,111 @@
+// Plugin di Vite per l'editor manuale delle pose (web/src/editor/): il browser da solo non puo'
+// scrivere in `data/`, quindi lo fa il server di sviluppo. Attivo SOLO con `vite` (sviluppo), mai nel
+// build di produzione: `apply: 'serve'`.
+//
+//   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, poses }   spec generata + correzioni
+//   PUT  /api/authoring/<tipo>/<id>/edits    <- corpo JSON, scrive <id>.edits.json (o lo cancella se vuoto)
+//   POST /api/authoring/build                -> esegue build-poses.mjs e restituisce il log
+//
+// `<id>` e' ripulito (niente `/`, `..`, estensioni) prima di finire in un percorso: il server di
+// sviluppo ascolta solo in locale, ma un percorso costruito con dati della richiesta e' comunque il
+// posto sbagliato per fidarsi.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { execFile } from 'node:child_process';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = dirname(fileURLToPath(import.meta.url));
+const webDir = join(here, '..');
+const dataDir = join(webDir, '..', 'data');
+const KINDS = ['combo', 'move', 'attack'];
+const SAFE_ID = /^[a-z0-9][a-z0-9.-]*$/i;
+
+const send = (res, code, body) => {
+  res.statusCode = code;
+  res.setHeader('content-type', 'application/json; charset=utf-8');
+  res.end(JSON.stringify(body));
+};
+
+function readBody(req, limit = 4 * 1024 * 1024) {
+  return new Promise((resolve, reject) => {
+    let data = '';
+    req.on('data', (chunk) => {
+      data += chunk;
+      if (data.length > limit) reject(new Error('corpo troppo grande'));
+    });
+    req.on('end', () => resolve(data));
+    req.on('error', reject);
+  });
+}
+
+/** Percorsi dei file di una voce, o null se tipo/id non sono accettabili. */
+function paths(kind, id) {
+  if (!KINDS.includes(kind) || !SAFE_ID.test(id) || id.includes('..')) return null;
+  const dir = join(dataDir, 'authoring', kind);
+  return {
+    kind,
+    id,
+    spec: join(dir, `${id}.spec.json`),
+    edits: join(dir, `${id}.edits.json`),
+    poses: join(dataDir, 'poses', kind, `${id}.json`),
+    dir,
+  };
+}
+
+const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
+
+function runBuild({ force = false } = {}) {
+  const args = [join(webDir, 'scripts', 'build-poses.mjs'), ...(force ? ['--force'] : [])];
+  return new Promise((resolve) => {
+    execFile(process.execPath, args, { cwd: webDir, timeout: 180000 },
+      (err, stdout, stderr) => resolve({ ok: !err, code: err?.code ?? 0, log: `${stdout}${stderr}`.trim() }));
+  });
+}
+
+export function authoringServer() {
+  return {
+    name: 'aikido-authoring-server',
+    apply: 'serve',
+    configureServer(server) {
+      server.middlewares.use(async (req, res, next) => {
+        const url = new URL(req.url, 'http://localhost');
+        if (!url.pathname.startsWith('/api/authoring')) return next();
+        try {
+          if (req.method === 'POST' && url.pathname === '/api/authoring/build') {
+            const body = await readBody(req);
+            const opts = body ? JSON.parse(body) : {};
+            return send(res, 200, await runBuild({ force: !!opts.force }));
+          }
+          const m = /^\/api\/authoring\/([^/]+)\/([^/]+)(\/edits)?$/.exec(url.pathname);
+          const p = m && paths(m[1], decodeURIComponent(m[2]));
+          if (!p) return send(res, 400, { error: 'tipo o id non validi' });
+          if (!existsSync(p.spec)) return send(res, 404, { error: `spec assente: ${p.kind}/${p.id}` });
+
+          if (req.method === 'GET' && !m[3]) {
+            return send(res, 200, {
+              kind: p.kind, id: p.id,
+              spec: readJson(p.spec),
+              edits: readJson(p.edits),
+              hasPoses: existsSync(p.poses),
+            });
+          }
+          if (req.method === 'PUT' && m[3]) {
+            const edits = JSON.parse(await readBody(req));
+            const empty = !Object.keys(edits.patch ?? {}).length
+              && !(edits.insert ?? []).length && !(edits.remove ?? []).length;
+            if (empty) {
+              if (existsSync(p.edits)) rmSync(p.edits);
+              return send(res, 200, { saved: false, removed: true, file: p.edits });
+            }
+            if (!existsSync(p.dir)) mkdirSync(p.dir, { recursive: true });
+            writeFileSync(p.edits, `${JSON.stringify(edits, null, 2)}\n`);
+            return send(res, 200, { saved: true, file: p.edits });
+          }
+          return send(res, 405, { error: 'metodo non ammesso' });
+        } catch (e) {
+          return send(res, 500, { error: String(e?.message ?? e) });
+        }
+      });
+    },
+  };
+}

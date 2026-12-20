@@ -1,0 +1,280 @@
+// Verifica dell'editor manuale delle pose (?edit=1) in Chromium headless: carica la spec, corregge un
+// campo, prende una maniglia con il puntatore, trascina, aggiunge e toglie un keyframe, salva.
+// Il file delle correzioni della tecnica usata viene ripristinato com'era alla fine, qualunque cosa succeda.
+// Uso: node scripts/check-editor.mjs [--shot out.png]
+import { chromium } from 'playwright-core';
+import { createServer } from 'vite';
+import { existsSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ANIM = 'combo/tachi.katate-dori-ai-hanmi.ikkyo';
+const ID = 'tachi.katate-dori-ai-hanmi.ikkyo';
+const here = dirname(fileURLToPath(import.meta.url));
+const editsFile = join(here, '..', '..', 'data', 'authoring', 'combo', `${ID}.edits.json`);
+const posesDir = join(here, '..', '..', 'data', 'poses', 'combo');
+const shotArg = process.argv.indexOf('--shot');
+const shot = shotArg > 0 ? process.argv[shotArg + 1] : null;
+
+const base = join(homedir(), '.cache', 'ms-playwright');
+const exe = join(base, readdirSync(base).find((d) => d.startsWith('chromium-')), 'chrome-linux64', 'chrome');
+
+let failures = 0;
+const check = (ok, what, detail = '') => {
+  console.log(`${ok ? 'ok  ' : 'NO  '} ${what}${detail ? ` — ${detail}` : ''}`);
+  if (!ok) failures++;
+};
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+
+const backup = existsSync(editsFile) ? readFileSync(editsFile, 'utf8') : null;
+// Lo script riscrive davvero i file del progetto (e' il suo scopo: verificare che il giro arrivi fino a
+// data/poses). Lo stato di partenza si salva PRIMA e si rimette in piedi alla fine, anche se qualcosa
+// esplode a meta': un controllo che lascia il progetto sporco e' peggio di un controllo che non c'e'.
+const posesBefore = Object.fromEntries(
+  readdirSync(posesDir).map((f) => [f, readFileSync(join(posesDir, f), 'utf8')]),
+);
+const server = await createServer({ logLevel: 'error', server: { port: 0 } });
+await server.listen();
+const browser = await chromium.launch({
+  executablePath: exe,
+  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'],
+});
+try {
+  if (backup !== null) rmSync(editsFile); // si parte dalla spec generata, senza correzioni
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.on('pageerror', (e) => { console.log('[pageerror]', e.stack ?? e.message); failures++; });
+  page.on('console', (m) => { if (m.type() === 'error') console.log('[console]', m.text()); });
+  await page.goto(`${server.resolvedUrls.local[0]}?edit=1&anim=${encodeURIComponent(ANIM)}`);
+
+  const ready = () => page.waitForFunction(
+    () => window.__app?.editor?.spec && !window.__app.editor.pending
+      && window.__app.editor.compiled?.keyframes.every(Boolean),
+    null, { timeout: 120000 },
+  );
+  await ready();
+
+  // 1. la spec arriva dal server e viene compilata tutta
+  const info = await page.evaluate(() => ({
+    keyframes: window.__app.editor.spec.keyframes.length,
+    errors: window.__app.editor.errors,
+    panel: !!document.querySelector('#editor'),
+    pixel: window.__app.pixel.enabled,
+  }));
+  check(info.keyframes === 27, 'la spec di authoring arriva nel browser', `${info.keyframes} keyframe`);
+  check(info.errors.length === 0, 'l\'animazione ricompilata nel browser e\' valida', info.errors.join('; '));
+  check(info.panel, 'il pannello dell\'editor e\' montato');
+  check(info.pixel === false, 'la pixelart resta spenta in editing (le maniglie si devono poter cliccare)');
+
+  // 1b. il pannello restringe la scena invece di coprirla: il canvas sta dentro #view e i comandi
+  // del viewer (trasporto, opzioni) restano cliccabili. Senza stage.resize() il canvas resta largo
+  // quanto prima e copre tutto quello che ha sotto.
+  const layout = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const view = r('#view');
+    const canvas = r('#view canvas');
+    const ed = r('#editor');
+    return {
+      canvasInView: Math.round(canvas.width) <= Math.round(view.width) + 1
+        && Math.round(canvas.height) <= Math.round(view.height) + 1,
+      viewClear: Math.round(view.right) <= Math.round(ed.left) + 1,
+      transportVisible: document.elementFromPoint(r('#transport').x + 20, r('#transport').y + 20)?.closest('#transport') !== null,
+    };
+  });
+  check(layout.canvasInView, 'il canvas sta dentro la sua colonna (la scena si restringe)');
+  check(layout.viewClear, 'il pannello non copre la scena');
+  check(layout.transportVisible, 'i comandi del viewer restano raggiungibili sotto la scena');
+
+  // 2. correzione di un campo numerico: la spec cambia e il corpo si muove davvero
+  const moved = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(0);
+    const before = window.__app.tori.jointPosition('pelvis').y;
+    ed.write('tori.hip', 0.78);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { before, after: window.__app.tori.jointPosition('pelvis').y, hip: ed.spec.keyframes[0].tori.hip };
+  });
+  check(moved.hip === 0.78, 'la spec fusa prende la correzione', `hip=${moved.hip}`);
+  check(near(moved.after, 0.78, 0.02), 'il bacino nella scena si sposta dove dice la correzione',
+    `da ${moved.before.toFixed(3)} a ${moved.after.toFixed(3)} m`);
+
+  // 3. la correzione e' una patch del solo ramo toccato
+  const patch = await page.evaluate(() => JSON.parse(JSON.stringify(window.__app.editor.edits)));
+  check(JSON.stringify(patch.patch.start) === '{"tori":{"hip":0.78}}', 'la patch porta solo il ramo corretto',
+    JSON.stringify(patch.patch.start));
+
+  // 4. maniglie: si prendono con un clic nella scena (raycast) e si trascinano
+  const handles = await page.evaluate(() => [...window.__app.editor.handles.items.keys()]);
+  check(handles.includes('pelvis') && handles.includes('feet.r') && handles.includes('hands.r')
+    && handles.includes('hand.r.palm'), 'ci sono le maniglie di bacino, piedi, polso e palmo', handles.join(', '));
+
+  const pick = await page.evaluate(() => {
+    // Punto sullo schermo della pallina del bacino, come lo vede la camera.
+    const { stage, editor } = window.__app;
+    const mesh = editor.handles.items.get('pelvis').mesh;
+    const v = mesh.position.clone().project(stage.camera);
+    const r = stage.renderer.domElement.getBoundingClientRect();
+    return { x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height };
+  });
+  await page.mouse.move(pick.x, pick.y);
+  await page.mouse.down();
+  await page.mouse.up();
+  const picked = await page.evaluate(() => window.__app.editor.handles.selected);
+  check(picked === 'pelvis', 'un clic sulla pallina la seleziona (raycast sul canvas)', String(picked));
+
+  const dragged = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    const mesh = ed.handles.items.get('hands.r').mesh;
+    const target = [mesh.position.x, mesh.position.y + 0.12, mesh.position.z];
+    mesh.position.set(...target); // quello che fa il gizmo mentre si trascina
+    ed.commitHandle('hands.r', target);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { target, spec: ed.spec.keyframes[0].tori.hands.r, wrist: window.__app.tori.jointPosition('rWrist').y };
+  });
+  check(near(dragged.spec[1], dragged.target[1], 0.001), 'trascinare il polso riscrive il bersaglio nella spec',
+    `y=${dragged.spec[1]}`);
+  check(near(dragged.wrist, dragged.target[1], 0.05), 'il polso nella scena segue il bersaglio trascinato',
+    `polso a ${dragged.wrist.toFixed(3)} m`);
+
+  // 4c. dove la mano di tori appoggia sul polso di uke si puo' correggere il LATO dell'arto su cui
+  // appoggia (da sopra, di fianco): e' la maniglia che decide come la mano arriva sull'arto.
+  const onSide = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(16);
+    const id = 'hand.r.on.2';
+    const it = ed.handles.items.get(id);
+    if (!it) return { missing: [...ed.handles.items.keys()] };
+    const before = ed.spec.keyframes[16].tori.hand.r.on[2].slice();
+    const target = [it.mesh.position.x + 0.1, it.mesh.position.y, it.mesh.position.z];
+    it.mesh.position.set(...target);
+    ed.commitHandle(id, target);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { before, after: ed.spec.keyframes[16].tori.hand.r.on[2], on: ed.spec.keyframes[16].tori.hand.r.on };
+  });
+  check(!onSide.missing, 'dove la mano appoggia c\'e\' la maniglia del lato dell\'arto', (onSide.missing ?? []).join(', '));
+  check(!onSide.missing && JSON.stringify(onSide.before) !== JSON.stringify(onSide.after)
+    && onSide.on.length === 5, 'si corregge il lato su cui appoggia il palmo, senza perdere il resto dell\'appoggio',
+    JSON.stringify(onSide.on));
+
+  // 4b. le frecce scorrono i keyframe uno per uno, e scrivere in una casella non perde il fuoco
+  await page.evaluate(() => window.__app.editor.selectKeyframe(5));
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  const nav = await page.evaluate(() => ({ kf: window.__app.editor.kf, pinned: window.__app.player.pinned }));
+  check(nav.kf === 7 && nav.pinned, 'le frecce scorrono i keyframe uno per uno, fermandosi sul keyframe',
+    `keyframe ${nav.kf}`);
+
+  const keepFocus = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    const input = document.querySelector('[data-editor-key="tori.yaw"]');
+    input.focus();
+    input.value = '12';
+    input.dispatchEvent(new Event('change', { bubbles: true }));
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { key: document.activeElement?.dataset?.editorKey, yaw: ed.spec.keyframes[ed.kf].tori.yaw };
+  });
+  check(keepFocus.yaw === 12, 'una correzione scritta a mano nella casella entra nella spec', `yaw=${keepFocus.yaw}`);
+  check(keepFocus.key === 'tori.yaw', 'dopo il ricalcolo il fuoco resta nella casella in cui si scriveva',
+    String(keepFocus.key));
+
+  // 5. creazione e rimozione di uno step
+  const added = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    const n = ed.spec.keyframes.length;
+    ed.selectKeyframe(9);
+    ed.addKeyframe();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return {
+      n, after: ed.spec.keyframes.length, key: ed.curKey, index: ed.kf,
+      times: ed.spec.keyframes.map((k) => k.t),
+      errors: ed.errors,
+      compiled: ed.compiled.keyframes.every(Boolean),
+    };
+  });
+  check(added.after === added.n + 1, 'si aggiunge uno step', `${added.n} -> ${added.after} keyframe`);
+  check(added.key === 'nuovo-1' && added.index === 10, 'lo step nuovo e\' quello selezionato',
+    `${added.key} in posizione ${added.index}`);
+  check(added.times.every((t, i) => i === 0 || t > added.times[i - 1]), 'i tempi restano crescenti');
+  check(added.compiled && added.errors.length === 0, 'con lo step nuovo l\'animazione resta valida',
+    added.errors.join('; '));
+
+  // 6. salvataggio su disco
+  const saved = await page.evaluate(async () => {
+    await window.__app.editor.save();
+    return { saved: window.__app.editor.saved, msg: window.__app.editor.message };
+  });
+  check(saved.saved, 'il salvataggio risponde ok', saved.msg);
+  check(existsSync(editsFile), 'il file delle correzioni esiste su disco');
+  const onDisk = JSON.parse(readFileSync(editsFile, 'utf8'));
+  check(onDisk.patch?.start?.tori?.hip === 0.78 && onDisk.insert?.length === 1,
+    'il file contiene la correzione e lo step aggiunto',
+    `patch: ${Object.keys(onDisk.patch).join(',')}; insert: ${onDisk.insert.map((k) => k.id).join(',')}`);
+
+  // 7. ricarica: le correzioni salvate tornano su
+  await page.reload();
+  await ready();
+  const reloaded = await page.evaluate(() => ({
+    n: window.__app.editor.spec.keyframes.length,
+    hip: window.__app.editor.spec.keyframes[0].tori.hip,
+  }));
+  check(reloaded.n === 28 && reloaded.hip === 0.78, 'ricaricando la pagina le correzioni sono ancora li\'',
+    `${reloaded.n} keyframe, hip=${reloaded.hip}`);
+
+  // 7b. il giro completo: "Compila" riscrive data/poses, cioe' quello che il viewer normale legge.
+  // Senza questo passaggio la correzione resterebbe nell'editor e il viewer continuerebbe a mostrare
+  // la versione vecchia: e' il punto in cui il lavoro diventa visibile.
+  const built = await page.evaluate(async () => {
+    await window.__app.editor.build();
+    return { log: window.__app.editor.buildLog, msg: window.__app.editor.message };
+  });
+  const posesNow = JSON.parse(readFileSync(join(posesDir, `${ID}.json`), 'utf8'));
+  check(/OK tachi\.katate-dori-ai-hanmi\.ikkyo/.test(built.log ?? ''), 'build:poses riscrive le pose',
+    (built.msg ?? '').slice(0, 60));
+  check(posesNow.keyframes.length === 28 && near(posesNow.keyframes[0].tori.joints.pelvis[1], 0.78, 0.02),
+    'il file che legge il viewer contiene la correzione e lo step aggiunto',
+    `${posesNow.keyframes.length} keyframe, bacino a ${posesNow.keyframes[0].tori.joints.pelvis[1]} m`);
+
+  // 8. rimozione dello step aggiunto e annullamento
+  const removed = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(10);
+    const key = ed.curKey;
+    ed.deleteKeyframe();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const after = ed.spec.keyframes.length;
+    ed.undoLast();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { key, after, back: ed.spec.keyframes.length };
+  });
+  check(removed.key === 'nuovo-1' && removed.after === 27, 'si toglie uno step', `${removed.after} keyframe`);
+  check(removed.back === 28, 'Annulla rimette lo step tolto', `${removed.back} keyframe`);
+
+  // 9. azzeramento delle correzioni e salvataggio: il file sparisce
+  const cleared = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.edits = { schemaVersion: 1, spec: ed.spec.id, patch: {}, insert: [], remove: [] };
+    ed.recompile();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    await ed.save();
+    return { n: ed.spec.keyframes.length, hip: ed.spec.keyframes[0].tori.hip, msg: ed.message };
+  });
+  check(cleared.n === 27 && cleared.hip !== 0.78, 'senza correzioni si torna alla spec generata',
+    `${cleared.n} keyframe, hip=${cleared.hip}`);
+  check(!existsSync(editsFile), 'il file delle correzioni viene tolto quando non c\'e\' piu\' niente dentro',
+    cleared.msg);
+
+  if (shot) {
+    await page.evaluate(() => { window.__app.editor.selectKeyframe(12); });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: shot });
+    console.log('screenshot:', shot);
+  }
+} finally {
+  if (backup !== null) writeFileSync(editsFile, backup);
+  else if (existsSync(editsFile)) rmSync(editsFile);
+  for (const [f, text] of Object.entries(posesBefore)) writeFileSync(join(posesDir, f), text);
+  await browser.close();
+  await server.close();
+}
+console.log(failures ? `\n${failures} controlli falliti` : '\ntutti i controlli passati');
+process.exit(failures ? 1 : 0);

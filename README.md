@@ -9,13 +9,16 @@ Ambito del primo prototipo: programma 6°–4° kyu di `../my-dojo/criteria.txt`
 - `data/bodies/<tori|uke>.json` – misure di riposo dei due corpi (18 giunti, mano), estratte dai modelli.
 - `data/authoring/<tipo>/<id>.spec.json` – sorgente compatta delle animazioni (bacino, piedi, ginocchia, polsi, prese).
   Ikkyo omote e' generato da `web/scripts/authoring/ikkyo-omote.mjs` (piedi scritti nel riferimento del bacino): modificare li'.
+- `data/authoring/<tipo>/<id>.edits.json` – correzioni fatte a mano con l'editor del viewer, applicate SOPRA la spec
+  generata (vedi "Editor manuale delle pose"): rigenerare la spec non le cancella.
 - `data/poses/<tipo>/<id>.json` – animazioni compilate (giunti 3D per keyframe), formato engine-agnostic.
   `<tipo>` = `combo` | `move` | `attack`; stato `draft` o `reviewed`.
 - `tools/` – Python: `build_taxonomy.py`, `validate.py` (coverage report), test;
   `tools/blender/make_humans.py` genera i corpi.
 - `solver/` – risolutore di traiettoria (Drake): la tecnica come un unico problema vincolato invece che un
   fotogramma per volta, con la continuita' fra fotogrammi come vincolo. Vedi `solver/README.md`.
-- `web/` – Vite + Three.js: viewer (retargeting sul rig, mani, pass pixelart, player, UI).
+- `web/` – Vite + Three.js: viewer (retargeting sul rig, mani, pass pixelart, player, UI) e
+  `web/src/editor/` (editor manuale delle pose, `?edit=1`).
 - `web/public/models/<tori|uke>.glb` – corpi MakeHuman/MPFB2 (asset CC0) con rig "game_engine" (53 ossa, 15 per mano).
 
 ## Pipeline dei corpi
@@ -43,6 +46,67 @@ Gli angoli sono per articolazione e si possono ritoccare per tecnica:
 `on` = arto afferrato e lato su cui appoggia il palmo (qui: da sopra). In compilazione il braccio viene
 portato con IK a far appoggiare il palmo; nel viewer la mano resta sull'arto anche tra due keyframe e
 le dita si chiudono finché toccano l'arto.
+
+## Editor manuale delle pose (dal browser)
+
+`npx vite` e poi `?edit=1` (es. `http://localhost:5173/?edit=1&anim=combo/tachi.katate-dori-ai-hanmi.ikkyo`):
+si apre un pannello a destra per correggere le pose **guardandole**, invece di indovinare numeri in un
+generatore. Serve il server di sviluppo, perche' il browser da solo non scrive in `data/`
+(`web/scripts/authoring-server.mjs`).
+
+Che cosa modifica: la **spec di authoring**, non i giunti compilati. Siccome le spec sono generate da
+`scripts/authoring/*.mjs`, le correzioni non vanno dentro quel file (sparirebbero alla prima
+rigenerazione): finiscono in `data/authoring/<tipo>/<id>.edits.json`, che `npm run build:poses` applica
+sopra la spec appena letta (`src/rig/edits.js`). Dentro ci stanno solo i rami toccati:
+
+```json
+{ "patch": { "turn-end": { "tori": { "hand": { "r": { "on": ["uke", "rWrist", [0, 1, 0], 5, "edge"] } } } } },
+  "insert": [ { "t": 2.15, "id": "nuovo-1", "label": "la mano si mette di taglio", "tori": { }, "uke": { } } ],
+  "remove": [] }
+```
+
+La chiave di un keyframe e' il suo `id` (`start`, `grab`, `turn-end`, ...), o `@<t>` se non ne ha. Se il
+generatore cambia quel keyframe sotto la correzione, la correzione **non** viene applicata a un altro:
+`build:poses` la segnala come orfana ed esce con errore.
+
+Nel pannello:
+
+- **maniglie nella scena**: una pallina per bacino, piedi (e ginocchio a terra), bersaglio dei polsi,
+  verso del gomito, verso del palmo e lato dell'arto su cui appoggia la mano (`on`). Si prende con un
+  clic — si vedono anche attraverso i corpi — e si trascina con il gizmo di Three; "Inquadra" porta la
+  camera sulla maniglia scelta. Le direzioni hanno un filo che parte dalla loro ancora (spalla, polso,
+  arto afferrato).
+- **numeri**: gli stessi campi in caselle (bacino, inclinazione, torsione, piedi, polsi, versi, stato
+  della mano), piu' il **JSON dell'attore** per tutto il resto (`on`, `fingers`, `slide`).
+- **step**: `+ keyframe` copia quello corrente a meta' strada verso il successivo, `− keyframe` lo
+  toglie, e si cambiano tempo, etichetta e `minor`. Le frecce ← → scorrono i keyframe uno per uno,
+  compresi i passaggi intermedi.
+- **controlli**: errori di schema, polsi che non arrivano al bersaglio, correzioni orfane, e a richiesta
+  le regole delle fasi ("Verifica regole", campiona l'animazione intera).
+- **Salva** scrive il file delle correzioni; **Compila** esegue `build:poses` e riscrive `data/poses`,
+  cioe' quello che il viewer normale legge, e ne mostra il log.
+
+Dettagli che contano:
+
+- Quello che si vede e' la spec **ricompilata nel browser** con lo stesso `compileAnimation` di
+  `build:poses`, e il player e' fermo esattamente sul keyframe scelto (`seekKeyframe`): non e'
+  un'anteprima approssimata. Siccome una posa costa circa 0,12 s (IK, prese, limiti) e la tecnica intera
+  cinque secondi, si ricompila un keyframe alla volta a partire da quello corretto, restituendo il
+  controllo al browser fra uno e l'altro (`compileKeyframes`, in `builder.js`). Il pannello dice quante
+  pose mancano.
+- **Compila** usa `--force`: davanti a una violazione delle regole `build:poses` non riscriverebbe il
+  file delle pose, e la correzione appena fatta non arriverebbe mai al viewer. Le violazioni restano
+  scritte nel log.
+- In editing la pixelart resta spenta: con il pass pixelart il canvas e' l'ingrandimento intero di un
+  render target piu' piccolo, e il punto cliccato non corrisponderebbe piu' alla pallina.
+- Dopo una compilazione, per vedere il risultato nel viewer normale si ricarica a mano: Vite non guarda
+  `data/poses`, altrimenti ogni compilazione ricaricherebbe la pagina in mezzo al lavoro.
+- Non si modificano da qui: fasi, regole e invarianti (stanno nel generatore, sono dichiarazioni sulla
+  tecnica, non posizioni) e le tracce senza spec (`.solved`, `.cleanup`).
+
+`npm run check:editor` verifica in Chromium headless tutto il giro — carica la spec, corregge un campo,
+prende una maniglia con il puntatore, trascina, aggiunge e toglie uno step, salva, compila e controlla
+che la correzione sia nel file che legge il viewer — e rimette i file com'erano.
 
 ## Fasi e regole della tecnica
 
@@ -180,6 +244,7 @@ npm test                                 # unit test (scheletro, schema, prese, 
 node scripts/authoring/ikkyo-omote.mjs   # rigenera la spec di ikkyo omote
 npm run build:poses                      # compila le spec (avvisa su portata, prese, gambe incrociate)
 npm run check:pixel                      # verifica palette + snapshot con Chromium headless
+npm run check:editor                     # verifica l'editor manuale delle pose (?edit=1) in Chromium headless
 node scripts/sheet.mjs out.png "&pixel=0" 3 [1]   # foglio con tutti i keyframe (1 = solo principali)
 node scripts/closeup.mjs out.png 0 uke r 7       # primo piano di una mano da 4 angolazioni (DIRS=mano: macro)
 npm run audit:joints                     # limiti articolari e continuita' sul rig vero, fotogramma per fotogramma
@@ -195,7 +260,7 @@ solver/.venv/bin/python solver/export_dense.py     # la traccia densa, per il vi
 ```
 
 Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso, front, side, top),
-`zoom=hands`, `z` (ingrandimento), `ui=0` (solo la scena).
+`zoom=hands`, `z` (ingrandimento), `ui=0` (solo la scena), `edit=1` (editor manuale delle pose).
 
 ## Licenze degli asset
 
@@ -214,8 +279,12 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   31 (da li' in poi si muove il braccio, come da regola 13 dell'istruttore). Nessuna regola delle fasi
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
-- `npm test`: 103 test su 107 passano. I 4 rossi sono in `src/rig/phases.test.js` e verificano indicazioni
-  **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile): vanno
-  riscritti sulle regole attuali, vedi `refs/problemi_e_soluzioni.md` sezione 4.
-- Prossimo: orientamento della mano come vincolo del risolutore (oggi il palmo non e' un bersaglio), poi il
-  resto della tecnica; Task 5 (editor pose) e Task 6 (spike di estrazione pose da video).
+- **Editor manuale delle pose** (Task 5): `?edit=1` nel viewer, maniglie trascinabili e correzioni salvate
+  a parte dalla spec generata. `npm run check:editor`: 32 controlli in Chromium headless, tutti verdi.
+- `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+  **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole
+  che la tecnica oggi viola; vanno riscritti sulle regole attuali, vedi `refs/problemi_e_soluzioni.md`
+  sezione 4.
+- Prossimo: correggere la tecnica con l'editor (la mano che va di taglio), orientamento della mano come
+  vincolo del risolutore (oggi il palmo non e' un bersaglio), poi il resto della tecnica;
+  Task 6 (spike di estrazione pose da video).

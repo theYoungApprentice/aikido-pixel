@@ -1,0 +1,613 @@
+// Editor manuale delle pose, dal browser: `?edit=1` nel viewer.
+//
+// Che cosa modifica: la SPEC di authoring (data/authoring/<tipo>/<id>.spec.json), non i giunti compilati.
+// Le correzioni finiscono in <id>.edits.json (src/rig/edits.js), che build:poses applica sopra la spec
+// generata: cosi' rigenerare la spec con scripts/authoring/*.mjs non cancella il lavoro fatto a mano.
+//
+// Come lavora: a ogni modifica ricompila la spec in memoria (lo stesso compileAnimation di build:poses) e
+// la da' al player, fermo ESATTAMENTE sul keyframe scelto (player.seekKeyframe). Quello che si vede e'
+// quindi quello che vedra' il viewer dopo `npm run build:poses`, non un'approssimazione dell'editor.
+//
+// Limiti dichiarati: l'editor non risolve niente da se', chiede al builder; un bersaglio che il braccio
+// non raggiunge resta scritto nella spec e viene segnalato (non spostato). Le regole delle fasi si
+// verificano a richiesta ("Verifica regole"), perche' campionano l'animazione intera.
+
+import { compileKeyframes } from '../rig/builder.js';
+import { applyEdits, deepMerge, emptyEdits, kfKey } from '../rig/edits.js';
+import { validateAnimation } from '../rig/schema.js';
+import { checkInvariants } from '../rig/phases.js';
+import { HAND_STATES } from '../rig/handposes.js';
+import { Handles } from './handles.js';
+import { ACTOR_FIELDS, CREATABLE, handlesFor } from './fields.js';
+import { getPath, patchFor, round, setPath } from './specpath.js';
+
+const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (come build:poses)
+
+function el(tag, props = {}, ...children) {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...children.filter((c) => c !== null && c !== undefined && c !== false));
+  return node;
+}
+const option = (value, text, extra = {}) => el('option', { value, textContent: text, ...extra });
+const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+export class PoseEditor {
+  constructor({ stage, player, pixel, pixelCheck, render }) {
+    this.stage = stage;
+    this.player = player;
+    this.pixel = pixel;
+    this.pixelCheck = pixelCheck;
+    this.render = render;
+    this.entry = null;
+    this.baseSpec = null;
+    this.edits = null;
+    this.spec = null;
+    this.anim = null;
+    this.keys = [];
+    this.compiled = null; // { keyframes, states } per keyframe: la cache della compilazione
+    this.job = 0; // numero del lavoro di compilazione in corso (per annullare quelli superati)
+    this.pending = 0;
+    this.kf = 0;
+    this.curKey = null;
+    this.actor = 'tori';
+    this.undo = [];
+    this.saved = true;
+
+    // Le maniglie si prendono con il puntatore sul canvas: con il pass pixelart il canvas e' un
+    // ingrandimento intero di un render target piu' piccolo, quindi il punto cliccato non corrisponde
+    // piu' al raggio. In editing la pixelart resta spenta (e il viewer lo dice).
+    if (pixel.enabled) pixel.disable();
+    if (pixelCheck) { pixelCheck.checked = false; pixelCheck.disabled = true; }
+
+    this.handles = new Handles(stage, {
+      onSelect: (id) => this.selectHandle(id),
+      onMove: (id, pos) => this.previewHandle(id, pos),
+      onCommit: (id, pos) => this.commitHandle(id, pos),
+    });
+    this.selectedHandle = null;
+    this.panel = el('div', { id: 'editor' });
+    document.body.append(this.panel);
+    document.body.classList.add('editing');
+    this.player.onChange(() => this.syncHandles());
+  }
+
+  // ------------------------------------------------------------------ caricamento
+  async open(entry) {
+    this.entry = entry;
+    this.baseSpec = null;
+    this.edits = null;
+    this.spec = null;
+    this.anim = null;
+    this.compiled = null;
+    this.keys = [];
+    this.kf = 0;
+    this.curKey = null;
+    this.undo = [];
+    this.saved = true;
+    this.buildLog = null;
+    this.handles.set([]);
+    if (!entry) return this.draw('Nessuna voce selezionata.');
+    this.draw('Carico la spec…');
+    let data;
+    try {
+      const res = await fetch(`/api/authoring/${entry.kind}/${encodeURIComponent(entry.id)}`);
+      data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? `HTTP ${res.status}`);
+    } catch (e) {
+      return this.draw(`Niente spec per questa voce: ${e.message}. L'editor lavora sulle spec di
+        data/authoring (le tracce .solved e .cleanup non ne hanno).`);
+    }
+    this.baseSpec = data.spec;
+    this.edits = data.edits ?? emptyEdits(data.spec.id);
+    this.curKey = null;
+    this.recompile();
+    this.draw(`Spec caricata: ${this.spec.keyframes.length} keyframe.`);
+  }
+
+  /** Spec fusa (generata + correzioni) e sua compilazione; aggiorna player, maniglie e pannello. */
+  recompile({ from = 0 } = {}) {
+    const prevKeys = this.keys ?? [];
+    const applied = applyEdits(this.baseSpec, this.edits);
+    this.spec = applied.spec;
+    this.keys = applied.keys;
+    this.orphans = applied.orphans;
+    // Il keyframe su cui si sta lavorando si ritrova per CHIAVE: cambiargli il tempo lo fa cambiare di
+    // posto nell'elenco (i keyframe sono ordinati per tempo), e l'indice da solo punterebbe a un altro.
+    const byKey = this.keys.indexOf(this.curKey);
+    this.kf = byKey >= 0 ? byKey : Math.min(this.kf, this.spec.keyframes.length - 1);
+    this.curKey = this.keys[this.kf];
+    this.violations = null; // le regole vanno ricontrollate dopo ogni modifica
+    this.realign(prevKeys);
+    this.compileFrom(Math.min(from, this.kf));
+  }
+
+  /**
+   * Riallinea le pose gia' compilate sulle chiavi nuove, dopo un'aggiunta, una rimozione o un cambio di
+   * tempo: quelle che non si sono spostate restano, le altre tornano da compilare. Lo stato di
+   * continuita' si tiene solo dove l'indice non e' cambiato, perche' e' la catena dei keyframe
+   * precedenti a produrlo.
+   */
+  realign(prevKeys) {
+    if (!this.compiled) {
+      this.compiled = {
+        keyframes: new Array(this.spec.keyframes.length).fill(null),
+        states: new Array(this.spec.keyframes.length).fill(null),
+      };
+      return;
+    }
+    const old = new Map(prevKeys.map((k, i) => [k, i]));
+    const keyframes = [];
+    const states = [];
+    this.keys.forEach((k, i) => {
+      const j = old.get(k);
+      keyframes.push(j === undefined ? null : this.compiled.keyframes[j]);
+      states.push(j === i ? this.compiled.states[j] : null);
+    });
+    this.compiled = { keyframes, states };
+  }
+
+  /**
+   * Ricompila i keyframe da `from` in avanti, UNO ALLA VOLTA, restituendo il controllo al browser fra
+   * uno e l'altro: una posa costa circa 0,12 s (IK, prese, limiti) e la tecnica intera cinque secondi,
+   * che bloccherebbero il pannello a ogni trascinamento. Il keyframe che si sta correggendo e' il primo
+   * della fila, quindi si vede subito; il resto arriva dietro. Una modifica nuova annulla il lavoro in
+   * corso (`job`).
+   */
+  async compileFrom(from) {
+    const job = ++this.job;
+    const n = this.spec.keyframes.length;
+    let start = Math.max(0, Math.min(from, n - 1));
+    // Si torna indietro finche' il keyframe precedente non ha posa e stato: senza di quelli non si puo'
+    // ripartire da li' (succede dopo un'aggiunta o una rimozione, che spostano tutto quel che segue).
+    while (start > 0 && !(this.compiled.keyframes[start - 1] && this.compiled.states[start - 1])) start--;
+    this.compileError = null;
+    for (let i = start; i < n; i++) {
+      if (job !== this.job) return; // una correzione piu' recente ha reso inutile questo lavoro
+      this.pending = n - i;
+      try {
+        const state = i > 0 ? this.compiled.states[i - 1] : null;
+        const out = compileKeyframes(this.spec, { from: i, count: 1, state });
+        this.compiled.keyframes[i] = out.keyframes[0];
+        this.compiled.states[i] = out.states[0];
+      } catch (e) {
+        this.compileError = `keyframe ${i}: ${String(e?.message ?? e)}`;
+        this.pending = 0;
+        this.draw();
+        return;
+      }
+      // Appena il keyframe corretto e' pronto si aggiorna la scena; poi ogni quattro pose, per non
+      // ridisegnare il pannello trenta volte di fila.
+      if (i === this.kf || i === n - 1 || (i - start) % 4 === 0) this.publish();
+      await new Promise((r) => setTimeout(r, 0));
+    }
+    if (job !== this.job) return;
+    this.pending = 0;
+    this.publish();
+  }
+
+  /** Da' al player l'animazione compilata finora e ridisegna pannello e maniglie. */
+  publish() {
+    const keyframes = this.compiled.keyframes.filter(Boolean);
+    if (keyframes.length === this.spec.keyframes.length) {
+      this.anim = { ...this.spec, schemaVersion: this.spec.schemaVersion ?? 1, keyframes };
+      this.errors = validateAnimation(this.anim);
+      this.player.setAnimation(this.anim);
+      this.player.seekKeyframe(this.spec.keyframes[this.kf].t);
+    } else if (this.compiled.keyframes[this.kf]) {
+      // Compilazione ancora incompleta: si mostra comunque il keyframe su cui si lavora, da solo.
+      const one = this.compiled.keyframes[this.kf];
+      this.anim = { ...this.spec, schemaVersion: 1, phases: [], keyframes: [{ ...one, t: 0 }] };
+      this.errors = [];
+      this.player.setAnimation(this.anim);
+      this.player.seekKeyframe(0);
+    }
+    this.syncHandles();
+    this.draw();
+  }
+
+  get keyframe() { return this.spec?.keyframes[this.kf] ?? null; }
+  get key() { return this.keys?.[this.kf] ?? null; }
+  /** Posa compilata del keyframe corrente (null finche' non e' pronta). */
+  get compiledKf() { return this.compiled?.keyframes[this.kf] ?? null; }
+  /** Indice del keyframe nell'elenco degli aggiunti a mano, o -1 se viene dal generatore. */
+  get insertIndex() {
+    const k = this.key;
+    return (this.edits?.insert ?? []).findIndex((kf) => kfKey(kf) === k);
+  }
+
+  // ------------------------------------------------------------------ scrittura
+  pushUndo() {
+    this.undo.push(JSON.stringify(this.edits));
+    if (this.undo.length > 60) this.undo.shift();
+    this.saved = false;
+  }
+
+  /**
+   * Registra un gruppo di scritture (percorsi dalla radice del keyframe) nelle correzioni.
+   * Un keyframe aggiunto a mano si corregge in loco; uno del generatore prende una patch con il solo
+   * ramo toccato, cosi' tutto il resto continua a venire dal generatore.
+   */
+  applyWrites(writes) {
+    const i = this.insertIndex;
+    for (const { path, value } of writes) {
+      if (i >= 0) this.edits.insert[i] = setPath(this.edits.insert[i], path, value);
+      else this.edits.patch[this.key] = deepMerge(this.edits.patch[this.key] ?? {}, patchFor(this.keyframe, path, value));
+    }
+  }
+
+  /** Scrive un campo della spec (percorso dalla radice del keyframe) e ricompila. */
+  write(path, value) {
+    this.pushUndo();
+    this.applyWrites([{ path, value }]);
+    this.recompile({ from: this.kf });
+  }
+
+  /** Scrive un campo dell'attore corrente. */
+  writeActor(path, value) { this.write(`${this.actor}.${path}`, value); }
+
+  undoLast() {
+    if (!this.undo.length) return;
+    this.edits = JSON.parse(this.undo.pop());
+    this.saved = false;
+    this.recompile();
+  }
+
+  resetKeyframe() {
+    const i = this.insertIndex;
+    this.pushUndo();
+    if (i >= 0) this.edits.insert.splice(i, 1);
+    else delete this.edits.patch[this.key];
+    this.recompile({ from: this.kf });
+  }
+
+  /** Nuovo keyframe: copia di quello corrente, a meta' strada verso il successivo. */
+  addKeyframe() {
+    const kfs = this.spec.keyframes;
+    const cur = kfs[this.kf];
+    const next = kfs[this.kf + 1];
+    const t = next ? round((cur.t + next.t) / 2, 2) : round(cur.t + 0.2, 2);
+    if (next && Math.abs(next.t - cur.t) < 0.02) {
+      return this.draw('I due keyframe sono troppo vicini: cambia prima il tempo.');
+    }
+    let n = (this.edits.insert?.length ?? 0) + 1;
+    while (this.keys.includes(`nuovo-${n}`)) n++;
+    const copy = structuredClone(cur);
+    copy.t = t;
+    copy.id = `nuovo-${n}`;
+    copy.label = `${cur.label} (nuovo ${n})`;
+    this.pushUndo();
+    this.edits.insert = [...(this.edits.insert ?? []), copy];
+    this.curKey = copy.id;
+    return this.recompile();
+  }
+
+  deleteKeyframe() {
+    if (this.spec.keyframes.length < 2) return;
+    const i = this.insertIndex;
+    this.pushUndo();
+    if (i >= 0) this.edits.insert.splice(i, 1);
+    else this.edits.remove = [...new Set([...(this.edits.remove ?? []), this.key])];
+    this.curKey = this.keys[Math.max(0, this.kf - 1)];
+    this.kf = Math.max(0, this.kf - 1);
+    this.recompile();
+  }
+
+  selectKeyframe(i) {
+    if (!this.spec) return;
+    this.kf = Math.min(Math.max(i, 0), this.spec.keyframes.length - 1);
+    this.curKey = this.keys[this.kf];
+    this.player.seekKeyframe(this.spec.keyframes[this.kf].t);
+    this.syncHandles();
+    this.draw();
+  }
+
+  // ------------------------------------------------------------------ maniglie
+  syncHandles() {
+    if (!this.spec || !this.compiledKf) return;
+    const on = this.player.pinned && !this.player.playing;
+    this.handles.setVisible(on);
+    if (!on) return;
+    const aSpec = this.spec.keyframes[this.kf][this.actor];
+    if (!aSpec) return;
+    this.handles.set(handlesFor(aSpec, this.compiledKf, this.actor));
+  }
+
+  selectHandle(id) {
+    this.selectedHandle = id;
+    this.draw();
+  }
+
+  /** Porta la camera sulla maniglia selezionata, senza cambiare angolo ne' ingrandimento. */
+  frameHandle() {
+    const it = this.handles.items.get(this.selectedHandle);
+    if (it) this.stage.followTarget(it.mesh.position.clone());
+  }
+
+  previewHandle(id, pos) {
+    const d = this.handles.descOf(id);
+    if (!d) return;
+    // Durante il trascinamento si aggiornano solo i numeri del pannello: ricompilare a ogni pixel
+    // (27 keyframe, IK e prese) renderebbe il trascinamento a scatti.
+    for (const { path, value } of d.write(pos)) {
+      const row = this.panel.querySelector(`[data-path="${CSS.escape(`${this.actor}.${path}`)}"]`);
+      if (!row) continue;
+      const inputs = row.tagName === 'INPUT' ? [row] : [...row.querySelectorAll('input')];
+      const vals = Array.isArray(value) ? value : [value];
+      inputs.forEach((input, i) => { if (vals[i] !== undefined) input.value = String(vals[i]); });
+    }
+  }
+
+  commitHandle(id, pos) {
+    const d = this.handles.descOf(id);
+    if (!d) return;
+    this.pushUndo();
+    this.applyWrites(d.write(pos).map(({ path, value }) => ({ path: `${this.actor}.${path}`, value })));
+    this.recompile({ from: this.kf });
+  }
+
+  // ------------------------------------------------------------------ salvataggio
+  async save() {
+    this.draw('Salvo…');
+    const res = await fetch(`/api/authoring/${this.entry.kind}/${encodeURIComponent(this.entry.id)}/edits`, {
+      method: 'PUT',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(this.edits),
+    });
+    const data = await res.json();
+    this.saved = res.ok;
+    this.draw(res.ok
+      ? (data.removed ? 'Nessuna correzione: file rimosso.' : `Salvato in ${data.file}`)
+      : `Salvataggio fallito: ${data.error}`);
+  }
+
+  async build() {
+    this.draw('Compilo (build:poses, una ventina di secondi)…');
+    const res = await fetch('/api/authoring/build', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      // `force`: build:poses, davanti a una violazione delle regole, NON riscrive il file delle pose.
+      // Senza forzare, una correzione salvata non arriverebbe mai al viewer e si continuerebbe a vedere
+      // la versione vecchia senza capire perche'. Le violazioni restano scritte nel log qui sotto.
+      body: JSON.stringify({ force: true }),
+    });
+    const data = await res.json();
+    this.buildLog = data.log;
+    this.draw(data.ok ? 'build:poses: OK' : `build:poses: uscita ${data.code} (violazioni nel log)`);
+  }
+
+  verifyRules() {
+    if (!this.anim || this.pending) return;
+    this.draw('Verifico le regole delle fasi…');
+    // Lasciamo ridisegnare il pannello prima di bloccare il thread con il controllo.
+    setTimeout(() => {
+      try {
+        this.violations = checkInvariants(this.anim);
+      } catch (e) {
+        this.violations = [{ rule: 'errore', message: String(e?.message ?? e) }];
+      }
+      this.draw(`Regole: ${this.violations.length} violazioni`);
+    }, 20);
+  }
+
+  // ------------------------------------------------------------------ diagnostica del keyframe
+  diagnostics() {
+    const out = [];
+    if (this.compileError) out.push({ level: 'err', text: `compilazione: ${this.compileError}` });
+    for (const o of this.orphans ?? []) {
+      out.push({ level: 'err', text: `correzione orfana '${o}': il keyframe non c'e' piu' nella spec generata` });
+    }
+    for (const e of (this.errors ?? []).slice(0, 8)) out.push({ level: 'err', text: e });
+    const kfA = this.compiledKf;
+    if (kfA) {
+      const kfS = this.spec.keyframes[this.kf];
+      for (const actor of this.spec.actors) {
+        for (const side of ['l', 'r']) {
+          const target = kfS[actor]?.hands?.[side];
+          if (!target) continue;
+          const d = dist(target, kfA[actor].joints[`${side}Wrist`]);
+          if (d > REACH_WARN) {
+            out.push({ level: 'warn', text: `${actor}.${side}: il polso resta a ${(d * 100).toFixed(1)} cm dal bersaglio (braccio corto)` });
+          }
+        }
+      }
+    }
+    for (const v of this.violations ?? []) {
+      out.push({ level: 'err', text: `${v.phase ?? 'globale'}/${v.rule}: ${v.message}` });
+    }
+    if (this.violations && !this.violations.length) out.push({ level: 'ok', text: 'regole delle fasi: nessuna violazione' });
+    return out;
+  }
+
+  // ------------------------------------------------------------------ pannello
+  draw(message = null) {
+    if (message !== null) this.message = message;
+    // Chi sta scrivendo in una casella continua a scriverci: il pannello si rifa' da capo a ogni
+    // modifica, e senza questo ogni ritocco di un numero toglierebbe il fuoco dalla casella.
+    const active = document.activeElement;
+    const focused = this.panel.contains(active) ? active.dataset.editorKey : null;
+    const caret = focused ? [active.selectionStart, active.selectionEnd] : null;
+    this.drawPanel();
+    if (focused) {
+      const back = this.panel.querySelector(`[data-editor-key="${CSS.escape(focused)}"]`);
+      if (back) {
+        back.focus();
+        if (caret && back.type !== 'number') { try { back.setSelectionRange(...caret); } catch { /* niente */ } }
+      }
+    }
+  }
+
+  drawPanel() {
+    const p = this.panel;
+    p.replaceChildren();
+    p.append(el('div', { className: 'ed-head' },
+      el('strong', { textContent: 'Editor pose' }),
+      el('span', { className: `ed-state ${this.saved ? 'ok' : 'dirty'}`, textContent: this.saved ? 'salvato' : 'da salvare' })));
+
+    if (!this.spec) {
+      p.append(el('p', { className: 'ed-msg', textContent: this.message ?? '' }));
+      return;
+    }
+
+    p.append(el('div', { className: 'ed-row' },
+      el('button', { textContent: 'Salva', title: 'Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json', onclick: () => this.save() }),
+      el('button', { textContent: 'Compila', title: 'Esegue build:poses e riscrive data/poses (una ventina di secondi)', onclick: () => this.build() }),
+      el('button', { textContent: 'Annulla', disabled: !this.undo.length, onclick: () => this.undoLast() }),
+      el('button', { textContent: 'Verifica regole', disabled: !!this.pending, onclick: () => this.verifyRules() })));
+    if (this.pending) {
+      p.append(el('div', { className: 'ed-row ed-sub' },
+        el('span', { textContent: `ricompilo le pose: ne mancano ${this.pending}` })));
+    }
+
+    // ----- keyframe
+    const kfs = this.spec.keyframes;
+    const sel = el('select', { title: 'Keyframe' });
+    kfs.forEach((kf, i) => {
+      const edited = this.edits.patch[kfKey(kf)] || (this.edits.insert ?? []).some((x) => kfKey(x) === kfKey(kf));
+      sel.append(option(String(i), `${i}  t=${kf.t}  ${edited ? '• ' : ''}${kf.label.slice(0, 40)}`, { selected: i === this.kf }));
+    });
+    sel.addEventListener('change', () => this.selectKeyframe(Number(sel.value)));
+    p.append(el('div', { className: 'ed-row' },
+      el('button', { textContent: '‹', title: 'Keyframe precedente', onclick: () => this.selectKeyframe(this.kf - 1) }),
+      sel,
+      el('button', { textContent: '›', title: 'Keyframe successivo', onclick: () => this.selectKeyframe(this.kf + 1) })));
+
+    const kf = this.keyframe;
+    const origin = this.insertIndex >= 0 ? 'aggiunto a mano' : (this.edits.patch[this.key] ? 'generato + corretto' : 'generato');
+    p.append(el('div', { className: 'ed-row ed-sub' }, el('span', { textContent: `${this.key} · ${origin}` })));
+
+    const labelInput = el('input', { type: 'text', value: kf.label ?? '' });
+    labelInput.dataset.editorKey = 'label';
+    labelInput.addEventListener('change', () => this.write('label', labelInput.value));
+    p.append(this.numberRow('tempo (s)', 't', kf.t, 0.01),
+      el('label', { className: 'ed-field' }, el('span', { textContent: 'etichetta' }), labelInput),
+      el('label', { className: 'ed-field' },
+        el('input', { type: 'checkbox', checked: !!kf.minor, onchange: (e) => this.write('minor', e.target.checked) }),
+        el('span', { textContent: 'passaggio intermedio (minor)' })));
+
+    p.append(el('div', { className: 'ed-row' },
+      el('button', { textContent: '+ keyframe', title: 'Copia questo keyframe a meta\' strada verso il successivo', onclick: () => this.addKeyframe() }),
+      el('button', { textContent: '− keyframe', onclick: () => this.deleteKeyframe() }),
+      el('button', { textContent: 'Azzera correzioni del keyframe', onclick: () => this.resetKeyframe() })));
+
+    // ----- attore
+    const actors = el('div', { className: 'ed-row' });
+    for (const a of this.spec.actors) {
+      actors.append(el('button', {
+        textContent: a, className: a === this.actor ? 'on' : '',
+        onclick: () => { this.actor = a; this.selectedHandle = null; this.draw(); this.syncHandles(); },
+      }));
+    }
+    p.append(actors);
+
+    // ----- maniglie
+    const list = el('div', { className: 'ed-row ed-handles' });
+    for (const h of this.handles.items.keys()) {
+      list.append(el('button', {
+        textContent: this.handles.descOf(h).label,
+        className: h === this.selectedHandle ? 'on' : '',
+        onclick: () => { this.handles.select(h); this.selectHandle(h); },
+      }));
+    }
+    p.append(el('div', { className: 'ed-title', textContent: 'maniglie (clic nella scena o qui, poi trascina le frecce)' }), list);
+    if (this.selectedHandle) {
+      p.append(el('div', { className: 'ed-row' },
+        el('button', { textContent: 'Inquadra', title: 'Centra la camera sulla maniglia selezionata', onclick: () => this.frameHandle() }),
+        el('span', { className: 'ed-dim', textContent: this.handles.descOf(this.selectedHandle)?.label ?? '' })));
+    }
+
+    // ----- campi numerici
+    const aSpec = kf[this.actor] ?? {};
+    const fields = el('div', { className: 'ed-fields' });
+    for (const f of ACTOR_FIELDS) {
+      const v = getPath(aSpec, f.path);
+      if (v === undefined || v === null) continue;
+      fields.append(this.actorRow(f, v));
+    }
+    for (const c of CREATABLE) {
+      if (getPath(aSpec, c.path) !== undefined && getPath(aSpec, c.path) !== null) continue;
+      const joints = this.compiledKf?.[this.actor]?.joints;
+      if (!joints) continue;
+      fields.append(el('button', {
+        className: 'ed-create', textContent: `+ ${c.label}`,
+        onclick: () => this.writeActor(c.path, c.from(joints).map((n) => round(n))),
+      }));
+    }
+    p.append(el('div', { className: 'ed-title', textContent: `spec di ${this.actor}` }), fields);
+
+    // ----- mani
+    for (const side of ['r', 'l']) {
+      const h = aSpec.hand?.[side];
+      const state = typeof h === 'string' ? h : h?.state ?? 'open';
+      const stateSel = el('select', {},
+        ...HAND_STATES.map((s) => option(s, s, { selected: s === state })));
+      stateSel.addEventListener('change', () => {
+        const cur = typeof h === 'string' ? { state: h } : { ...(h ?? {}) };
+        this.writeActor(`hand.${side}`, { ...cur, state: stateSel.value });
+      });
+      const on = typeof h === 'object' && h?.on ? `appoggio: ${h.on[0]}.${h.on[1]}` : 'mano libera';
+      p.append(el('div', { className: 'ed-field' },
+        el('span', { textContent: `mano ${side === 'r' ? 'destra' : 'sinistra'}` }), stateSel,
+        el('span', { className: 'ed-dim', textContent: on })));
+    }
+
+    // ----- JSON dell'attore (tutto quello che il pannello non mostra: `on`, `fingers`, `slide`, ...)
+    const ta = el('textarea', { className: 'ed-json', rows: 8, value: JSON.stringify(aSpec, null, 1) });
+    p.append(el('details', {},
+      el('summary', { textContent: 'JSON dell\'attore (campi avanzati)' }), ta,
+      el('button', {
+        textContent: 'Applica JSON',
+        onclick: () => {
+          try {
+            this.write(this.actor, JSON.parse(ta.value));
+          } catch (e) { this.draw(`JSON non valido: ${e.message}`); }
+        },
+      })));
+
+    // ----- diagnostica
+    const diag = el('div', { className: 'ed-diag' });
+    for (const d of this.diagnostics()) diag.append(el('div', { className: `ed-${d.level}`, textContent: d.text }));
+    p.append(el('div', { className: 'ed-title', textContent: 'controlli' }), diag);
+    if (this.message) p.append(el('p', { className: 'ed-msg', textContent: this.message }));
+    if (this.buildLog) p.append(el('pre', { className: 'ed-log', textContent: this.buildLog }));
+  }
+
+  /** Riga numerica per un campo del keyframe (non dell'attore). */
+  numberRow(label, path, value, step) {
+    const input = el('input', { type: 'number', step: String(step), value: String(value) });
+    input.dataset.editorKey = path;
+    input.addEventListener('change', () => this.write(path, Number(input.value)));
+    return el('label', { className: 'ed-field' }, el('span', { textContent: label }), input);
+  }
+
+  /** Riga di un campo dell'attore: un numero, oppure una componente per casella. */
+  actorRow(f, value) {
+    const row = el('div', { className: 'ed-field' }, el('span', { textContent: f.label + (f.unit ? ` (${f.unit})` : '') }));
+    const full = `${this.actor}.${f.path}`;
+    if (!Array.isArray(value)) {
+      const input = el('input', { type: 'number', step: String(f.step), value: String(value) });
+      input.dataset.path = full;
+      input.dataset.editorKey = full;
+      input.addEventListener('change', () => this.writeActor(f.path, Number(input.value)));
+      row.append(input);
+      return row;
+    }
+    const boxes = value.map((v, i) => {
+      const input = el('input', { type: 'number', step: String(f.step), value: String(v ?? 0), title: f.comps?.[i] ?? String(i) });
+      input.dataset.editorKey = `${full}.${i}`;
+      input.addEventListener('change', () => {
+        const next = value.map((x, k) => (k === i ? Number(input.value) : x));
+        this.writeActor(f.path, next);
+      });
+      return input;
+    });
+    row.append(el('div', { className: 'ed-vec' }, ...boxes));
+    row.dataset.path = full;
+    return row;
+  }
+
+  dispose() {
+    this.handles.dispose();
+    this.panel.remove();
+    document.body.classList.remove('editing');
+  }
+}

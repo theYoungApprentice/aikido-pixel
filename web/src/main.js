@@ -164,10 +164,12 @@ timeline.addEventListener('input', () => {
 speedSel.addEventListener('change', () => player.setSpeed(Number(speedSel.value)));
 loopLabel.querySelector('input').addEventListener('change', (e) => player.setLoop(e.target.checked));
 window.addEventListener('keydown', (e) => {
-  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT') return;
+  if (e.target.tagName === 'SELECT' || e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
   if (e.code === 'Space') { e.preventDefault(); player.toggle(); }
-  if (e.code === 'ArrowRight') player.step(1);
-  if (e.code === 'ArrowLeft') player.step(-1);
+  // In editing le frecce scorrono TUTTI i keyframe, uno per uno (anche i passaggi intermedi): e' quello
+  // che si sta correggendo. Nel viewer saltano da un keyframe principale all'altro.
+  if (e.code === 'ArrowRight') (editor?.spec ? editor.selectKeyframe(editor.kf + 1) : player.step(1));
+  if (e.code === 'ArrowLeft') (editor?.spec ? editor.selectKeyframe(editor.kf - 1) : player.step(-1));
 });
 
 function updateTransportUi(s) {
@@ -195,6 +197,8 @@ function buildChips() {
 }
 
 // ---------------------------------------------------------------- selezione e scheda
+let editor = null; // editor manuale delle pose (?edit=1), caricato solo su richiesta
+
 function select(entry) {
   current = entry;
   const anim = entry ? animations.get(entry.key) : null;
@@ -207,6 +211,7 @@ function select(entry) {
     ? 'Animazione non ancora disponibile (verrà prodotta nel Task 8).' : '';
   renderInfo(entry, anim);
   render();
+  editor?.open(entry);
 }
 
 function renderInfo(entry, anim) {
@@ -246,6 +251,12 @@ options.append(chips);
 
 // ---------------------------------------------------------------- avvio
 fillAttacks();
+// Editor manuale delle pose: `?edit=1`. Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json
+// passando dal server di sviluppo (scripts/authoring-server.mjs), quindi funziona solo con `npx vite`.
+if (params.get('edit') === '1') {
+  const { PoseEditor } = await import('./editor/editor.js');
+  editor = new PoseEditor({ stage, player, pixel, pixelCheck, render });
+}
 const wanted = params.get('anim'); // es. ?anim=combo/tachi.katate-dori-ai-hanmi.ikkyo&t=2.4
 const all = [...combos, ...moves, ...attackList, ...extras];
 const initial = all.find((e) => e.key === wanted) ?? all.find((e) => e.available) ?? null;
@@ -283,4 +294,5 @@ window.__app = {
   },
   pixel, player, stage, tori, uke,
   get current() { return current; },
+  get editor() { return editor; },
 };

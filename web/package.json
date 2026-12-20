@@ -10,6 +10,7 @@
     "test": "vitest run",
     "build:poses": "node scripts/build-poses.mjs",
     "check:pixel": "node scripts/check-pixel.mjs",
+    "check:editor": "node scripts/check-editor.mjs",
     "shot": "node scripts/shot.mjs",
     "audit:joints": "node scripts/audit-joints.mjs",
     "audit:dof": "node scripts/audit-dof.mjs"
