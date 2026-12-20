@@ -389,6 +389,10 @@ const handAtReach = (fr, X, dA, dB, target, sh) => {
 };
 // Palmo della destra di tori a fine uscita: gia' quello che avra' appoggiata di taglio sul polso di uke.
 // Durante l'uscita la mano ci arriva ruotando (uke nagashi), e da li' in poi non deve piu' girare.
+/** Giunti di tori in un keyframe dell'uscita: servono a calcolare il palmo da un angolo di pronazione. */
+const exitJoints = (fr, X, wrist, feet) => buildActorPose(toriStand(fr, { ...X, slide: ['l', 'r'], feet,
+  knee: toriKnees(feet, fr), hands: { r: wrist, l: guardL(fr, X) }, elbow: toriReadyElbow(fr) }), 'tori').joints;
+
 const EXIT_PALM = edgePalmGeom(ukeStand(UB(0, 0, UKE_YAW), 8, -12, { hip: 0.84, feet: { r: uR0, l: uL1 }, elbow: { r: [0, -1, 0] } }), T2, 0);
 for (const [t, v, reach] of [[0.7, 0.14, 0], [0.86, 0.36, 0], [at_t(0.4), 0.62, 0], [1.19, 0.73, 0], [1.42, 0.88, 0], [1.56, 0.96, 0]]) {
   const Te = exitFrame(v);
@@ -404,10 +408,12 @@ for (const [t, v, reach] of [[0.7, 0.14, 0], [0.86, 0.36, 0], [at_t(0.4), 0.62, 
   kf(t, 'Uscita: il piede sinistro passa avanti e a sinistra, la mano presa gira e sale estendendo il braccio di uke',
     toriStand(Te, { ...X, slide: ['l', 'r'], feet, knee: toriKnees(feet, Te), // scivolano: prima l'esterno (sinistro), poi il destro
       hands: { r: wr, l: guardL(Te, X) }, elbow: toriReadyElbow(Te),
-      // Il palmo della destra va, durante l'uscita, dal palmo della guardia a quello che avra' appoggiata sul
-      // polso di uke (uke nagashi: Stenudd mette la torsione della mano QUI, insieme al passo). Cosi' nella
-      // raccolta non deve piu' girare: prima, cambiando palmo al confine, ruotava a 525 gradi/s.
-      hand: { r: { state: 'tegatana', palm: slerp3(palmDir(Te, [1, 0, 0]), EXIT_PALM, Math.min(1, v * 1.2)).map(r3) }, l: toriReadyHand(Te).l } }),
+      // Prono-supinazione DICHIARATA (regola 15): durante l'uscita la mano presa gira dal palmo parallelo al
+      // pavimento (180, fondo corsa) fino al palmo verticale rivolto al proprio volto (90). Prima puntava
+      // all'orientamento che la mano avrebbe avuto APPOGGIATA sul polso di uke, dedotto dalla geometria
+      // dell'appoggio: quell'orientamento chiede 243 gradi, non esiste, e per renderlo possibile il solutore
+      // delle prese alzava il gomito fino all'altezza della spalla (misurato: 4 cm sotto invece di 24).
+      hand: { r: { state: 'tegatana', palm: palmAtPronation(exitJoints(Te, X, wr, feet), 'r', Math.round(180 - 90 * Math.min(1, v * 1.2))) }, l: toriReadyHand(Te).l } }),
     uPose, { minor: true });
   ukeReach(wr, 0.47, false, false, 30);
 }
@@ -418,7 +424,10 @@ const UKE_EXIT = ukeStand(UB(0, 0, UKE_YAW), 8, -12, { hip: 0.84, feet: { r: uR0
 const EXIT_WRIST = castPoint(T, { hip: 0.85, lean: [5, 0], twist: 0 }, D_GUARD);
 kf(at_t(0.95), 'Fine uscita: il sinistro e\' avanti a sinistra; il braccio di uke e\' alto ed esteso',
   toriStand(T, { hip: 0.85, twist: 0, slide: ['l', 'r'], feet: { r: tR2, l: tL1 }, knee: toriKnees({ r: tR2, l: tL1 }, T), hands: { r: EXIT_WRIST, l: guardL(T, { hip: 0.85 }) },
-    elbow: toriReadyElbow(T), hand: { r: { state: 'tegatana', palm: EXIT_PALM }, l: toriReadyHand(T).l } }),
+    elbow: toriReadyElbow(T),
+  // Fine uscita: la mano e' arrivata con il palmo verticale rivolto al proprio volto (regola 15).
+  hand: { r: { state: 'tegatana', palm: palmAtPronation(exitJoints(T, { hip: 0.85, lean: [5, 0], twist: 0 },
+    EXIT_WRIST, { r: tR2, l: tL1 }), 'r', 90) }, l: toriReadyHand(T).l } }),
   UKE_EXIT);
 ukeReach(EXIT_WRIST, 0.47, false, false, 30); // uke afferra ancora: segue il polso che sale
 
