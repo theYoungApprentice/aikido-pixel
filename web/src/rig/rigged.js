@@ -12,6 +12,7 @@ import { JOINT_BONES, FINGERS } from './bodymap.js';
 import { LONG_FINGERS, CONTACT_STATES, handSpec, resolveHandPose } from './handposes.js';
 import { resolveGrip, gripHandFrame, twoBoneIK } from './grip.js';
 import { ARM_LIMITS, straightArmBend, wristAngles } from './arm.js';
+import { handRestAxes } from './handaxes.js';
 
 const DEG = Math.PI / 180;
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -149,17 +150,9 @@ export class RiggedActor {
     for (const s of ['l', 'r']) {
       const h = wp(`hand_${s}`);
       const m1 = wp(`middle_01_${s}`);
-      const aim = m1.clone().sub(h).normalize();
-      // Lato palmo: la direzione in cui le dita lunghe sono gia' leggermente flesse nel modello.
-      const palm = new THREE.Vector3();
-      for (const f of ['middle', 'ring', 'pinky']) {
-        const a = wp(`${f}_01_${s}`);
-        const b = wp(`${f}_02_${s}`);
-        const c = wp(`${f}_03_${s}`);
-        const d1 = b.clone().sub(a).normalize();
-        palm.add(ortho(c.clone().sub(b), d1).normalize());
-      }
-      const palmN = ortho(palm, aim).normalize();
+      // Assi di riposo: una sola definizione, condivisa con l'estrazione delle misure del corpo
+      // (extract-bodies.mjs) e quindi con il modello del risolutore. Vedi handaxes.js.
+      const { aim, palm: palmN } = handRestAxes(wp, s);
       const fingers = {};
       for (const f of FINGERS) {
         const segs = [1, 2, 3].map((k) => this.bones[`${f}_0${k}_${s}`]);
@@ -323,12 +316,24 @@ export class RiggedActor {
         // Orientamento gia' calcolato dal player (interpolazione tra keyframe).
         return { grip, aim: V(spec.frame.aim), palm: spec.frame.palm, side: V(spec.frame.side) };
       }
+      if (grip && spec.frame?.aim && spec.frame?.palm && spec.frame?.side === undefined) {
+        // Orientamento risolto senza il versore `side`: il player lo ricava dalla geometria della presa
+        // (vedi player.js), quindi qui non dovrebbe capitare. Se capita, le dita non avrebbero su cosa
+        // appoggiarsi: meglio ricostruire tutto il frame che orientare la mano e lasciare le dita a vuoto.
+        const fr = gripHandFrame(pose.joints, s, grip, this.name, spec.grip.side ?? null);
+        return { grip, aim: V(fr.aim), palm: fr.palm, side: V(fr.side) };
+      }
       if (grip) {
         const fr = gripHandFrame(pose.joints, s, grip, this.name, spec.grip.side ?? null);
         return { grip, aim: V(fr.aim), palm: fr.palm, side: V(fr.side) };
       }
     }
-    return spec.palm ? { grip: null, aim: null, palm: spec.palm } : null;
+    return spec.frame?.aim && spec.frame?.palm
+      // Orientamento risolto per una mano che non afferra niente (vedi player.js): va usato tale e quale,
+      // altrimenti _poseHand lo ricostruisce mettendo la mano in linea con l'avambraccio e perde la
+      // flessione e la deviazione del polso che il risolutore ha scelto.
+      ? { grip: null, aim: V(spec.frame.aim), palm: spec.frame.palm }
+      : (spec.palm ? { grip: null, aim: null, palm: spec.palm } : null);
   }
 
   _poseHand(s, rawSpec, handT, foreBone, foreDir, hinge) {
@@ -341,6 +346,11 @@ export class RiggedActor {
     let palm;
     if (grip) {
       aim = handT.aim.clone();
+      palm = V(handT.palm);
+    } else if (handT?.aim && handT.blend === undefined) {
+      // Mano libera con orientamento RISOLTO: aim e palmo arrivano gia' calcolati, con la flessione e la
+      // deviazione del polso dentro i loro limiti. Ricostruirli qui (ramo sotto) li butterebbe via.
+      aim = handT.aim.clone().normalize();
       palm = V(handT.palm);
     } else {
       aim = f.clone();

@@ -25,6 +25,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { BODIES, PARENT } from '../web/src/rig/skeleton.js';
 import { BODY_RADII } from '../web/src/rig/collision.js';
+import { wristAngles, ARM_LIMITS } from '../web/src/rig/arm.js';
 
 const out = join(dirname(fileURLToPath(import.meta.url)), 'models');
 const DEG = Math.PI / 180;
@@ -43,9 +44,13 @@ const L = {
   shoulderAdd: [-120, 90, 'OpenSim Rajagopal2016 arm_add'],
   shoulderRot: [-90, 90, 'OpenSim Rajagopal2016 arm_rot (era una stima nostra)'],
   elbowFlex: [0, 150, 'OpenSim Rajagopal2016 elbow_flex; il minimo 8 di arm.js NON e\' anatomico (lo dice arm.js stesso): serve al builder JS per tenere definito il piano di flessione da cui ricava la torsione dell\'omero. Qui l\'omero ha un giunto suo, quindi il braccio puo\' stendersi'],
-  forearmPron: [-5, 180, 'Zwerus 2019, arco pronazione+supinazione; 180 = fondo corsa, palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13)'],
-  wristFlex: [-60, 70, 'Fan 2019 (estensione tenuta piu' + 'stretta dei dati, vedi arm.js)'],
-  wristDev: [-35, 20, 'Fan 2019 / Schiefer 2015'],
+  // Polso e prono-supinazione: presi da ARM_LIMITS (web/src/rig/arm.js), che e' anche la tabella con cui
+  // l'animazione viene verificata. Riscriverli qui creerebbe due numeri per lo stesso limite: era gia'
+  // successo con la prono-supinazione (180 qui, 175 la', cioe' il modello concedeva 5 gradi che il
+  // controllo segnalava come violazione).
+  forearmPron: [...ARM_LIMITS.pronation, 'ARM_LIMITS.pronation (arm.js): arco pronazione+supinazione, somma dei passivi di Zwerus 2019. Il fondo corsa e\' il palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13)'],
+  wristFlex: [...ARM_LIMITS.wristFlex, 'ARM_LIMITS.wristFlex (arm.js): Fan 2019, estensione tenuta piu\' stretta dei dati'],
+  wristDev: [...ARM_LIMITS.wristDev, 'ARM_LIMITS.wristDev (arm.js): Fan 2019 / Schiefer 2015'],
   hipFlex: [-35, 150, 'Roaas 1982, massimi osservati'],
   hipAbd: [-45, 55, 'Roaas 1982'],
   hipRot: [-50, 55, 'Roaas 1982 (interna 50, esterna 55)'],
@@ -227,6 +232,28 @@ function urdfFor(name) {
     };
   };
   /**
+   * Angoli del polso gia' presenti a q=0, misurati con la STESSA funzione che li misura nel resto del
+   * progetto (arm.js, wristAngles): e' l'unico modo perche' il limite applicato al giunto e il limite
+   * verificato sull'animazione siano la stessa grandezza. Si lavora in Y-alto, come arm.js.
+   *
+   * Quanto contano. A q=0 la prono-supinazione di questi modelli vale gia' 63 gradi, quindi il limite
+   * [-5, 180] valeva in realta' [58, 243]: ecco perche' il controllo sul rig trovava la destra di tori a
+   * 253 gradi di pronazione, cioe' 73 oltre il fondo corsa, con il risolutore che non segnalava niente (il
+   * SUO giunto era dentro [-5, 180]). La mano a schermo girava oltre il fondo corsa, e il vincolo del
+   * risolutore non poteva accorgersene perche' misurava un'altra grandezza.
+   */
+  const wristOffsets = (s) => {
+    const nzY = (v) => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
+    const subY = (a2, b2) => [a2[0] - b2[0], a2[1] - b2[1], a2[2] - b2[2]];
+    const crY = (a2, b2) => [a2[1] * b2[2] - a2[2] * b2[1], a2[2] * b2[0] - a2[0] * b2[2],
+                             a2[0] * b2[1] - a2[1] * b2[0]];
+    const fore = nzY(subY(R[`${s}Wrist`], R[`${s}Elbow`]));
+    // La cerniera del gomito come la ricava il resto del progetto: perpendicolare a omero e avambraccio.
+    const hinge = nzY(crY(subY(R[`${s}Elbow`], R[`${s}Shoulder`]), subY(R[`${s}Wrist`], R[`${s}Elbow`])));
+    const w = wristAngles(fore, hinge, nzY(b.hand[s].restAim), nzY(b.hand[s].restPalm), s);
+    return { pron: w.pronation, flex: w.flex, dev: w.dev };
+  };
+  /**
    * Nota storica su `hingeAxis`, rimossa: era la prima versione di chainHinge, senza il controllo del verso
    * ne' il ripiego per i segmenti allineati, e veniva usata solo per la caviglia. Il difetto che risolveva:
    * nella posa di riposo il PIEDE punta lungo -Y (non lungo -Z come gamba e braccio), quindi l'asse `y`
@@ -269,26 +296,31 @@ function urdfFor(name) {
     // L'asse della prono-supinazione DEVE stare lungo l'avambraccio, altrimenti il palmo non ruota attorno
     // all'avambraccio ma attorno a un asse obliquo. Scritto a mano come 'z' era disallineato di 61 gradi in
     // OGNI posa, compresa quella di riposo (l'avambraccio a riposo non e' verticale: [-0,5 -0,72 -0,48]).
-    // E' il difetto per cui la mano sembrava ruotare in modi impossibili: nessun costo o vincolo sul palmo
-    // poteva rimediare, perche' il grado di liberta' non faceva il movimento che il suo nome dichiara.
     const foreAxis = unit3(toZup(sub(R[`${s}Wrist`], R[`${s}Elbow`])));
+    const wOff = wristOffsets(s);
     joint(`${S}_forearm_pron`, `${S}_forearm`, `${S}_forearm_rot`, off(`${s}Wrist`),
-      foreAxis.map(r4).join(' '), L.forearmPron);
-    // La mano prosegue l'avambraccio: il corpo da' solo le LUNGHEZZE (wristToKnuckles, palmWidth), non una
-    // direzione, quindi l'orientamento va definito, e "polso neutro = mano in linea con l'avambraccio" e'
-    // l'unica definizione che non inventa nulla. Scritta a mano come [0,0,-L] la mano risultava storta
-    // rispetto al proprio avambraccio, e di conseguenza aim e normale del palmo non erano nessuno dei tre
-    // assi del link: ecco perche' il palmo sembrava ruotare in modi impossibili.
-    link(`${S}_hand`, { capsule: [[0, 0, 0], foreAxis.map((v) => r4(v * b.hand[s].wristToKnuckles)),
+      foreAxis.map(r4).join(' '), shifted(L.forearmPron, wOff.pron));
+    // Assi di riposo della MANO presi dal corpo (data/bodies/*.json, ricavati dalle ossa delle dita del
+    // modello: vedi web/src/rig/handaxes.js), non costruiti qui. Costruirli dava per buono che la mano
+    // prosegua l'avambraccio e che il palmo sia perpendicolare all'asse di flessione del polso: misurato,
+    // l'aim finiva a 5,3 gradi da quello vero e la normale del palmo a 93, cioe' quasi perpendicolare. Il
+    // palmo e' la grandezza su cui il risolutore impone i bersagli dell'orientamento della mano, quindi li
+    // imponeva a un asse che non era il palmo, e nessun vincolo poteva farla obbedire.
+    const handAim = unit3(toZup(b.hand[s].restAim));
+    const handPalm = unit3(toZup(b.hand[s].restPalm));
+    link(`${S}_hand`, { capsule: [[0, 0, 0], handAim.map((v) => r4(v * b.hand[s].wristToKnuckles)),
                                   BODY_RADII.hand] });
     link(`${S}_wrist_mid`, { mass: 0.01 });
-    // Flessione e deviazione: perpendicolari all'avambraccio e fra loro, ricavate dalla stessa geometria.
-    // La flessione resta attorno al medio-laterale (la componente di FLEX_AXIS ortogonale all'avambraccio),
-    // la deviazione attorno all'asse che completa la terna.
-    const wFlex = unit3(sub(FLEX_AXIS, foreAxis.map((v) => v * FLEX_AXIS.reduce((a, x, i) => a + x * foreAxis[i], 0))));
-    const wDev = unit3(cross3(foreAxis, wFlex));
-    joint(`${S}_wrist_flex`, `${S}_forearm_rot`, `${S}_wrist_mid`, [0, 0, 0], wFlex.map(r4).join(' '), L.wristFlex);
-    joint(`${S}_wrist_dev`, `${S}_wrist_mid`, `${S}_hand`, [0, 0, 0], wDev.map(r4).join(' '), L.wristDev);
+    // Terna del polso ricavata dagli assi della mano: la flessione porta le dita VERSO il palmo, quindi il
+    // suo asse e' cross(aim, palm); la deviazione radiale/ulnare muove la mano NEL piano del palmo, quindi
+    // il suo asse e' la normale del palmo. Prima erano ricavati dal solo avambraccio e dall'asse
+    // medio-laterale del corpo, cioe' da grandezze che non sanno dove guarda il palmo.
+    const wFlex = unit3(cross3(handAim, handPalm));
+    const wDev = handPalm;
+    joint(`${S}_wrist_flex`, `${S}_forearm_rot`, `${S}_wrist_mid`, [0, 0, 0], wFlex.map(r4).join(' '),
+      shifted(L.wristFlex, wOff.flex));
+    joint(`${S}_wrist_dev`, `${S}_wrist_mid`, `${S}_hand`, [0, 0, 0], wDev.map(r4).join(' '),
+      shifted(L.wristDev, wOff.dev));
 
     // ---- gamba: anca (3) + ginocchio (1) + caviglia (1)
     link(`${S}_thigh`, { capsule: [[0, 0, 0], seg(`${s}Knee`), BODY_RADII.thigh] });
@@ -376,20 +408,17 @@ for (const name of ['tori', 'uke']) {
     map[`${s}Toe`] = [`${S}_foot`, off2(`${s}Toe`)];
   }
   const file = join(out, `${name}.jointmap.json`);
-  // Assi della MANO, ricavati come nell'URDF: aim (polso -> nocche) lungo l'avambraccio, normale del palmo
-  // perpendicolare ad aim e all'asse di flessione del polso. Esportarli evita che chi consuma il modello se
-  // li inventi: erano assunti (-Z e -X) e dopo la correzione degli assi non corrispondevano piu' a niente.
+  // Assi della MANO presi dal corpo (data/bodies/*.json, ricavati dalle ossa delle dita: handaxes.js), gli
+  // stessi che usa il rig. Erano costruiti qui con una formula propria e la normale del palmo finiva a 93
+  // gradi da quella vera: il risolutore imponeva i bersagli del palmo a un asse che non era il palmo.
+  // `flex` e' l'asse di flessione del polso, cioe' quello attorno a cui le dita vanno verso il palmo.
   const u3 = (v) => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
   const cr = (a, b2) => [a[1] * b2[2] - a[2] * b2[1], a[2] * b2[0] - a[0] * b2[2], a[0] * b2[1] - a[1] * b2[0]];
-  const latR = u3(toZup(sub(R['rHip'], R['lHip'])));
   const handAxes = {};
   for (const s of ['l', 'r']) {
-    const aim = u3(toZup(sub(R[`${s}Wrist`], R[`${s}Elbow`])));
-    const d = latR.reduce((a, x, i) => a + x * aim[i], 0);
-    const wFlexA = u3(latR.map((x, i) => x - aim[i] * d));
-    // La flessione porta le dita VERSO il palmo: la normale del palmo e' quindi il verso in cui la
-    // flessione positiva sposta l'aim, cioe' cross(asse di flessione, aim).
-    handAxes[s] = { aim: aim.map(r4), palm: u3(cr(wFlexA, aim)).map(r4), flex: wFlexA.map(r4) };
+    const aim = u3(toZup(BODIES[name].hand[s].restAim));
+    const palm = u3(toZup(BODIES[name].hand[s].restPalm));
+    handAxes[s] = { aim: aim.map(r4), palm: palm.map(r4), flex: u3(cr(aim, palm)).map(r4) };
   }
   writeFileSync(file, JSON.stringify({ ...map, handAxes, anatomicalLimits: ANATOMICAL[name] }, null, 1) + '\n');
   console.log(`${file}  (${Object.keys(map).length} giunti)`);

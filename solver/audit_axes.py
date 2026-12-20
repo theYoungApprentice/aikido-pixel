@@ -89,13 +89,17 @@ for _s in ("l", "r"):
                             parent_bone=(f"{_s}Knee", f"{_s}Ankle"), plane="chain", sign="flex",
                             what="caviglia dorsiflessione (punta in su)", neutral=None),
         # Il polso muove la MANO, il cui punto distale non sta nella mappa dei giunti: si usa l'estremita'
-        # della capsula della mano, cioe' le nocche.
+        # della capsula della mano, cioe' le nocche. L'offset dello zero NON si verifica qui: la flessione
+        # e la deviazione del polso si scompongono con la convenzione di arm.js (wristAngles), che e'
+        # quella con cui l'animazione viene verificata, e replicarla qui creerebbe una seconda
+        # definizione. Il generatore la usa direttamente (make-urdf.mjs, wristOffsets) e dichiara gli
+        # offset applicati in anatomicalLimits.
         f"{_S}_wrist_flex": dict(kind="hinge", bone=(f"{_s}Wrist", f"{_s}Knuckles"),
                                  parent_bone=(f"{_s}Elbow", f"{_s}Wrist"), plane="chain", sign="any",
-                                 what="polso flessione/estensione", neutral=("straight", None)),
+                                 what="polso flessione/estensione", neutral=None),
         f"{_S}_wrist_dev": dict(kind="hinge", bone=(f"{_s}Wrist", f"{_s}Knuckles"),
                                 parent_bone=(f"{_s}Elbow", f"{_s}Wrist"), plane="chain", sign="any",
-                                what="polso deviazione radiale/ulnare", neutral=("straight", None)),
+                                what="polso deviazione radiale/ulnare", neutral=None),
     })
 
 

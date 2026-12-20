@@ -122,20 +122,20 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- left_forearm_pron: [-5, 180] gradi - Zwerus 2019, arco pronazione+supinazione; 180 = fondo corsa, palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13) -->
+  <!-- left_forearm_pron: [-69.37993990688942, 110.62006009311058] gradi - ARM_LIMITS.pronation (arm.js): arco pronazione+supinazione, somma dei passivi di Zwerus 2019. Il fondo corsa e' il palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13); traslato di 64.4 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_forearm_pron" type="revolute">
     <parent link="left_forearm"/><child link="left_forearm_rot"/>
     <origin xyz="0.1312 -0.1871 -0.1255" rpy="0 0 0"/>
     <axis xyz="0.5032 -0.7177 -0.4814"/>
-    <limit lower="-0.0873" upper="3.1416" effort="100" velocity="10"/>
+    <limit lower="-1.2109" upper="1.9307" effort="100" velocity="10"/>
   </joint>
   <link name="left_hand">
       <inertial><mass value="1"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
-    <collision><origin xyz="0.0276 -0.0394 -0.0264" rpy="0 2.0731 -0.9591"/>
+    <collision><origin xyz="0.0233 -0.0421 -0.0262" rpy="0 2.069 -1.0658"/>
       <geometry><drake:capsule radius="0.035" length="0.1097"/></geometry>
     </collision>
-    <visual><origin xyz="0.0276 -0.0394 -0.0264" rpy="0 2.0731 -0.9591"/>
+    <visual><origin xyz="0.0233 -0.0421 -0.0262" rpy="0 2.069 -1.0658"/>
       <geometry><drake:capsule radius="0.035" length="0.1097"/></geometry>
     </visual>
   </link>
@@ -143,19 +143,19 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- left_wrist_flex: [-60, 70] gradi - Fan 2019 (estensione tenuta piustretta dei dati, vedi arm.js) -->
+  <!-- left_wrist_flex: [-64.92233895814957, 65.07766104185043] gradi - ARM_LIMITS.wristFlex (arm.js): Fan 2019, estensione tenuta piu' stretta dei dati; traslato di 4.9 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_wrist_flex" type="revolute">
     <parent link="left_forearm_rot"/><child link="left_wrist_mid"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="-0.8641 -0.4179 -0.2803"/>
-    <limit lower="-1.0472" upper="1.2217" effort="100" velocity="10"/>
+    <axis xyz="0.0787 0.5573 -0.8266"/>
+    <limit lower="-1.1331" upper="1.1358" effort="100" velocity="10"/>
   </joint>
-  <!-- left_wrist_dev: [-35, 20] gradi - Fan 2019 / Schiefer 2015 -->
+  <!-- left_wrist_dev: [-37.15977968013962, 17.840220319860375] gradi - ARM_LIMITS.wristDev (arm.js): Fan 2019 / Schiefer 2015; traslato di 2.2 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_wrist_dev" type="revolute">
     <parent link="left_wrist_mid"/><child link="left_hand"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0.5571 -0.8305"/>
-    <limit lower="-0.6109" upper="0.3491" effort="100" velocity="10"/>
+    <axis xyz="-0.9019 -0.3135 -0.2972"/>
+    <limit lower="-0.6486" upper="0.3114" effort="100" velocity="10"/>
   </joint>
   <link name="left_thigh">
       <inertial><mass value="1"/>
@@ -290,20 +290,20 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- right_forearm_pron: [-5, 180] gradi - Zwerus 2019, arco pronazione+supinazione; 180 = fondo corsa, palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13) -->
+  <!-- right_forearm_pron: [-69.37993990688942, 110.62006009311058] gradi - ARM_LIMITS.pronation (arm.js): arco pronazione+supinazione, somma dei passivi di Zwerus 2019. Il fondo corsa e' il palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13); traslato di 64.4 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_forearm_pron" type="revolute">
     <parent link="right_forearm"/><child link="right_forearm_rot"/>
     <origin xyz="-0.1312 -0.1871 -0.1255" rpy="0 0 0"/>
     <axis xyz="-0.5032 -0.7177 -0.4814"/>
-    <limit lower="-0.0873" upper="3.1416" effort="100" velocity="10"/>
+    <limit lower="-1.2109" upper="1.9307" effort="100" velocity="10"/>
   </joint>
   <link name="right_hand">
       <inertial><mass value="1"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
-    <collision><origin xyz="-0.0276 -0.0394 -0.0264" rpy="0 2.0731 -2.1825"/>
+    <collision><origin xyz="-0.0233 -0.0421 -0.0262" rpy="0 2.069 -2.0758"/>
       <geometry><drake:capsule radius="0.035" length="0.1097"/></geometry>
     </collision>
-    <visual><origin xyz="-0.0276 -0.0394 -0.0264" rpy="0 2.0731 -2.1825"/>
+    <visual><origin xyz="-0.0233 -0.0421 -0.0262" rpy="0 2.069 -2.0758"/>
       <geometry><drake:capsule radius="0.035" length="0.1097"/></geometry>
     </visual>
   </link>
@@ -311,19 +311,19 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- right_wrist_flex: [-60, 70] gradi - Fan 2019 (estensione tenuta piustretta dei dati, vedi arm.js) -->
+  <!-- right_wrist_flex: [-64.92233895814957, 65.07766104185043] gradi - ARM_LIMITS.wristFlex (arm.js): Fan 2019, estensione tenuta piu' stretta dei dati; traslato di 4.9 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_wrist_flex" type="revolute">
     <parent link="right_forearm_rot"/><child link="right_wrist_mid"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="-0.8641 0.4179 0.2803"/>
-    <limit lower="-1.0472" upper="1.2217" effort="100" velocity="10"/>
+    <axis xyz="0.0787 -0.5573 0.8266"/>
+    <limit lower="-1.1331" upper="1.1358" effort="100" velocity="10"/>
   </joint>
-  <!-- right_wrist_dev: [-35, 20] gradi - Fan 2019 / Schiefer 2015 -->
+  <!-- right_wrist_dev: [-37.15977968013962, 17.840220319860375] gradi - ARM_LIMITS.wristDev (arm.js): Fan 2019 / Schiefer 2015; traslato di 2.2 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_wrist_dev" type="revolute">
     <parent link="right_wrist_mid"/><child link="right_hand"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0.5571 -0.8305"/>
-    <limit lower="-0.6109" upper="0.3491" effort="100" velocity="10"/>
+    <axis xyz="0.9019 -0.3135 -0.2972"/>
+    <limit lower="-0.6486" upper="0.3114" effort="100" velocity="10"/>
   </joint>
   <link name="right_thigh">
       <inertial><mass value="1"/>

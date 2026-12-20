@@ -98,11 +98,31 @@
   "hand": {
     "l": {
       "wristToKnuckles": 0.1122,
-      "palmWidth": 0.0721
+      "palmWidth": 0.0721,
+      "restAim": [
+        0.4259,
+        -0.4772,
+        0.7687
+      ],
+      "restPalm": [
+        -0.9028,
+        -0.2805,
+        0.3261
+      ]
     },
     "r": {
       "wristToKnuckles": 0.1122,
-      "palmWidth": 0.0721
+      "palmWidth": 0.0721,
+      "restAim": [
+        -0.4259,
+        -0.4772,
+        0.7687
+      ],
+      "restPalm": [
+        0.9028,
+        -0.2805,
+        0.3261
+      ]
     }
   }
 }

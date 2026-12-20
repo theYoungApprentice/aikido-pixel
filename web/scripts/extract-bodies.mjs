@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { JOINT_BONES } from '../src/rig/bodymap.js';
+import { handRestAxes } from '../src/rig/handaxes.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const models = join(here, '..', 'public', 'models');
@@ -29,16 +30,21 @@ for (const name of ['tori', 'uke']) {
   const rest = {};
   for (const [joint, bone] of Object.entries(JOINT_BONES)) rest[joint] = r3(pos(bone));
 
-  // Misure della mano (per posizionare il palmo sull'arto afferrato in authoring).
+  // Misure della mano (per posizionare il palmo sull'arto afferrato in authoring) e assi di riposo
+  // (aim e normale del palmo): questi ultimi servono al modello del risolutore, che senza di essi se li
+  // costruiva per conto suo e finiva con la normale del palmo a 93 gradi da quella vera. Vedi handaxes.js.
   const hand = {};
   for (const side of ['l', 'r']) {
     const wrist = pos(`hand_${side}`);
     const knuckles = pos(`middle_01_${side}`);
     const index = pos(`index_01_${side}`);
     const pinky = pos(`pinky_01_${side}`);
+    const axes = handRestAxes(pos, side);
     hand[side] = {
       wristToKnuckles: +wrist.distanceTo(knuckles).toFixed(4),
       palmWidth: +index.distanceTo(pinky).toFixed(4),
+      restAim: r3(axes.aim),
+      restPalm: r3(axes.palm),
     };
   }
   let mesh;

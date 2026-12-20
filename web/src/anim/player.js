@@ -228,6 +228,33 @@ export function sample(anim, t) {
   for (const actor of order) {
     let joints = out[actor].joints;
     const gripped = new Set();
+    // Braccio gia' RISOLTO: i suoi giunti vengono da un risolutore che su OGNI fotogramma ha imposto i
+    // limiti del polso, del gomito e della spalla insieme ai contatti, quindi non si ricalcolano. Senza
+    // questo, solveArm/solveGripArm rifacevano il braccio da capo ignorando quei limiti: misurato sui
+    // keyframe esatti (u = 0, nessuna interpolazione di mezzo), spostavano il gomito fino a 8,7 cm e il
+    // polso fino a 14,5 cm. L'orientamento della mano arrivava al rig giusto ma montato su un avambraccio
+    // diverso da quello per cui era stato calcolato, e la deviazione del polso usciva dai limiti fino a 49
+    // gradi: e' questo che si vede come mani che girano senza rispettare le regole.
+    // Fra due fotogrammi vicini resta l'interpolazione lineare dei giunti, che su una traccia densa (30 Hz)
+    // sposta i punti di frazioni di millimetro, non per pose impossibili come fra due keyframe lontani.
+    for (const side of ['l', 'r']) {
+      const sa = a[actor].handFrame?.[side];
+      const sb = b[actor].handFrame?.[side];
+      if (!(sa?.aim && sa?.palm && sb?.aim && sb?.palm)) continue;
+      const h = handSpec(out[actor].hands[side]);
+      const frame = { aim: norm3(slerp3(sa.aim, sb.aim, u)), palm: norm3(slerp3(sa.palm, sb.palm, u)) };
+      if (sa.side && sb.side) {
+        frame.side = norm3(slerp3(sa.side, sb.side, u));
+      } else if (CONTACT_STATES.has(h.state) && h.grip) {
+        // Il versore `side` (dall'asse dell'arto afferrato verso la mano) serve alle dita; quando la
+        // traccia non lo porta si ricava dal polso risolto, che e' un dato geometrico e non una scelta.
+        const g = resolveGrip(h.grip, out);
+        const w = joints[`${side}Wrist`];
+        if (g) frame.side = norm3(ortho3([w[0] - g.center[0], w[1] - g.center[1], w[2] - g.center[2]], g.axis));
+      }
+      out[actor].hands[side] = { ...h, frame };
+      gripped.add(side);
+    }
     for (const { side, h } of grips(actor)) {
       const grip = resolveGrip(h.grip, out);
       if (!grip) continue;

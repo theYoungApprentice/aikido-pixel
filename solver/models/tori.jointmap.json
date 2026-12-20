@@ -146,36 +146,36 @@
  "handAxes": {
   "l": {
    "aim": [
-    0.5036,
-    -0.7178,
-    -0.4808
+    0.4259,
+    -0.7687,
+    -0.4772
    ],
    "palm": [
-    0,
-    -0.5565,
-    0.8308
+    -0.9028,
+    -0.3261,
+    -0.2805
    ],
    "flex": [
-    -0.8639,
-    -0.4185,
-    -0.2803
+    0.06,
+    0.5503,
+    -0.8328
    ]
   },
   "r": {
    "aim": [
-    -0.5036,
-    -0.7178,
-    -0.4808
+    -0.4259,
+    -0.7687,
+    -0.4772
    ],
    "palm": [
-    0,
-    -0.5565,
-    0.8308
+    0.9028,
+    -0.3261,
+    -0.2805
    ],
    "flex": [
-    -0.8639,
-    0.4185,
-    0.2803
+    0.06,
+    -0.5503,
+    0.8328
    ]
   }
  },
@@ -232,23 +232,23 @@
   "left_forearm_pron": {
    "anatomical": [
     -5,
-    180
+    175
    ],
-   "zeroOffset": 0
+   "zeroOffset": 63.2737
   },
   "left_wrist_flex": {
    "anatomical": [
     -60,
     70
    ],
-   "zeroOffset": 0
+   "zeroOffset": 4.9246
   },
   "left_wrist_dev": {
    "anatomical": [
     -35,
     20
    ],
-   "zeroOffset": 0
+   "zeroOffset": 2.051
   },
   "left_hip_1": {
    "anatomical": [
@@ -316,23 +316,23 @@
   "right_forearm_pron": {
    "anatomical": [
     -5,
-    180
+    175
    ],
-   "zeroOffset": 0
+   "zeroOffset": 63.2737
   },
   "right_wrist_flex": {
    "anatomical": [
     -60,
     70
    ],
-   "zeroOffset": 0
+   "zeroOffset": 4.9246
   },
   "right_wrist_dev": {
    "anatomical": [
     -35,
     20
    ],
-   "zeroOffset": 0
+   "zeroOffset": 2.051
   },
   "right_hip_1": {
    "anatomical": [
