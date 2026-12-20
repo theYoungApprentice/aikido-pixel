@@ -91,7 +91,13 @@ for (const kind of readdirSync(authoring)) {
     for (const v of violations) console.error(`  VIOLAZIONE ${spec.id} ${v.phase ?? 'globale'}/${v.rule}: ${v.message}`);
     if (violations.length) {
       problems++;
-      continue;
+      // Con --force il file si scrive lo stesso, ma le violazioni restano segnalate e il codice di uscita
+      // resta 1. Serve perche' i bersagli del risolutore si esportano DA questo file: senza, una violazione
+      // che tocca al risolutore chiudere (compenetrazioni, contatti nell'ultimo terzo) blocca anche la
+      // produzione dei bersagli, e il viewer continua a mostrare una traccia vecchia senza dirlo. E'
+      // successo: il file delle pose e' rimasto fermo un giorno intero mentre si correggeva il modello.
+      if (!process.argv.includes('--force')) continue;
+      console.error(`  --force: scrivo lo stesso ${spec.id}, le ${violations.length} violazioni restano`);
     }
     const outDir = join(root, 'poses', kind);
     if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });

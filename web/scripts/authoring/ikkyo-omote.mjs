@@ -89,6 +89,25 @@ const edgePalmGeom = (ukePose, fr, up = 0.3) => {
 /** Lato dell'arto su cui appoggia la destra di tori, nel riferimento del bacino di tori. */
 const edgeSide = (fr, up = 0.3) => [-fr.f[0] * up, 1, -fr.f[1] * up];
 /**
+ * Direzione del gomito ruotata attorno all'asse spalla-polso (swivel), lasciando spalla, polso e
+ * orientamento della mano dove sono: cambia solo DOVE sta il gomito sul suo cerchio.
+ *
+ * Serve per lo step del taglio (regola 14). Con il gomito dove lo mette la guardia, presentare il tegatana
+ * sul polso di uke richiede 243 gradi di prono-supinazione, cioe' 63 oltre il fondo corsa: la mano non puo'
+ * mettersi di taglio. Ruotando il gomito lo stesso tegatana diventa raggiungibile; misurato a t=2,66, la
+ * finestra va da 120 a 280 gradi di rotazione, e dentro quella la prono-supinazione richiesta passa da 10 a
+ * 174. Fuori dalla finestra non esiste posizione del gomito che renda la mano di taglio possibile.
+ */
+const elbowSwivelled = (J, side, dir, deg) => {
+  const sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const ax = unit(sb(J[`${side}Wrist`], J[`${side}Shoulder`]));
+  const a = (deg * Math.PI) / 180;
+  const kv = cr(ax, dir);
+  const kd = ax[0] * dir[0] + ax[1] * dir[1] + ax[2] * dir[2];
+  return dir.map((x, i) => r3(x * Math.cos(a) + kv[i] * Math.sin(a) + ax[i] * kd * (1 - Math.cos(a))));
+};
+/**
  * Palmo che corrisponde a una PRONO-SUPINAZIONE voluta, nella posa data: e' l'inverso di wristAngles.
  * Il riferimento della supinazione e' cross(cerniera del gomito, avambraccio), e il palmo si ottiene
  * ruotandolo attorno all'avambraccio dell'angolo voluto (il segno e' speculare fra i due lati, come in
@@ -424,6 +443,11 @@ const FOOT_TURN = -85;
 const T_T0 = at_t(0.95); // la raccolta comincia dove finisce l'uscita: senza pausa la rotazione non "scatta"
 const T_T1 = 2.72;
 const T_MID = 2.08; // qui uke perde la presa (Stenudd: «about midway through the technique»)
+// Lo step in cui la mano si mette di taglio (regola 14): il gomito ruota attorno all'asse spalla-polso e
+// uke molla. La rotazione si completa a CUT_TURN_END, e il keyframe a 2.25 la descrive a meta' invece di
+// lasciarla all'interpolazione.
+const CUT_SWIVEL = -80;
+const CUT_TURN_END = 2.25;
 // Inclinazione e altezza del bacino di uke, inizio e fine del giro: la rampa e' quella che tiene la sua spalla
 // fra 33 e 47 cm dal polso di tori per tutto il giro (misurato: fuori da li' nessuna posa a piedi fermi regge).
 const UKE_BOW = [14, 16]; // nella raccolta uke non ha ancora il corpo in avanti (indicazione dell'istruttore) // nella raccolta uke viene esteso, non portato giu': la discesa e' nella chiusura
@@ -511,7 +535,7 @@ const UKE_FREE0 = buildActorPose(ukeStand(UB(0, 0, UKE_YAW), UKE_BOW[0], -12, { 
 // Fra il keyframe in cui uke molla (T_MID) e quello in cui la destra di tori appoggia di taglio passa un
 // terzo di secondo: e' li' che la mano, lasciata libera, si gira nell'orientamento dell'appoggio. Con i
 // keyframe fitti (2,17 e 2,30) quel passaggio durava 0,09 s e la mano ruotava a 2181 gradi/s.
-for (const t of [1.82, 1.95, T_MID, 2.43, 2.57, T_T1]) { // T_T0 e' gia' il keyframe di fine uscita
+for (const t of [1.82, 1.95, T_MID, 2.25, 2.43, 2.57, T_T1]) { // T_T0 e' gia' il keyframe di fine uscita
   const u = (t - T_T0) / (T_T1 - T_T0);
   const turn = Math.round(lerpN(0, TURN_DEG, u));
   T = frame(T2.root, EXIT_YAW + turn); // centro del bacino FERMO: cambia solo l'orientamento
@@ -570,12 +594,27 @@ for (const t of [1.82, 1.95, T_MID, 2.43, 2.57, T_T1]) { // T_T0 e' gia' il keyf
     ukeWrist = tw.map((v, i) => r3(v + (d[i] / l) * 0.08));
   }
   const rPalm = edgePalmGeom(ukeStand(UP, ukeLean, -12, { hip: ukeHip, feet: { r: uR0, l: uL1 }, elbow: { r: elbowRoll(T, roll) } }), T, 0);
+  // Step del taglio (regola 14): quando la mano si mette di taglio, il gomito RUOTA attorno all'asse
+  // spalla-polso, e uke molla. Senza questa rotazione il tegatana sul polso di uke chiede al polso 243 gradi
+  // di prono-supinazione (fondo corsa 180) e la mano non puo' presentarlo: era la richiesta impossibile che
+  // teneva il palmo a 60 gradi medi dal bersaglio e che si vedeva come una mano che continua a girare.
+  // CUT_SWIVEL = -80 e' la rotazione che rende il tegatana raggiungibile ALZANDO MENO IL GOMITO: lo porta da
+  // 1,03 a 1,16 m, nove centimetri sotto la spalla («puo' alzarsi un poco, ma non fino alla spalla»).
+  // Le alternative misurate alzavano il gomito fino a 1,24-1,29, cioe' alla spalla o sopra.
+  const baseElbowR = toriReadyElbow(T).r;
+  // La posa con il gomito di partenza serve solo a leggere spalla e polso, su cui sta l'asse della
+  // rotazione: la direzione del gomito non li sposta.
+  const tJ0 = buildActorPose(toriStand(T, { ...X, feet: tFeet, knee: toriKnees(tFeet, T),
+    hands: { r: tw, ...(held ? { l: toriLeftApproach } : {}) },
+    elbow: { r: baseElbowR, l: [r3(T.l[0] * 0.75), -0.6, r3(T.l[1] * 0.75)] } }), 'tori').joints;
+  const kCut = held ? 0 : Math.min(1, (t - T_MID) / (CUT_TURN_END - T_MID));
+  const rElbowDir = kCut > 0 ? elbowSwivelled(tJ0, 'r', baseElbowR, CUT_SWIVEL * kCut) : baseElbowR;
   kf(t, u === 0 ? 'Il bacino comincia a ruotare: il braccio di uke, alto, comincia a scendere'
     : u < 1 ? 'Il bacino ruota sul proprio asse: la mano scende tagliando, uke si sbilancia e cerca terra con la mano libera'
       : 'Il bacino ha ruotato di 90 gradi: uke e\' sbilanciato, la mano libera verso terra',
   toriStand(T, { ...X, feet: tFeet, knee: toriKnees(tFeet, T), // il piede segue il bacino, non lo precede
     hands: { r: tw, ...(held ? { l: toriLeftApproach } : {}) },
-    elbow: { r: toriReadyElbow(T).r, l: [r3(T.l[0] * 0.75), -0.6, r3(T.l[1] * 0.75)] },
+    elbow: { r: rElbowDir, l: [r3(T.l[0] * 0.75), -0.6, r3(T.l[1] * 0.75)] },
     // Finche' uke tiene, la destra di tori e' ancora la MANO PRESA, non una mano che appoggia: dichiarare qui
     // l'appoggio di taglio chiede al polso una prono-supinazione di 261 gradi (su un massimo di 175), cioe' una
     // posa che non esiste. Ha pero' gia' il palmo che avra' appoggiata (edgePalmGeom, ricavato dall'arto di
