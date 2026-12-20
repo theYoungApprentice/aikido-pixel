@@ -11,6 +11,8 @@
 //   feet: { l: [x, z, lift?, yaw?], r: ... }   caviglie a terra (lift = sollevamento)
 //   kneel: { l: [x, z, yaw?], r: ... }         ginocchio a terra in (x, z); il piede va dietro, in punta
 //   knee: { l: [dx, dy, dz], r: ... }          direzione verso cui si piega il ginocchio (opzionale)
+//   head: [dx, dy, dz],       direzione dal collo alla testa (opzionale: dove guarda). Senza, la testa
+//                             prosegue il busto con la piccola inclinazione in avanti di riposo.
 //   hands: { l: [x, y, z] | null, r: ... }     polsi (null = braccio rilassato)
 //   elbow: { l: [x, y, z], r: ... }            direzione verso cui punta il gomito (opzionale)
 //   hand: { l: <mano>, r: <mano> }             stato mano, vedi handposes.js; in piu':
@@ -60,7 +62,11 @@ export function buildActorPose(spec, body) {
   // Busto: offset di riposo (piccola curvatura) ruotati sull'asse inclinato.
   const spine = add(pelvis, mul(up, L.spine));
   const neck = add(spine, mul(up, L.neck));
-  const head = add(neck, mul(norm(add(up, mul(shFrame.f, 0.25))), L.head));
+  // Testa: senza indicazioni prosegue il busto, piegata in avanti quanto nella posa di riposo. Con
+  // `head` guarda dove dice la spec (direzione nel mondo dal collo alla testa): e' l'unico modo per
+  // avere una maniglia della testa che comandi qualcosa, perche' prima la sua direzione era scritta qui
+  // e basta. L'assenza del campo da' esattamente la stessa posa di prima.
+  const head = add(neck, mul(spec.head ? norm(spec.head) : norm(add(up, mul(shFrame.f, 0.25))), L.head));
 
   // Spalle: stessa posizione relativa al busto del corpo di riposo (avanti/alto/lato).
   const restSh = sub(N.lShoulder, N.spine);

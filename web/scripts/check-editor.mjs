@@ -34,6 +34,20 @@ const backup = existsSync(editsFile) ? readFileSync(editsFile, 'utf8') : null;
 const posesBefore = Object.fromEntries(
   readdirSync(posesDir).map((f) => [f, readFileSync(join(posesDir, f), 'utf8')]),
 );
+let restored = false;
+function restore() {
+  if (restored) return;
+  restored = true;
+  if (backup !== null) writeFileSync(editsFile, backup);
+  else if (existsSync(editsFile)) rmSync(editsFile);
+  for (const [f, text] of Object.entries(posesBefore)) writeFileSync(join(posesDir, f), text);
+}
+// Anche se il processo muore per strada: leggendo l'output con `| head` la pipe si chiude, node prende
+// EPIPE sulla prima stampa successiva e muore senza passare dal `finally`. E' successo, e ha lasciato
+// in giro un file di correzioni e una tecnica ricompilata.
+process.on('exit', restore);
+for (const sig of ['SIGINT', 'SIGTERM', 'SIGPIPE']) process.on(sig, () => { restore(); process.exit(1); });
+process.on('uncaughtException', (e) => { console.error(e); restore(); process.exit(1); });
 const server = await createServer({ logLevel: 'error', server: { port: 0 } });
 await server.listen();
 const browser = await chromium.launch({
@@ -440,6 +454,97 @@ try {
   check(guardia.allineamento < -0.9, 'dopo la copia i due si guardano in faccia',
     `prodotto fra i versi dei bacini ${guardia.allineamento.toFixed(2)} (-1 = opposti)`);
 
+  // 4i. le ancore nuove: testa, spalle, ginocchia. Ognuna comanda qualcosa di preciso, e qui si
+  // controlla che il giunto si muova davvero verso dove la si tira.
+  const nuove = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.actor = 'tori';
+    ed.selectKeyframe(9);
+    const ids = [...ed.handles.items.keys()];
+    const ang = (a, b) => {
+      const d = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+      return { d };
+    };
+    void ang;
+    const tira = async (id, delta) => {
+      const m = ed.handles.items.get(id).mesh;
+      const t = [m.position.x + delta[0], m.position.y + delta[1], m.position.z + delta[2]];
+      m.position.set(...t);
+      ed.commitHandle(id, t);
+      while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+      return t;
+    };
+    const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+
+    // Testa: tirata in avanti deve avvicinarsi al punto dove la si tira, restando attaccata al collo.
+    const testaPrima = [...ed.compiledKf.tori.joints.head];
+    const collo = [...ed.compiledKf.tori.joints.neck];
+    const lungPrima = dist(testaPrima, collo);
+    const bersaglioTesta = await tira('head', [0, -0.1, 0.25]);
+    const testaDopo = [...ed.compiledKf.tori.joints.head];
+    const head = { campo: ed.spec.keyframes[9].tori.head, lungPrima, lungDopo: dist(testaDopo, ed.compiledKf.tori.joints.neck),
+      vicinoPrima: dist(testaPrima, bersaglioTesta), vicinoDopo: dist(testaDopo, bersaglioTesta) };
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+
+    // Spalla: tirata di lato deve far ruotare le spalle (scrive `twist`).
+    const twistPrima = ed.spec.keyframes[9].tori.twist ?? 0;
+    const spallaPrima = [...ed.compiledKf.tori.joints.rShoulder];
+    await tira('shoulder.r', [0.12, 0, 0.12]);
+    const spalla = { twistPrima, twistDopo: ed.spec.keyframes[9].tori.twist,
+      spostamento: dist(spallaPrima, ed.compiledKf.tori.joints.rShoulder),
+      avviso: ed.diagnostics().find((d) => d.text.includes('spalle ruotate'))?.text ?? null };
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+
+    // Ginocchio: tirato di lato gira la gamba, il ginocchio si sposta ma anca e caviglia restano.
+    const ginPrima = [...ed.compiledKf.tori.joints.rKnee];
+    const ancaPrima = [...ed.compiledKf.tori.joints.rHip];
+    const cavPrima = [...ed.compiledKf.tori.joints.rAnkle];
+    const bersaglioGin = await tira('knee.r', [0.18, 0, 0]);
+    const j = ed.compiledKf.tori.joints;
+    const knee = { campo: ed.spec.keyframes[9].tori.knee.r, spostamento: dist(ginPrima, j.rKnee),
+      vicinoPrima: dist(ginPrima, bersaglioGin), vicinoDopo: dist(j.rKnee, bersaglioGin),
+      ancaFerma: dist(ancaPrima, j.rHip), cavigliaFerma: dist(cavPrima, j.rAnkle) };
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { ids, head, spalla, knee };
+  });
+  check(['head', 'shoulder.r', 'shoulder.l', 'knee.r', 'knee.l'].every((i) => nuove.ids.includes(i)),
+    'ci sono le ancore di testa, spalle e ginocchia', nuove.ids.join(', '));
+  check(nuove.head.vicinoDopo < nuove.head.vicinoPrima && near(nuove.head.lungDopo, nuove.head.lungPrima, 0.001),
+    'la testa si gira verso dove la si tira e resta attaccata al collo',
+    `distanza dal punto tirato ${nuove.head.vicinoPrima.toFixed(3)} -> ${nuove.head.vicinoDopo.toFixed(3)} m, collo-testa ${nuove.head.lungDopo.toFixed(3)} m`);
+  check(nuove.spalla.twistDopo !== nuove.spalla.twistPrima && nuove.spalla.spostamento > 0.02,
+    'tirare la spalla ruota le spalle (scrive la torsione del busto)',
+    `torsione ${nuove.spalla.twistPrima}° -> ${nuove.spalla.twistDopo}°, spalla spostata di ${(nuove.spalla.spostamento * 100).toFixed(1)} cm`);
+  check(nuove.spalla.avviso, 'una torsione del busto esagerata viene segnalata invece che bloccata di nascosto',
+    nuove.spalla.avviso ?? 'nessun avviso');
+  check(nuove.knee.vicinoDopo < nuove.knee.vicinoPrima && nuove.knee.spostamento > 0.02
+    && nuove.knee.ancaFerma < 0.005 && nuove.knee.cavigliaFerma < 0.005,
+    'tirare il ginocchio gira la gamba, lasciando anca e caviglia dov\'erano',
+    `ginocchio spostato di ${(nuove.knee.spostamento * 100).toFixed(1)} cm, anca ferma a ${(nuove.knee.ancaFerma * 1000).toFixed(1)} mm`);
+
+  // 4j. i tasti per girare il piede: ruotano la punta attorno alla caviglia, che resta dov'e'.
+  const piede = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.actor = 'tori';
+    ed.selectKeyframe(0);
+    const prima = { yaw: ed.spec.keyframes[0].tori.feet.r[3], caviglia: [...ed.compiledKf.tori.joints.rAnkle],
+      punta: [...ed.compiledKf.tori.joints.rToe] };
+    ed.rotateFoot('r', 45);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const j = ed.compiledKf.tori.joints;
+    const dirDi = (p, a) => Math.atan2(p[0] - a[0], p[2] - a[2]) * 180 / Math.PI;
+    const out = { yawPrima: prima.yaw, yawDopo: ed.spec.keyframes[0].tori.feet.r[3],
+      giroPunta: dirDi(j.rToe, j.rAnkle) - dirDi(prima.punta, prima.caviglia),
+      cavigliaFerma: Math.hypot(...j.rAnkle.map((v, i) => v - prima.caviglia[i])) };
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return out;
+  });
+  check(piede.yawDopo === piede.yawPrima + 45, 'il tasto scrive la rotazione del piede',
+    `${piede.yawPrima}° -> ${piede.yawDopo}°`);
+  check(near(piede.giroPunta, 45, 2) && piede.cavigliaFerma < 0.002,
+    'la punta gira dei gradi che dice e la caviglia non si sposta',
+    `punta girata di ${piede.giroPunta.toFixed(1)}°, caviglia ferma a ${(piede.cavigliaFerma * 1000).toFixed(2)} mm`);
+
   // 5. creazione e rimozione di uno step
   const added = await page.evaluate(async () => {
     const ed = window.__app.editor;
@@ -570,9 +675,7 @@ try {
     console.log('screenshot:', shot);
   }
 } finally {
-  if (backup !== null) writeFileSync(editsFile, backup);
-  else if (existsSync(editsFile)) rmSync(editsFile);
-  for (const [f, text] of Object.entries(posesBefore)) writeFileSync(join(posesDir, f), text);
+  restore();
   await browser.close();
   await server.close();
 }

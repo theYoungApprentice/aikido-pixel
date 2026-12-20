@@ -6,6 +6,7 @@ import { bodyFor } from '../rig/skeleton.js';
 import { getPath, round } from './specpath.js';
 
 const KNEE_GROUND_Y = 0.06; // altezza del ginocchio appoggiato (builder.js, ramo `kneel`)
+const DEG = Math.PI / 180;
 
 /** Campi numerici dell'attore, nell'ordine in cui compaiono nel pannello. */
 export const ACTOR_FIELDS = [
@@ -28,6 +29,7 @@ export const ACTOR_FIELDS = [
   { path: 'hand.l.palm', label: 'palmo sinistro: verso', comps: ['x', 'y', 'z'], step: 0.05 },
   { path: 'hand.r.on.2', label: 'appoggio destro: lato dell\'arto', comps: ['x', 'y', 'z'], step: 0.05 },
   { path: 'hand.l.on.2', label: 'appoggio sinistro: lato dell\'arto', comps: ['x', 'y', 'z'], step: 0.05 },
+  { path: 'head', label: 'testa: verso', comps: ['x', 'y', 'z'], step: 0.05 },
 ];
 
 /** Bersagli che si possono creare quando mancano (braccio rilassato, palmo libero). */
@@ -82,6 +84,35 @@ export function handlesFor(spec, kf, actor, { palmSeed = () => null } = {}) {
     ],
   });
 
+  // Testa: la pallina sta sulla testa e scrive la direzione dal collo. La distanza non conta (la testa
+  // resta attaccata al collo): conta solo da che parte la si tira, cioe' dove guarda.
+  out.push({
+    id: 'head', label: 'testa', color: 0xffffff,
+    anchor: joints.neck, pos: [...joints.head],
+    write: (p) => [{ path: 'head', value: unit(sub(p, joints.neck)) }],
+  });
+
+  // Spalle: il modello NON ha la scapola e le spalle stanno in un punto fisso rispetto al busto (vedi
+  // README, "Gradi di liberta'"). L'unica cosa che una spalla puo' fare e' girare con le altre: la
+  // pallina scrive `twist`, cioe' la rotazione delle spalle rispetto al bacino. Tirarla in su o in
+  // avanti non fa niente, e il nome lo dice.
+  for (const side of ['r', 'l']) {
+    const s = side === 'r' ? -1 : 1;
+    const sp = joints.spine;
+    out.push({
+      id: `shoulder.${side}`, label: `spalla ${side === 'r' ? 'destra' : 'sinistra'} (ruota le spalle)`, color: 0xc9a0ff,
+      anchor: sp, pos: [...joints[`${side}Shoulder`]],
+      write: (p) => {
+        const d = [(p[0] - sp[0]) * s, (p[2] - sp[2]) * s];
+        if (Math.hypot(d[0], d[1]) < 1e-6) return [];
+        // `shFrame.l` = [cos a, -sin a] con a = yaw + twist: da qui si ricava l'angolo delle spalle.
+        const a = Math.atan2(-d[1], d[0]) / DEG;
+        const t = ((Math.round(a - (spec.yaw ?? 0)) % 360) + 540) % 360 - 180;
+        return [{ path: 'twist', value: t }];
+      },
+    });
+  }
+
   for (const side of ['r', 'l']) {
     const nome = side === 'r' ? 'destro' : 'sinistro';
     // Ginocchio a terra: NON si crea da solo. Mettere `kneel` cambia il modo in cui la gamba e'
@@ -94,6 +125,16 @@ export function handlesFor(spec, kf, actor, { palmSeed = () => null } = {}) {
         write: (p) => [{ path: `kneel.${side}`, value: [round(p[0]), round(p[2]), kn[2] ?? 0] }],
       });
     } else {
+      // Ginocchio: la sua posizione la decide la cinematica (anca, caviglia e lunghezza delle ossa), non
+      // si puo' mettere dove si vuole. Trascinandolo si gira la gamba attorno alla linea anca-caviglia:
+      // la pallina scrive `knee`, la direzione verso cui il ginocchio punta, e il ginocchio ci si
+      // avvicina quanto la gamba permette. Con il ginocchio a terra non c'e': li' il builder lo mette
+      // lui nel punto d'appoggio e `knee` non lo guarda nemmeno.
+      out.push({
+        id: `knee.${side}`, label: `ginocchio ${nome} (gira la gamba)`, color: 0x8ad0ff,
+        anchor: joints[`${side}Hip`], pos: [...joints[`${side}Knee`]],
+        write: (p) => [{ path: `knee.${side}`, value: unit(sub(p, joints[`${side}Hip`])) }],
+      });
       const ankleY = body.neutral[`${side}Ankle`][1];
       const a = joints[`${side}Ankle`];
       const f = val(`feet.${side}`) ?? [round(a[0]), round(a[2]), round(Math.max(0, a[1] - ankleY)), Math.round(spec.yaw ?? 0)];
@@ -119,8 +160,7 @@ export function handlesFor(spec, kf, actor, { palmSeed = () => null } = {}) {
         anchor, pos: addMul(anchor, unit(dir), DIR_LEN),
         write: (p) => [{ path: `elbow.${side}`, value: unit(sub(p, anchor)) }],
       });
-    }
-    const on = val(`hand.${side}.on`);
+    }    const on = val(`hand.${side}.on`);
     const palmIsGripped = Array.isArray(on) && !val(`hands.${side}`);
     if (!palmIsGripped) {
       const anchor = joints[`${side}Wrist`];

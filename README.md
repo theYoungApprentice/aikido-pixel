@@ -74,22 +74,30 @@ generatore cambia quel keyframe sotto la correzione, la correzione **non** viene
 
 Nel pannello:
 
-- **maniglie nella scena**: una pallina per bacino, piedi (o ginocchio a terra), bersaglio dei polsi,
-  verso del gomito, verso del palmo e lato dell'arto su cui appoggia la mano (`on`). **Ci sono sempre
+- **maniglie nella scena**: una pallina per bacino, **testa**, **spalle**, **ginocchia**, piedi (o
+  ginocchio a terra), bersaglio dei polsi, verso del gomito, verso del palmo e lato dell'arto su cui
+  appoggia la mano (`on`): quattordici per attore. **Ci sono sempre
   tutte**, anche dove la spec non ha ancora quel campo: la pallina parte da dov'e' il corpo adesso e la
   prima trascinata scrive il campo. Si prende con un clic — si vedono anche attraverso i corpi — e **si
   trascina con il mouse** afferrando le frecce del gizmo: mentre si tira si aggiornano i numeri del
   pannello e la camera non orbita, e si ricompila quando si lascia (ricompilare a ogni pixel renderebbe
   il trascinamento a scatti). "Inquadra" porta la camera sulla maniglia scelta. Le direzioni hanno un
-  filo che parte dalla loro ancora (spalla, polso, arto afferrato). Due sole eccezioni, per non mettere
-  palline che non comandano niente: il ginocchio a terra non si crea da solo (cambierebbe il modo in cui
-  la gamba e' costruita, inginocchiando l'attore per un trascinamento), e dove la mano appoggia su un
-  arto senza un polso suo il palmo lo decide il solutore delle prese, quindi al suo posto c'e' la pallina
-  del lato dell'arto, che li' e' il comando che funziona.
+  filo che parte dalla loro ancora (spalla, polso, arto afferrato).
+
+  Tre palline non possono fare tutto quello che un trascinamento suggerisce, e il nome lo dice:
+  **spalla** scrive la torsione delle spalle rispetto al bacino, perche' il modello non ha la scapola e
+  le spalle stanno in un punto fisso rispetto al busto (tirarla in su o in avanti non fa niente);
+  **ginocchio** gira la gamba attorno alla linea anca-caviglia, perche' la sua posizione la decidono le
+  lunghezze delle ossa (anca e caviglia restano dov'erano, verificato a 0,0 mm); **testa** sceglie dove
+  guarda, non quanto e' lontana dal collo. Il ginocchio a terra non si crea da solo (cambierebbe il modo
+  in cui la gamba e' costruita, inginocchiando l'attore per un trascinamento) e dove la mano appoggia su
+  un arto senza un polso suo il palmo lo decide il solutore delle prese, quindi al suo posto c'e' la
+  pallina del lato dell'arto, che li' e' il comando che funziona.
 - **tasti rapidi**: `gomito giù` scrive la direzione preferita del gomito verso il basso (la regola
   numero uno di tori); `ruota palmo ±15° / ±30°` gira la mano attorno all'asse dell'avambraccio, cioe' la
-  prono-supinazione, senza spostare il braccio; lo stato della mano (`open`, `tegatana`, `katana`,
-  `hold`, `fist`) si cambia dal menu a tendina.
+  prono-supinazione, senza spostare il braccio; `gira piede ±15° / ±45°` ruota il piede sul posto (la
+  caviglia resta dov'e', gira la punta); lo stato della mano (`open`, `tegatana`, `katana`, `hold`,
+  `fist`) si cambia dal menu a tendina.
 - **copia la posa sull'altro attore**: `ai-hanmi` lo mette davanti in guardia con lo stesso piede avanti
   (mezzo giro attorno al punto di mezzo fra i due bacini), `gyaku-hanmi` con il piede opposto
   (riflessione nel piano che li separa: destra e sinistra si scambiano, e con loro gli appoggi). La
@@ -316,7 +324,7 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 64 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 71 controlli in
   Chromium headless, tutti verdi.
 - `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole

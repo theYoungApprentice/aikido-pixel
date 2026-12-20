@@ -121,6 +121,38 @@ describe('builder: ginocchio a terra', () => {
   });
 });
 
+describe('builder: dove guarda la testa', () => {
+  it('senza `head` la testa sta esattamente dove stava prima (nessuna posa si muove)', () => {
+    // La direzione della testa era scritta dentro il builder: ora c'e' un campo, e il valore di default
+    // deve dare lo stesso punto, se no ogni posa gia' fatta si sposterebbe.
+    const spec = { root: [0, -0.45], yaw: 8, hip: 0.86, lean: [4, 0], twist: 0 };
+    const p = buildActorPose(spec, 'tori');
+    const neck = p.joints.neck;
+    const dir = [p.joints.head[0] - neck[0], p.joints.head[1] - neck[1], p.joints.head[2] - neck[2]];
+    const l = Math.hypot(...dir);
+    // Ricostruita passando la stessa direzione: stessa testa.
+    const q = buildActorPose({ ...spec, head: dir }, 'tori');
+    expect(q.joints.head[0]).toBeCloseTo(p.joints.head[0], 6);
+    expect(q.joints.head[1]).toBeCloseTo(p.joints.head[1], 6);
+    expect(q.joints.head[2]).toBeCloseTo(p.joints.head[2], 6);
+    expect(l).toBeGreaterThan(0.1); // il collo ha una lunghezza vera
+  });
+
+  it('con `head` la testa guarda dove dice la spec, restando attaccata al collo', () => {
+    const spec = { root: [0, -0.45], yaw: 8, hip: 0.86, lean: [4, 0], twist: 0 };
+    const base = buildActorPose(spec, 'tori');
+    const lung = dist(base.joints.head, base.joints.neck);
+    const p = buildActorPose({ ...spec, head: [0, 0.2, 1] }, 'tori'); // testa in avanti, quasi orizzontale
+    const d = [p.joints.head[0] - p.joints.neck[0], p.joints.head[1] - p.joints.neck[1], p.joints.head[2] - p.joints.neck[2]];
+    const l = Math.hypot(...d);
+    expect(l).toBeCloseTo(lung, 6); // la distanza dal collo non cambia: e' un osso
+    const want = [0, 0.2, 1];
+    const wl = Math.hypot(...want);
+    const cos = (d[0] * want[0] + d[1] * want[1] + d[2] * want[2]) / (l * wl);
+    expect(Math.acos(cos) * 180 / Math.PI).toBeLessThan(0.5); // guarda dove le si e' detto
+  });
+});
+
 describe('contatto senza presa: di taglio e di palmo', () => {
   const toriPose = buildActorPose(toriSpec, 'tori');
   const ukeArm = buildActorPose({ root: [0, 0.38], yaw: 205, hands: { r: [-0.1, 1.2, 0.0] }, elbow: { r: [0, -1, 0] } }, 'uke');

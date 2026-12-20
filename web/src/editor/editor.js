@@ -29,6 +29,12 @@ import { getPath, patchFor, round, setPath } from './specpath.js';
 
 const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (come build:poses)
 const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chiesto
+// Soglie NOSTRE, non misurate: nelle fonti del progetto (refs/) non c'e' un'ampiezza validata per la
+// torsione fra spalle e bacino (c'e' solo la colonna cervicale, cioe' il collo) ne' per quanto la testa
+// possa staccarsi dall'asse del busto. Servono a far notare una posa che nessuno assume, non a vietarla:
+// l'editor avvisa e lascia fare, come fa build:poses con le gambe.
+const TWIST_WARN = 45; // gradi di rotazione delle spalle rispetto al bacino
+const HEAD_WARN = 60; // gradi fra la direzione della testa e l'asse del busto
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -327,6 +333,18 @@ export class PoseEditor {
   }
 
   /**
+   * Gira il piede sul posto di `deg` gradi: e' il quarto numero di `feet` (l'orientamento nel mondo), e
+   * nel builder decide dove punta la punta. La caviglia non si sposta, come un pivot sull'avampiede.
+   */
+  rotateFoot(side, deg) {
+    const spec = this.spec.keyframes[this.kf][this.actor];
+    const f = getPath(spec, `feet.${side}`);
+    if (!f) return this.draw(`${this.actor} non ha un piede ${side} da girare in questo keyframe (e' in ginocchio?).`);
+    const y = ((Math.round((f[3] ?? spec.yaw ?? 0) + deg) % 360) + 540) % 360 - 180;
+    return this.writeActor(`feet.${side}`, [f[0], f[1], f[2] ?? 0, y]);
+  }
+
+  /**
    * Il gomito verso il basso: la regola numero uno di tori, quella che nessuna correzione deve rompere.
    * Scrive la direzione preferita del gomito, che il solutore del braccio rispetta se la posa lo permette
    * (se non lo permette lo dice la regola `elbowBelow` delle fasi, con "Verifica regole").
@@ -576,6 +594,30 @@ export class PoseEditor {
     return out;
   }
 
+  /** Pose che le maniglie di spalle e testa possono produrre e che nessun busto assume. */
+  bodyWarnings() {
+    const out = [];
+    const kf = this.compiledKf;
+    if (!kf) return out;
+    for (const actor of this.spec.actors) {
+      const s = this.spec.keyframes[this.kf][actor] ?? {};
+      const tw = s.twist ?? 0;
+      if (Math.abs(tw) > TWIST_WARN) {
+        out.push({ level: 'warn', text: `${actor}: spalle ruotate di ${tw}° rispetto al bacino (oltre ${TWIST_WARN}°, soglia nostra: nelle fonti non c'e' un'ampiezza misurata per il busto)` });
+      }
+      if (Array.isArray(s.head)) {
+        const j = kf[actor].joints;
+        const up = new THREE.Vector3(j.neck[0] - j.spine[0], j.neck[1] - j.spine[1], j.neck[2] - j.spine[2]).normalize();
+        const h = new THREE.Vector3(...s.head).normalize();
+        const deg = Math.acos(Math.min(1, Math.max(-1, up.dot(h)))) * 180 / Math.PI;
+        if (deg > HEAD_WARN) {
+          out.push({ level: 'warn', text: `${actor}: testa a ${deg.toFixed(0)}° dall'asse del busto (oltre ${HEAD_WARN}°, soglia nostra: il modello non ha i limiti del collo)` });
+        }
+      }
+    }
+    return out;
+  }
+
   diagnostics() {
     const out = [];
     if (this.compileError) out.push({ level: 'err', text: `compilazione: ${this.compileError}` });
@@ -601,6 +643,7 @@ export class PoseEditor {
       out.push({ level: 'err', text: `${v.phase ?? 'globale'}/${v.rule}: ${v.message}` });
     }
     out.push(...this.palmGaps());
+    out.push(...this.bodyWarnings());
     if (this.violations && !this.violations.length) out.push({ level: 'ok', text: 'regole delle fasi: nessuna violazione' });
     return out;
   }
@@ -745,6 +788,18 @@ export class PoseEditor {
       }));
     }
     p.append(el('div', { className: 'ed-title', textContent: `spec di ${this.actor}` }), fields);
+
+    // Girare un piede sul posto: e' il quarto numero di `feet`, ma a mano vuol dire aprire la riga,
+    // contare i gradi e riscriverli. La caviglia non si sposta: gira solo la punta.
+    for (const side of ['r', 'l']) {
+      p.append(el('div', { className: 'ed-row' },
+        el('span', { className: 'ed-dim', textContent: `gira piede ${side === 'r' ? 'dx' : 'sx'}` }),
+        ...[-45, -15, 15, 45].map((d) => el('button', {
+          textContent: `${d > 0 ? '+' : ''}${d}°`,
+          title: `Gira il piede ${side === 'r' ? 'destro' : 'sinistro'} di ${d}° sul posto (la caviglia resta dov'e')`,
+          onclick: () => this.rotateFoot(side, d),
+        }))));
+    }
 
     // ----- mani
     for (const side of ['r', 'l']) {
