@@ -24,7 +24,7 @@ import { checkInvariants } from '../rig/phases.js';
 import { HAND_STATES } from '../rig/handposes.js';
 import { Handles } from './handles.js';
 import { ACTOR_FIELDS, CREATABLE, handlesFor } from './fields.js';
-import { HALF_TURN, mirrorActorSpec, reflection } from './mirror.js';
+import { HALF_TURN, mirrorActorSpec, reflection, rotation } from './mirror.js';
 import { getPath, patchFor, round, setPath } from './specpath.js';
 
 const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (come build:poses)
@@ -120,6 +120,8 @@ export class PoseEditor {
     this.baseSpec = data.spec;
     this.edits = data.edits ?? emptyEdits(data.spec.id);
     this.curKey = null;
+    this.actor = data.spec.actors.includes(this.actor) ? this.actor : data.spec.actors[0];
+    await this.loadLibrary();
     // Si apre sul keyframe che si stava guardando nel viewer (il bottone "Editor pose" passa `t`),
     // non sempre sul primo: chi arriva qui ha gia' visto il punto che non gli torna.
     const wantT = Number(new URLSearchParams(location.search).get('t'));
@@ -373,13 +375,25 @@ export class PoseEditor {
   }
 
   /**
+   * Sostituisce la posa di un attore nel keyframe corrente. Sostituisce, non fonde: i campi che aveva e
+   * che la posa nuova non ha vengono messi a null (per il builder null e assente sono la stessa cosa).
+   * Senza, resterebbero in piedi pezzi della posa vecchia - un piede inginocchiato, una mano appoggiata -
+   * e il risultato non sarebbe ne' la posa nuova ne' quella di prima.
+   */
+  replaceActorPose(actor, copy) {
+    const dst = this.spec.keyframes[this.kf][actor] ?? {};
+    const writes = Object.entries(copy).map(([k, v]) => ({ path: `${actor}.${k}`, value: v }));
+    for (const k of Object.keys(dst)) {
+      if (!(k in copy)) writes.push({ path: `${actor}.${k}`, value: null });
+    }
+    this.pushUndo();
+    this.applyWrites(writes);
+    this.recompile({ from: this.kf });
+  }
+
+  /**
    * Copia la posa dell'attore corrente sull'altro, davanti a lui: `ai` = ai-hanmi (mezzo giro, stesso
    * piede avanti), altrimenti gyaku-hanmi (riflessione, piede opposto). Vedi mirror.js per la geometria.
-   *
-   * La copia SOSTITUISCE la posa dell'altro: i campi che aveva e che la copia non ha vengono messi a
-   * null (per il builder null e assente sono la stessa cosa). Senza, una fusione lascerebbe in piedi
-   * pezzi della posa vecchia — un piede inginocchiato, una mano appoggiata — e il risultato non sarebbe
-   * ne' la posa copiata ne' quella di prima.
    */
   copyPoseToOther(ai = true) {
     const other = this.spec.actors.find((a) => a !== this.actor);
@@ -399,14 +413,60 @@ export class PoseEditor {
       swap: !ai,
       actors: { [this.actor]: other, [other]: this.actor },
     });
-    const writes = Object.entries(copy).map(([k, v]) => ({ path: `${other}.${k}`, value: v }));
-    for (const k of Object.keys(dst)) {
-      if (!(k in copy)) writes.push({ path: `${other}.${k}`, value: null });
+    this.replaceActorPose(other, copy);
+    return this.draw(`Posa di ${this.actor} copiata su ${other} (${ai ? 'ai-hanmi, stesso piede avanti' : 'gyaku-hanmi, piede opposto'}).`);
+  }
+
+  /** Elenco delle spec da cui si puo' pescare una posa (menu "importa da"). */
+  async loadLibrary() {
+    try {
+      const res = await fetch('/api/authoring/list');
+      const data = await res.json();
+      this.library = (data.specs ?? []).filter((s) => !(s.kind === this.entry?.kind && s.id === this.entry?.id));
+      this.libSel = this.library[0] ? `${this.library[0].kind}/${this.library[0].id}` : null;
+      this.libKf = 0;
+    } catch {
+      this.library = [];
     }
-    this.pushUndo();
-    this.applyWrites(writes);
-    this.recompile({ from: this.kf });
-    this.draw(`Posa di ${this.actor} copiata su ${other} (${ai ? 'ai-hanmi, stesso piede avanti' : 'gyaku-hanmi, piede opposto'}).`);
+  }
+
+  get librarySpec() {
+    return (this.library ?? []).find((s) => `${s.kind}/${s.id}` === this.libSel) ?? null;
+  }
+
+  /**
+   * Prende una posa da un altro file e la mette sull'attore corrente: e' il modo in cui un movimento
+   * base (tai sabaki, un attore solo) entra in una tecnica a due.
+   * `dovEra = true` la porta dove l'attore si trova adesso (stessa posizione e stesso verso del bacino,
+   * il resto della posa ruotato e traslato di conseguenza); `false` la mette dove stava nel suo file.
+   */
+  async importPose(dovEra = true) {
+    const s = this.librarySpec;
+    if (!s) return;
+    this.draw('Carico la posa…');
+    const res = await fetch(`/api/authoring/${s.kind}/${encodeURIComponent(s.id)}`);
+    const data = await res.json();
+    if (!res.ok) return this.draw(`Non riesco a leggere ${s.kind}/${s.id}: ${data.error}`);
+    const merged = applyEdits(data.spec, data.edits).spec;
+    const kf = merged.keyframes[Math.min(this.libKf, merged.keyframes.length - 1)];
+    const from = s.actors.includes(this.actor) ? this.actor : s.actors[0];
+    let copy = structuredClone(kf[from]);
+    if (dovEra) {
+      const here = this.spec.keyframes[this.kf][this.actor] ?? {};
+      const srcRoot = copy.root ?? [0, 0];
+      const dstRoot = here.root ?? srcRoot;
+      copy = mirrorActorSpec(copy, {
+        M: rotation((here.yaw ?? 0) - (copy.yaw ?? 0)),
+        center: srcRoot,
+        move: [dstRoot[0] - srcRoot[0], dstRoot[1] - srcRoot[1]],
+        actors: from === this.actor ? {} : { [from]: this.actor },
+      });
+    } else if (from !== this.actor) {
+      copy = mirrorActorSpec(copy, { M: rotation(0), center: copy.root ?? [0, 0], actors: { [from]: this.actor } });
+    }
+    this.replaceActorPose(this.actor, copy);
+    return this.draw(`Importata su ${this.actor}: ${s.title} / keyframe ${this.libKf} (${kf.label?.slice(0, 40) ?? ''})`
+      + (dovEra ? ', portata dove si trovava' : ', com\'era nel suo file'));
   }
 
   undoLast() {
@@ -847,6 +907,34 @@ export class PoseEditor {
             onclick: () => this.copyPoseToOther(false),
           }),
           el('span', { className: 'ed-dim', textContent: 'sostituisce la sua posa' })));
+    }
+
+    // ----- importa una posa da un altro file (e' cosi' che un tai sabaki entra in una tecnica a due)
+    if (this.library?.length) {
+      const specSel = el('select', { title: 'Da quale file' },
+        ...this.library.map((s) => option(`${s.kind}/${s.id}`,
+          `${s.title}${s.actors.length === 1 ? ' (solo)' : ''}`, { selected: `${s.kind}/${s.id}` === this.libSel })));
+      specSel.addEventListener('change', () => { this.libSel = specSel.value; this.libKf = 0; this.draw(); });
+      const src = this.librarySpec;
+      const kfSel = el('select', { title: 'Quale keyframe' },
+        ...(src?.keyframes ?? []).map((k) => option(String(k.i), `${k.i}  t=${k.t}  ${(k.label ?? '').slice(0, 28)}`,
+          { selected: k.i === this.libKf })));
+      kfSel.addEventListener('change', () => { this.libKf = Number(kfSel.value); this.draw(); });
+      p.append(el('div', { className: 'ed-title', textContent: `importa una posa su ${this.actor}` }),
+        el('div', { className: 'ed-row' }, specSel),
+        el('div', { className: 'ed-row' }, kfSel),
+        el('div', { className: 'ed-row' },
+          el('button', {
+            textContent: 'qui dov\'è',
+            title: `Porta la posa dove ${this.actor} si trova adesso: stesso punto e stesso verso del bacino, il resto ruotato di conseguenza`,
+            onclick: () => this.importPose(true),
+          }),
+          el('button', {
+            textContent: 'com\'era',
+            title: 'Mette la posa nel punto del tatami in cui stava nel suo file',
+            onclick: () => this.importPose(false),
+          }),
+          el('span', { className: 'ed-dim', textContent: 'sostituisce la posa' })));
     }
 
     // ----- JSON dell'attore (tutto quello che il pannello non mostra: `on`, `fingers`, `slide`, ...)

@@ -9,10 +9,11 @@
 // `<id>` e' ripulito (niente `/`, `..`, estensioni) prima di finire in un percorso: il server di
 // sviluppo ascolta solo in locale, ma un percorso costruito con dati della richiesta e' comunque il
 // posto sbagliato per fidarsi.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { applyEdits } from '../src/rig/edits.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webDir = join(here, '..');
@@ -75,6 +76,32 @@ export function authoringServer() {
             const body = await readBody(req);
             const opts = body ? JSON.parse(body) : {};
             return send(res, 200, await runBuild({ force: !!opts.force }));
+          }
+          // Elenco di tutto quello che si puo' aprire o da cui si puo' pescare una posa: serve
+          // all'editor per il menu "importa da", che e' il modo in cui un movimento base (tai sabaki,
+          // un attore solo) finisce dentro una tecnica a due.
+          if (req.method === 'GET' && url.pathname === '/api/authoring/list') {
+            const out = [];
+            for (const kind of KINDS) {
+              const dir = join(dataDir, 'authoring', kind);
+              if (!existsSync(dir)) continue;
+              for (const f of readdirSync(dir).filter((x) => x.endsWith('.spec.json'))) {
+                const id = f.replace('.spec.json', '');
+                const p = paths(kind, id);
+                const spec = p && readJson(p.spec);
+                if (!spec) continue;
+                const edits = readJson(p.edits);
+                const merged = applyEdits(spec, edits).spec;
+                out.push({
+                  kind,
+                  id,
+                  title: merged.title ?? id,
+                  actors: merged.actors,
+                  keyframes: merged.keyframes.map((kf, i) => ({ i, t: kf.t, label: kf.label })),
+                });
+              }
+            }
+            return send(res, 200, { specs: out });
           }
           const m = /^\/api\/authoring\/([^/]+)\/([^/]+)(\/edits)?$/.exec(url.pathname);
           const p = m && paths(m[1], decodeURIComponent(m[2]));

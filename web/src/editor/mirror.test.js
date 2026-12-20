@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { HALF_TURN, mirrorActorSpec, otherJoint, reflection } from './mirror.js';
+import { HALF_TURN, mirrorActorSpec, otherJoint, reflection, rotation } from './mirror.js';
 
 // Tori in guardia a z = -0.45 che guarda verso +Z (yaw 0), destra avanti.
 const tori = () => ({
@@ -77,5 +77,24 @@ describe('copia della posa sull altro attore', () => {
     mirrorActorSpec(src, { M: HALF_TURN, center, swap: true, actors: { uke: 'tori' } });
     expect(src.root).toEqual([0, -0.45]);
     expect(src.feet.r[0]).toBe(-0.16);
+  });
+
+  it('rotazione e spostamento: una posa presa da un altro file si porta dove serve', () => {
+    // Una posa solista (bacino a [0, 0], yaw 0) portata dove sta uke, girata di mezzo giro.
+    const solo = { root: [0, 0], yaw: 0, feet: { r: [0.1, 0.2, 0, 0], l: [-0.1, -0.2, 0, 30] }, hands: { r: [0.2, 1, 0.3] } };
+    const out = mirrorActorSpec(solo, { M: rotation(180), center: [0, 0], move: [0.5, 1.5] });
+    expect(out.root).toEqual([0.5, 1.5]); // il bacino finisce dove gli si dice
+    expect(out.yaw).toBe(180);
+    expect(out.feet.r).toEqual([0.4, 1.3, 0, 180]); // girato e poi spostato
+    expect(out.feet.l).toEqual([0.6, 1.7, 0, -150]);
+    expect(out.hands.r).toEqual([0.3, 1, 1.2]); // la quota non si tocca
+  });
+
+  it('rotazione di zero gradi con spostamento: traslazione pura', () => {
+    const solo = { root: [0, 0], yaw: 25, feet: { r: [0.1, 0.2, 0, 25] } };
+    const out = mirrorActorSpec(solo, { M: rotation(0), center: [0, 0], move: [1, 2] });
+    expect(out.root).toEqual([1, 2]);
+    expect(out.yaw).toBe(25);
+    expect(out.feet.r).toEqual([1.1, 2.2, 0, 25]);
   });
 });

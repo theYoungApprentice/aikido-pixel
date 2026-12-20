@@ -47,8 +47,13 @@ let current = null; // voce di catalogo selezionata
 
 function render() {
   const s = player.sample();
-  tori.applyPose(s.tori, s);
-  uke.applyPose(s.uke, s);
+  // Un'animazione puo' avere un attore solo (i movimenti base, tai sabaki: si fanno da soli). Chi non
+  // c'e' viene nascosto invece di essere messo in posa con dati che non esistono.
+  for (const [name, actor] of [['tori', tori], ['uke', uke]]) {
+    const presente = player.anim.actors.includes(name);
+    actor.group.visible = presente;
+    if (presente) actor.applyPose(s[name], s);
+  }
   contacts.set(s.contacts);
   updateTransportUi(s);
   followHands();

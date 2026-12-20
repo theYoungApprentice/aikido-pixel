@@ -1,0 +1,489 @@
+{
+  "schemaVersion": 1,
+  "id": "kaiten",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Kaiten",
+  "note": "Giro sul posto attorno al piede DIETRO: il sinistro resta piantato e il destro passa in arco, mentre il bacino ruota di 180 gradi. Differenza con il tenkan: li' il perno e' il piede davanti, qui quello dietro, e il bacino gira dall'altra parte. Anche qui davanti resta il destro. ATTENZIONE: alcune scuole chiamano kaiten quello che qui e' ushiro-tenkan. BOZZA generata da web/scripts/authoring/tai-sabaki.mjs: la pedana non viene da un video ne' da una lezione, va rivista con l'istruttore e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "label": "Migi-hanmi: destro avanti",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.86,
+            0
+          ],
+          "spine": [
+            0,
+            1.076,
+            0.015
+          ],
+          "neck": [
+            0,
+            1.419,
+            0.039
+          ],
+          "head": [
+            0,
+            1.518,
+            0.071
+          ],
+          "lShoulder": [
+            0.191,
+            1.312,
+            0.077
+          ],
+          "lElbow": [
+            0.201,
+            1.062,
+            0.065
+          ],
+          "lWrist": [
+            0.099,
+            0.988,
+            0.3
+          ],
+          "rShoulder": [
+            -0.191,
+            1.312,
+            0.077
+          ],
+          "rElbow": [
+            -0.202,
+            1.076,
+            0.161
+          ],
+          "rWrist": [
+            -0.139,
+            1.058,
+            0.42
+          ],
+          "lHip": [
+            0.109,
+            0.854,
+            0
+          ],
+          "lKnee": [
+            0.158,
+            0.444,
+            0.065
+          ],
+          "lAnkle": [
+            0.201,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.301,
+            0.008,
+            -0.084
+          ],
+          "rHip": [
+            -0.109,
+            0.854,
+            0
+          ],
+          "rKnee": [
+            -0.132,
+            0.505,
+            0.228
+          ],
+          "rAnkle": [
+            -0.161,
+            0.071,
+            0.28
+          ],
+          "rToe": [
+            -0.161,
+            0.008,
+            0.405
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.4,
+      "label": "Il bacino gira attorno al sinistro, il destro si alleggerisce",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.239,
+            0.86,
+            0.093
+          ],
+          "spine": [
+            0.252,
+            1.076,
+            0.101
+          ],
+          "neck": [
+            0.273,
+            1.419,
+            0.113
+          ],
+          "head": [
+            0.3,
+            1.518,
+            0.128
+          ],
+          "lShoulder": [
+            0.401,
+            1.312,
+            -0.034
+          ],
+          "lElbow": [
+            0.438,
+            1.067,
+            -0.073
+          ],
+          "lWrist": [
+            0.548,
+            0.988,
+            0.157
+          ],
+          "rShoulder": [
+            0.21,
+            1.312,
+            0.296
+          ],
+          "rElbow": [
+            0.284,
+            1.075,
+            0.328
+          ],
+          "rWrist": [
+            0.533,
+            1.058,
+            0.422
+          ],
+          "lHip": [
+            0.294,
+            0.854,
+            -0.001
+          ],
+          "lKnee": [
+            0.374,
+            0.444,
+            -0.011
+          ],
+          "lAnkle": [
+            0.2,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.243,
+            0.008,
+            -0.043
+          ],
+          "rHip": [
+            0.184,
+            0.854,
+            0.187
+          ],
+          "rKnee": [
+            0.37,
+            0.505,
+            0.322
+          ],
+          "rAnkle": [
+            0.401,
+            0.071,
+            0.372
+          ],
+          "rToe": [
+            0.509,
+            0.008,
+            0.435
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.75,
+      "label": "Il destro passa in arco, a meta' del giro",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.439,
+            0.86,
+            -0.067
+          ],
+          "spine": [
+            0.452,
+            1.076,
+            -0.075
+          ],
+          "neck": [
+            0.473,
+            1.419,
+            -0.087
+          ],
+          "head": [
+            0.5,
+            1.518,
+            -0.102
+          ],
+          "lShoulder": [
+            0.41,
+            1.312,
+            -0.27
+          ],
+          "lElbow": [
+            0.42,
+            1.092,
+            -0.39
+          ],
+          "lWrist": [
+            0.649,
+            0.988,
+            -0.302
+          ],
+          "rShoulder": [
+            0.601,
+            1.312,
+            0.06
+          ],
+          "rElbow": [
+            0.834,
+            1.29,
+            -0.031
+          ],
+          "rWrist": [
+            0.872,
+            1.058,
+            -0.157
+          ],
+          "lHip": [
+            0.384,
+            0.854,
+            -0.161
+          ],
+          "lKnee": [
+            0.416,
+            0.444,
+            -0.236
+          ],
+          "lAnkle": [
+            0.2,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.318,
+            0.008,
+            -0.118
+          ],
+          "rHip": [
+            0.494,
+            0.854,
+            0.027
+          ],
+          "rKnee": [
+            0.703,
+            0.505,
+            -0.067
+          ],
+          "rAnkle": [
+            0.761,
+            0.071,
+            -0.068
+          ],
+          "rToe": [
+            0.87,
+            0.008,
+            -0.13
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.1,
+      "label": "Giro chiuso: 180 gradi, destro ancora davanti ma dall'altra parte",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.4,
+            0.86,
+            -0.32
+          ],
+          "spine": [
+            0.4,
+            1.076,
+            -0.335
+          ],
+          "neck": [
+            0.4,
+            1.419,
+            -0.359
+          ],
+          "head": [
+            0.4,
+            1.518,
+            -0.391
+          ],
+          "lShoulder": [
+            0.209,
+            1.312,
+            -0.397
+          ],
+          "lElbow": [
+            0.157,
+            1.212,
+            -0.621
+          ],
+          "lWrist": [
+            0.301,
+            0.988,
+            -0.62
+          ],
+          "rShoulder": [
+            0.591,
+            1.312,
+            -0.397
+          ],
+          "rElbow": [
+            0.629,
+            1.29,
+            -0.643
+          ],
+          "rWrist": [
+            0.539,
+            1.058,
+            -0.74
+          ],
+          "lHip": [
+            0.291,
+            0.854,
+            -0.32
+          ],
+          "lKnee": [
+            0.242,
+            0.444,
+            -0.385
+          ],
+          "lAnkle": [
+            0.199,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.28,
+            0.008,
+            -0.256
+          ],
+          "rHip": [
+            0.509,
+            0.854,
+            -0.32
+          ],
+          "rKnee": [
+            0.532,
+            0.505,
+            -0.548
+          ],
+          "rAnkle": [
+            0.561,
+            0.071,
+            -0.6
+          ],
+          "rToe": [
+            0.561,
+            0.008,
+            -0.725
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    }
+  ],
+  "camera": [
+    3.2,
+    2.2,
+    3.2
+  ]
+}

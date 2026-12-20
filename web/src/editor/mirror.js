@@ -21,6 +21,15 @@ const r3 = (n) => (Math.round(n * 1000) / 1000) || 0;
 /** Mezzo giro attorno all'asse verticale: destra resta destra (ai-hanmi). */
 export const HALF_TURN = [-1, 0, 0, -1];
 
+/** Rotazione di `deg` gradi attorno all'asse verticale: non ribalta i lati. */
+export function rotation(deg) {
+  const a = deg / DEG;
+  const c = Math.cos(a);
+  const s = Math.sin(a);
+  // Sul piano (x, z) con yaw misurato da +Z: la stessa convenzione di `frame()` nel builder.
+  return [c, s, -s, c];
+}
+
 /** Riflessione nel piano verticale di normale orizzontale `n` (versore [x, z]): ribalta i lati. */
 export function reflection(n) {
   const l = Math.hypot(n[0], n[1]) || 1;
@@ -36,8 +45,10 @@ export const otherJoint = (j) => (j[0] === 'r' ? `l${j.slice(1)}` : (j[0] === 'l
 /**
  * Posa di `src` (spec di un attore in un keyframe) portata davanti all'altro.
  *
- * - `M`        HALF_TURN oppure reflection(n)
+ * - `M`        HALF_TURN, reflection(n) oppure rotation(gradi)
  * - `center`   punto [x, z] attorno a cui si opera (di norma il punto di mezzo fra i due bacini)
+ * - `move`     spostamento [dx, dz] applicato DOPO la rotazione: serve a portare una posa presa da un
+ *              altro file dove la si vuole, senza rifarne i conti a mano
  * - `swap`     true per la riflessione: scambia destra e sinistra (anche nei giunti a cui la mano si appoggia)
  * - `actors`   rinomina gli attori citati negli appoggi, es. { tori: 'uke', uke: 'tori' }: una mano che
  *              appoggiava sul polso di uke, copiata su uke, deve appoggiare su quello di tori — se no
@@ -45,10 +56,10 @@ export const otherJoint = (j) => (j[0] === 'r' ? `l${j.slice(1)}` : (j[0] === 'l
  *
  * Restituisce la spec trasformata. Non tocca l'originale.
  */
-export function mirrorActorSpec(src, { M, center, swap = false, actors = {} }) {
+export function mirrorActorSpec(src, { M, center, move = [0, 0], swap = false, actors = {} }) {
   const pt2 = (p) => {
     const d = apply2(M, [p[0] - center[0], p[1] - center[1]]);
-    return [r3(center[0] + d[0]), r3(center[1] + d[1])];
+    return [r3(center[0] + d[0] + move[0]), r3(center[1] + d[1] + move[1])];
   };
   const pt3 = (p) => {
     const xz = pt2([p[0], p[2]]);

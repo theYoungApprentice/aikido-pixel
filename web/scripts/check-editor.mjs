@@ -668,6 +668,61 @@ try {
   check(near(arrived.t, 2.08, 0.001), 'si entra sul keyframe che si stava guardando, non sul primo',
     `keyframe ${arrived.kf}, t=${arrived.t}`);
 
+  // 12. soggetto singolo: i tai sabaki hanno un attore solo. Il viewer deve mostrarne uno e nascondere
+  // l'altro, e l'editor deve poterli correggere come le tecniche a due.
+  await page.goto(`${server.resolvedUrls.local[0]}?edit=1&anim=${encodeURIComponent('move/tenkan')}`);
+  await ready();
+  const solo = await page.evaluate(() => ({
+    attori: window.__app.editor.spec.actors,
+    keyframes: window.__app.editor.spec.keyframes.length,
+    toriVisibile: window.__app.tori.group.visible,
+    ukeVisibile: window.__app.uke.group.visible,
+    errori: window.__app.editor.errors,
+    maniglie: [...window.__app.editor.handles.items.keys()].length,
+    yawFine: window.__app.editor.spec.keyframes.at(-1).tori.yaw,
+  }));
+  check(solo.attori.length === 1 && solo.attori[0] === 'tori' && solo.keyframes === 4,
+    'un movimento base si apre con un attore solo', `${solo.attori.join(',')}, ${solo.keyframes} keyframe`);
+  check(solo.toriVisibile && !solo.ukeVisibile, 'nella scena c\'e\' solo chi l\'animazione contiene',
+    `tori ${solo.toriVisibile}, uke ${solo.ukeVisibile}`);
+  check(solo.errori.length === 0 && solo.maniglie === 14,
+    'il tenkan e\' valido e si corregge con tutte le maniglie', `${solo.maniglie} maniglie, ${solo.errori.length} errori`);
+  check(solo.yawFine === 180, 'il tenkan gira di mezzo giro', `bacino a ${solo.yawFine}° alla fine`);
+
+  // 13. il giro completo: il tai sabaki finisce dentro la tecnica a due, sull'attore scelto.
+  await page.goto(`${server.resolvedUrls.local[0]}?edit=1&anim=${encodeURIComponent(ANIM)}`);
+  await ready();
+  const importato = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.actor = 'uke';
+    ed.selectKeyframe(0);
+    const inElenco = ed.library.map((s) => `${s.kind}/${s.id}`);
+    ed.libSel = 'move/tenkan';
+    ed.libKf = 3; // la fine del tenkan
+    const prima = { root: [...ed.spec.keyframes[0].uke.root], yaw: ed.spec.keyframes[0].uke.yaw,
+      piedi: JSON.stringify(ed.spec.keyframes[0].uke.feet) };
+    await ed.importPose(true);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const dopo = { root: [...ed.spec.keyframes[0].uke.root], yaw: ed.spec.keyframes[0].uke.yaw,
+      piedi: JSON.stringify(ed.spec.keyframes[0].uke.feet), errori: ed.errors.length,
+      attori: ed.spec.actors.length };
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.actor = 'tori';
+    return { inElenco, prima, dopo };
+  });
+  check(['tenkan', 'kaiten', 'tenshin', 'irimi-tenkan', 'ushiro-tenkan']
+    .every((m) => importato.inElenco.includes(`move/${m}`)),
+    'i cinque tai sabaki sono nell\'elenco da cui si importa', `${importato.inElenco.length} voci`);
+  const stessaDirezione = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180) < 1;
+  check(JSON.stringify(importato.dopo.root) === JSON.stringify(importato.prima.root)
+    && stessaDirezione(importato.dopo.yaw, importato.prima.yaw),
+    'la posa importata resta dove l\'attore si trovava (stesso punto, stesso verso)',
+    `bacino ${JSON.stringify(importato.dopo.root)} a ${importato.dopo.yaw}° (era ${importato.prima.yaw}°, stessa direzione)`);
+  check(importato.dopo.piedi !== importato.prima.piedi && importato.dopo.errori === 0
+    && importato.dopo.attori === 2,
+    'ma i piedi sono quelli del movimento importato, e la tecnica a due resta valida',
+    `${importato.dopo.errori} errori`);
+
   if (shot) {
     await page.evaluate(() => { window.__app.editor.selectKeyframe(12); });
     await page.waitForTimeout(500);

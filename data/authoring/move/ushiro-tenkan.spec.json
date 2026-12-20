@@ -1,0 +1,363 @@
+{
+  "schemaVersion": 1,
+  "id": "ushiro-tenkan",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Ushiro-tenkan",
+  "note": "Giro all'indietro: il destro fa un passo indietro passando dietro il sinistro, che resta piantato, e il bacino ruota di 180 gradi. Alla fine il sinistro e' il piede davanti (hidari-hanmi), perche' e' il destro ad essere andato dietro. BOZZA generata da web/scripts/authoring/tai-sabaki.mjs: la pedana non viene da un video ne' da una lezione, va rivista con l'istruttore e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "id": "start",
+      "label": "Migi-hanmi: destro avanti",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.16,
+            0.28,
+            0,
+            0
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0,
+            0.05,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.14,
+            1.06,
+            0.42
+          ],
+          "l": [
+            0.1,
+            0.99,
+            0.3
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 0.45,
+      "minor": true,
+      "label": "Il destro si stacca e comincia a passare dietro il sinistro",
+      "tori": {
+        "root": [
+          -0.122,
+          -0.161
+        ],
+        "yaw": 60,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.361,
+            -0.068,
+            0,
+            7
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            20
+          ]
+        },
+        "knee": {
+          "r": [
+            0.8660254037844386,
+            0.05,
+            0.5000000000000001
+          ],
+          "l": [
+            0.8660254037844386,
+            0.05,
+            0.5000000000000001
+          ]
+        },
+        "hands": {
+          "r": [
+            0.172,
+            1.06,
+            0.17
+          ],
+          "l": [
+            0.188,
+            0.99,
+            -0.098
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 0.8,
+      "minor": true,
+      "label": "Il corpo e' a meta' del giro, il destro arretra",
+      "tori": {
+        "root": [
+          0.038,
+          0.119
+        ],
+        "yaw": 120,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.001,
+            0.372,
+            0,
+            67
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            80
+          ]
+        },
+        "knee": {
+          "r": [
+            0.8660254037844387,
+            0.05,
+            -0.4999999999999998
+          ],
+          "l": [
+            0.8660254037844387,
+            0.05,
+            -0.4999999999999998
+          ]
+        },
+        "hands": {
+          "r": [
+            0.472,
+            1.06,
+            0.03
+          ],
+          "l": [
+            0.248,
+            0.99,
+            -0.118
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 1.1,
+      "id": "end",
+      "label": "Passo indietro chiuso: 180 gradi, sinistro davanti (hidari-hanmi)",
+      "tori": {
+        "root": [
+          0.36,
+          0.12
+        ],
+        "yaw": 180,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            0.56,
+            0.28,
+            0,
+            127
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            150
+          ]
+        },
+        "knee": {
+          "r": [
+            1.2246467991473532e-16,
+            0.05,
+            -1
+          ],
+          "l": [
+            1.2246467991473532e-16,
+            0.05,
+            -1
+          ]
+        },
+        "hands": {
+          "r": [
+            0.5,
+            1.06,
+            -0.3
+          ],
+          "l": [
+            0.26,
+            0.99,
+            -0.18
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "camera": [
+    3.2,
+    2.2,
+    3.2
+  ]
+}

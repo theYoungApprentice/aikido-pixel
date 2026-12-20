@@ -1,0 +1,489 @@
+{
+  "schemaVersion": 1,
+  "id": "ushiro-tenkan",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Ushiro-tenkan",
+  "note": "Giro all'indietro: il destro fa un passo indietro passando dietro il sinistro, che resta piantato, e il bacino ruota di 180 gradi. Alla fine il sinistro e' il piede davanti (hidari-hanmi), perche' e' il destro ad essere andato dietro. BOZZA generata da web/scripts/authoring/tai-sabaki.mjs: la pedana non viene da un video ne' da una lezione, va rivista con l'istruttore e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "label": "Migi-hanmi: destro avanti",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.86,
+            0
+          ],
+          "spine": [
+            0,
+            1.076,
+            0.015
+          ],
+          "neck": [
+            0,
+            1.419,
+            0.039
+          ],
+          "head": [
+            0,
+            1.518,
+            0.071
+          ],
+          "lShoulder": [
+            0.191,
+            1.312,
+            0.077
+          ],
+          "lElbow": [
+            0.201,
+            1.062,
+            0.065
+          ],
+          "lWrist": [
+            0.099,
+            0.988,
+            0.3
+          ],
+          "rShoulder": [
+            -0.191,
+            1.312,
+            0.077
+          ],
+          "rElbow": [
+            -0.202,
+            1.076,
+            0.161
+          ],
+          "rWrist": [
+            -0.139,
+            1.058,
+            0.42
+          ],
+          "lHip": [
+            0.109,
+            0.854,
+            0
+          ],
+          "lKnee": [
+            0.158,
+            0.444,
+            0.065
+          ],
+          "lAnkle": [
+            0.201,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.301,
+            0.008,
+            -0.084
+          ],
+          "rHip": [
+            -0.109,
+            0.854,
+            0
+          ],
+          "rKnee": [
+            -0.132,
+            0.505,
+            0.228
+          ],
+          "rAnkle": [
+            -0.161,
+            0.071,
+            0.28
+          ],
+          "rToe": [
+            -0.161,
+            0.008,
+            0.405
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.45,
+      "label": "Il destro si stacca e comincia a passare dietro il sinistro",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            -0.122,
+            0.86,
+            -0.161
+          ],
+          "spine": [
+            -0.109,
+            1.076,
+            -0.153
+          ],
+          "neck": [
+            -0.088,
+            1.419,
+            -0.141
+          ],
+          "head": [
+            -0.061,
+            1.518,
+            -0.126
+          ],
+          "lShoulder": [
+            0.04,
+            1.312,
+            -0.288
+          ],
+          "lElbow": [
+            0.077,
+            1.067,
+            -0.327
+          ],
+          "lWrist": [
+            0.187,
+            0.988,
+            -0.097
+          ],
+          "rShoulder": [
+            -0.151,
+            1.312,
+            0.042
+          ],
+          "rElbow": [
+            -0.077,
+            1.075,
+            0.074
+          ],
+          "rWrist": [
+            0.172,
+            1.058,
+            0.168
+          ],
+          "lHip": [
+            -0.067,
+            0.854,
+            -0.255
+          ],
+          "lKnee": [
+            0.142,
+            0.505,
+            -0.161
+          ],
+          "lAnkle": [
+            0.2,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.243,
+            0.008,
+            -0.043
+          ],
+          "rHip": [
+            -0.177,
+            0.854,
+            -0.067
+          ],
+          "rKnee": [
+            -0.145,
+            0.444,
+            0.008
+          ],
+          "rAnkle": [
+            -0.361,
+            0.071,
+            -0.068
+          ],
+          "rToe": [
+            -0.346,
+            0.008,
+            0.057
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.8,
+      "label": "Il corpo e' a meta' del giro, il destro arretra",
+      "minor": true,
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.038,
+            0.86,
+            0.119
+          ],
+          "spine": [
+            0.051,
+            1.076,
+            0.111
+          ],
+          "neck": [
+            0.072,
+            1.419,
+            0.099
+          ],
+          "head": [
+            0.099,
+            1.518,
+            0.084
+          ],
+          "lShoulder": [
+            0.009,
+            1.312,
+            -0.084
+          ],
+          "lElbow": [
+            0.019,
+            1.092,
+            -0.204
+          ],
+          "lWrist": [
+            0.248,
+            0.988,
+            -0.116
+          ],
+          "rShoulder": [
+            0.2,
+            1.312,
+            0.246
+          ],
+          "rElbow": [
+            0.433,
+            1.29,
+            0.155
+          ],
+          "rWrist": [
+            0.471,
+            1.058,
+            0.029
+          ],
+          "lHip": [
+            -0.017,
+            0.854,
+            0.025
+          ],
+          "lKnee": [
+            0.169,
+            0.505,
+            -0.11
+          ],
+          "lAnkle": [
+            0.2,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.323,
+            0.008,
+            -0.139
+          ],
+          "rHip": [
+            0.093,
+            0.854,
+            0.213
+          ],
+          "rKnee": [
+            0.173,
+            0.444,
+            0.223
+          ],
+          "rAnkle": [
+            -0.001,
+            0.071,
+            0.372
+          ],
+          "rToe": [
+            0.115,
+            0.008,
+            0.421
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.1,
+      "label": "Passo indietro chiuso: 180 gradi, sinistro davanti (hidari-hanmi)",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0.36,
+            0.86,
+            0.12
+          ],
+          "spine": [
+            0.36,
+            1.076,
+            0.105
+          ],
+          "neck": [
+            0.36,
+            1.419,
+            0.081
+          ],
+          "head": [
+            0.36,
+            1.518,
+            0.049
+          ],
+          "lShoulder": [
+            0.169,
+            1.312,
+            0.043
+          ],
+          "lElbow": [
+            0.117,
+            1.212,
+            -0.181
+          ],
+          "lWrist": [
+            0.261,
+            0.988,
+            -0.18
+          ],
+          "rShoulder": [
+            0.551,
+            1.312,
+            0.043
+          ],
+          "rElbow": [
+            0.589,
+            1.29,
+            -0.203
+          ],
+          "rWrist": [
+            0.499,
+            1.058,
+            -0.3
+          ],
+          "lHip": [
+            0.251,
+            0.854,
+            0.12
+          ],
+          "lKnee": [
+            0.228,
+            0.505,
+            -0.108
+          ],
+          "lAnkle": [
+            0.199,
+            0.071,
+            -0.16
+          ],
+          "lToe": [
+            0.262,
+            0.008,
+            -0.269
+          ],
+          "rHip": [
+            0.469,
+            0.854,
+            0.12
+          ],
+          "rKnee": [
+            0.518,
+            0.444,
+            0.055
+          ],
+          "rAnkle": [
+            0.561,
+            0.071,
+            0.28
+          ],
+          "rToe": [
+            0.661,
+            0.008,
+            0.204
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          },
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          }
+        }
+      },
+      "contacts": []
+    }
+  ],
+  "camera": [
+    3.2,
+    2.2,
+    3.2
+  ]
+}

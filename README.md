@@ -50,6 +50,49 @@ Gli angoli sono per articolazione e si possono ritoccare per tecnica:
 portato con IK a far appoggiare il palmo; nel viewer la mano resta sull'arto anche tra due keyframe e
 le dita si chiudono finché toccano l'arto.
 
+## Movimenti base: lavorare con un soggetto solo
+
+Una spec puo' avere **un attore solo** (`actors: ['tori']`): nel viewer compare un corpo e l'altro resta
+nascosto, nell'editor si corregge come una tecnica a due. Serve per i movimenti base, che si fanno da
+soli, e per costruire una posizione una volta e riusarla.
+
+I cinque tai sabaki del 6° kyu ci sono gia', generati da `web/scripts/authoring/tai-sabaki.mjs`
+(`npm run build:poses` per compilarli): **Tenkan, Kaiten, Tenshin, Irimi-tenkan, Ushiro-tenkan**. Irimi da
+solo non e' una voce del programma: e' il keyframe `irimi` dentro irimi-tenkan.
+
+Ogni movimento e' una tabella di passi — quale piede si muove, dove arriva, di quanto gira il bacino —
+con due primitive che evitano di indovinare dove finisce il corpo:
+
+- `about: 'r' | 'l'` — il giro e' una **rotazione rigida attorno al piede piantato**, che e' quello che un
+  tenkan fa. Conseguenza misurata sulle caviglie: una rotazione rigida lascia davanti **lo stesso piede**,
+  perche' la guardia gira tutta insieme al corpo. Scritto a mano con uno spostamento indovinato del
+  bacino, invece, le gambe si incrociavano (misurato: caviglie a −31 cm sul lato).
+- `place: { foot, ruolo }` — il bacino si ricava **dal piede fermo**, in modo che quel piede risulti
+  davanti o dietro. Serve quando il movimento e' definito da come finisce ("il destro passa dietro, quindi
+  davanti resta il sinistro"), come in ushiro-tenkan.
+
+**Sono bozze, e la pedana non viene ne' da un video ne' da una lezione**: e' quella che conosco io,
+scritta per essere corretta in mezzo minuto. Da rivedere con l'istruttore. Dove le scuole divergono di
+piu': kaiten e ushiro-tenkan (qui il primo e' il giro attorno al piede dietro, il secondo il passo
+indietro del destro; diverse scuole chiamano kaiten il secondo).
+
+Verificato sulle pose compilate: bacino 0° → 180° (45° per tenshin), nessuna gamba incrociata, nessuna
+compenetrazione, nessun polso fuori portata; il piede davanti resta il destro in tutti tranne
+ushiro-tenkan, dove passa al sinistro come dichiarato.
+
+### Riusarli in una tecnica a due
+
+Nell'editor, sezione **"importa una posa su &lt;attore&gt;"**: si sceglie il file (i movimenti base sono
+marcati "solo"), il keyframe, e si importa sull'attore selezionato in due modi.
+
+- **"qui dov'è"**: la posa viene portata dove l'attore si trova adesso — stesso punto e stesso verso del
+  bacino, il resto ruotato e traslato di conseguenza (`rotation` + `move` in `mirror.js`). E' il modo
+  normale: dai a uke la pedana del tenkan senza spostarlo dal suo posto.
+- **"com'era"**: la posa nel punto del tatami in cui stava nel suo file.
+
+L'import **sostituisce** la posa dell'attore (i campi che aveva e la posa nuova no vanno a null) e
+rinomina gli attori citati negli appoggi, cosi' una mano appoggiata non finisce appoggiata a se stessa.
+
 ## Editor manuale delle pose (dal browser)
 
 `npx vite` e poi `?edit=1` (o il bottone **Editor pose** nella riga delle opzioni del viewer, che porta li'
@@ -286,6 +329,7 @@ npm install
 npx vite                                 # viewer in sviluppo
 npm test                                 # unit test (scheletro, schema, prese, mani, player, palette)
 node scripts/authoring/ikkyo-omote.mjs   # rigenera la spec di ikkyo omote
+node scripts/authoring/tai-sabaki.mjs   # rigenera le spec dei cinque tai sabaki (un attore solo)
 npm run build:poses                      # compila le spec (avvisa su portata, prese, gambe incrociate)
 npm run check:pixel                      # verifica palette + snapshot con Chromium headless
 npm run check:editor                     # verifica l'editor manuale delle pose (?edit=1) in Chromium headless
@@ -314,6 +358,7 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
 ## Stato
 
 - Task 1–4 completati; corpo e mani rifatti su modello riggato (MPFB) dopo la revisione dell'istruttore.
+- Cinque movimenti base (tai sabaki del 6° kyu) a soggetto singolo, bozze da rivedere: vedi "Movimenti base".
 - Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 19 keyframe, con fasi e regole)
   e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni dell'istruttore, da rivedere.
 - **Risolutore di traiettoria** (`solver/`, Drake): la fase di raccolta (1,69–2,72 s) e' risolta come un
@@ -324,7 +369,7 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 71 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 78 controlli in
   Chromium headless, tutti verdi.
 - `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole

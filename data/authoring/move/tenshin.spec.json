@@ -1,0 +1,277 @@
+{
+  "schemaVersion": 1,
+  "id": "tenshin",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Tenshin",
+  "note": "Arretramento che apre la linea: il sinistro va indietro e di lato, il bacino ruota di circa 45 gradi e il destro gira sull'avampiede. Destro ancora davanti, corpo fuori linea. BOZZA generata da web/scripts/authoring/tai-sabaki.mjs: la pedana non viene da un video ne' da una lezione, va rivista con l'istruttore e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "id": "start",
+      "label": "Migi-hanmi: destro avanti",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.16,
+            0.28,
+            0,
+            0
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0,
+            0.05,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.14,
+            1.06,
+            0.42
+          ],
+          "l": [
+            0.1,
+            0.99,
+            0.3
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 0.45,
+      "minor": true,
+      "label": "Il peso va indietro, il bacino comincia ad aprirsi",
+      "tori": {
+        "root": [
+          0.1,
+          -0.2
+        ],
+        "yaw": 20,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.16,
+            0.28,
+            0,
+            20
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0.3420201433256687,
+            0.05,
+            0.9396926207859084
+          ],
+          "l": [
+            0.3420201433256687,
+            0.05,
+            0.9396926207859084
+          ]
+        },
+        "hands": {
+          "r": [
+            0.112,
+            1.06,
+            0.243
+          ],
+          "l": [
+            0.297,
+            0.99,
+            0.048
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 0.9,
+      "id": "end",
+      "label": "Il sinistro e' arretrato in diagonale: linea aperta di 45 gradi",
+      "tori": {
+        "root": [
+          0.25,
+          -0.45
+        ],
+        "yaw": 45,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.16,
+            0.28,
+            0,
+            45
+          ],
+          "l": [
+            0.278,
+            -0.705,
+            0,
+            98
+          ]
+        },
+        "knee": {
+          "r": [
+            0.7071067811865475,
+            0.05,
+            0.7071067811865476
+          ],
+          "l": [
+            0.7071067811865475,
+            0.05,
+            0.7071067811865476
+          ]
+        },
+        "hands": {
+          "r": [
+            0.448,
+            1.06,
+            -0.054
+          ],
+          "l": [
+            0.533,
+            0.99,
+            -0.309
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "camera": [
+    3.2,
+    2.2,
+    3.2
+  ]
+}

@@ -1,0 +1,449 @@
+{
+  "schemaVersion": 1,
+  "id": "irimi-tenkan",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Irimi-tenkan",
+  "note": "Prima irimi: il destro entra in avanti e appena fuori linea, il bacino avanza senza girare. Poi tenkan: il bacino gira di 180 gradi attorno al destro e il sinistro chiude l'arco. I primi due keyframe da soli sono l'irimi (il keyframe `irimi`). BOZZA generata da web/scripts/authoring/tai-sabaki.mjs: la pedana non viene da un video ne' da una lezione, va rivista con l'istruttore e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "id": "start",
+      "label": "Migi-hanmi: destro avanti",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.16,
+            0.28,
+            0,
+            0
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0,
+            0.05,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.14,
+            1.06,
+            0.42
+          ],
+          "l": [
+            0.1,
+            0.99,
+            0.3
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 0.6,
+      "id": "irimi",
+      "label": "Irimi: il destro entra in avanti e fuori linea, il bacino lo segue",
+      "tori": {
+        "root": [
+          -0.12,
+          0.5
+        ],
+        "yaw": 0,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.28,
+            0.78,
+            0,
+            0
+          ],
+          "l": [
+            0.2,
+            -0.16,
+            0,
+            53
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0,
+            0.05,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.26,
+            1.06,
+            0.92
+          ],
+          "l": [
+            -0.02,
+            0.99,
+            0.8
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 1,
+      "minor": true,
+      "label": "Il bacino comincia a girare attorno al destro entrato",
+      "tori": {
+        "root": [
+          -0.442,
+          0.501
+        ],
+        "yaw": 60,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.28,
+            0.78,
+            0,
+            20
+          ],
+          "l": [
+            -0.854,
+            -0.106,
+            0,
+            113
+          ]
+        },
+        "knee": {
+          "r": [
+            0.8660254037844386,
+            0.05,
+            0.5000000000000001
+          ],
+          "l": [
+            0.8660254037844386,
+            0.05,
+            0.5000000000000001
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.148,
+            1.06,
+            0.832
+          ],
+          "l": [
+            -0.132,
+            0.99,
+            0.564
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 1.35,
+      "minor": true,
+      "label": "Il sinistro e' a meta' dell'arco",
+      "tori": {
+        "root": [
+          -0.603,
+          0.781
+        ],
+        "yaw": 120,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.28,
+            0.78,
+            0,
+            70
+          ],
+          "l": [
+            -1.334,
+            0.834,
+            0,
+            173
+          ]
+        },
+        "knee": {
+          "r": [
+            0.8660254037844387,
+            0.05,
+            -0.4999999999999998
+          ],
+          "l": [
+            0.8660254037844387,
+            0.05,
+            -0.4999999999999998
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.169,
+            1.06,
+            0.692
+          ],
+          "l": [
+            -0.393,
+            0.99,
+            0.544
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 1.7,
+      "id": "end",
+      "label": "Tenkan chiuso: 180 gradi attorno al destro entrato",
+      "tori": {
+        "root": [
+          -0.441,
+          1.06
+        ],
+        "yaw": 180,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.28,
+            0.78,
+            0,
+            140
+          ],
+          "l": [
+            -0.76,
+            1.72,
+            0,
+            233
+          ]
+        },
+        "knee": {
+          "r": [
+            1.2246467991473532e-16,
+            0.05,
+            -1
+          ],
+          "l": [
+            1.2246467991473532e-16,
+            0.05,
+            -1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.301,
+            1.06,
+            0.64
+          ],
+          "l": [
+            -0.541,
+            0.99,
+            0.76
+          ]
+        },
+        "elbow": {
+          "r": [
+            -0.3,
+            -1,
+            0.1
+          ],
+          "l": [
+            0.3,
+            -1,
+            0.1
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "tegatana",
+            "palm": [
+              0.99,
+              0,
+              -0.139
+            ]
+          },
+          "l": {
+            "state": "tegatana",
+            "palm": [
+              -0.99,
+              0,
+              0.139
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "camera": [
+    3.2,
+    2.2,
+    3.2
+  ]
+}
