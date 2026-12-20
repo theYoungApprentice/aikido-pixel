@@ -44,8 +44,12 @@ const angle = (a, b) => Math.acos(Math.min(1, Math.max(-1, dot(norm(a), norm(b))
  * refs/spalla_braccio/ (medie di campioni, non limiti individuali: sono confronti, non validazioni):
  *  - elbowFlex[1] 145: coerente con la flessione attiva di Zwerus 2019 (medie 143-148); il passivo e' piu'
  *    ampio (147-153). elbowFlex[0] 8 NON e' anatomico: tiene definito il piano di flessione (vedi sotto).
- *  - pronation 175: arco totale dalla supinazione completa; coerente con la somma dei passivi di Zwerus
- *    (pronazione 82-87 + supinazione 88-93 = 170-180, derivata da noi) e un po' sopra l'attivo (163-170).
+ *  - pronation 180: arco totale dalla supinazione completa. E' il FONDO CORSA indicato dall'istruttore
+ *    (regola 13 di refs/ikkyo_descrizioni.md): palmo parallelo al pavimento con il pollice all'interno, una
+ *    posa che si raggiunge. Misurato su wristAngles, quella posa vale esattamente 180. Il valore sta dentro
+ *    l'intervallo della fonte: somma dei passivi di Zwerus (pronazione 82-87 + supinazione 88-93 = 170-180,
+ *    derivata da noi), sopra l'attivo (163-170). Era 175, cioe' il modello si fermava 5 gradi prima del
+ *    palmo piatto che l'istruttore indica come raggiungibile.
  *  - wristFlex: flessione 70 al centro delle medie di Fan 2019 (62-80); estensione -60 al limite basso delle
  *    medie di Fan (60-76), sotto i passivi di Schiefer 2015 (76-86): piu' stretto dei dati. Provato -70: il
  *    risolutore delle prese sceglie allora un braccio peggiore a 4.7 s (audit da 5 a 8 problemi, salto di 57
@@ -58,7 +62,7 @@ const angle = (a, b) => Math.acos(Math.min(1, Math.max(-1, dot(norm(a), norm(b))
 export const ARM_LIMITS = {
   elbowFlex: [8, 145], // un braccio vero non si blocca mai del tutto: il piano di flessione resta definito
   humeralTwist: [-95, 90], // STIMA, nessuna fonte
-  pronation: [-5, 175], // 0 = palmo supinato (in avanti con il braccio lungo il fianco), 175 = prono
+  pronation: [-5, 180], // 0 = palmo supinato (in avanti con il braccio lungo il fianco), 180 = prono
   wristFlex: [-60, 70], // estensione - / flessione + (verso il palmo)
   wristDev: [-35, 20], // deviazione ulnare - / radiale + (verso il pollice)
   shoulderBack: 40, // STIMA, nessuna fonte: omero al massimo 40 gradi dietro il piano frontale

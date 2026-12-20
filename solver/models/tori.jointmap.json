@@ -232,7 +232,7 @@
   "left_forearm_pron": {
    "anatomical": [
     -5,
-    175
+    180
    ],
    "zeroOffset": 63.2737
   },
@@ -316,7 +316,7 @@
   "right_forearm_pron": {
    "anatomical": [
     -5,
-    175
+    180
    ],
    "zeroOffset": 63.2737
   },

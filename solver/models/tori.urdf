@@ -122,12 +122,12 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- left_forearm_pron: [-68.27370846317994, 111.72629153682006] gradi - ARM_LIMITS.pronation (arm.js): arco pronazione+supinazione, somma dei passivi di Zwerus 2019. Il fondo corsa e' il palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13); traslato di 63.3 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
+  <!-- left_forearm_pron: [-68.27370846317994, 116.72629153682006] gradi - ARM_LIMITS.pronation (arm.js): arco pronazione+supinazione, somma dei passivi di Zwerus 2019. Il fondo corsa e' il palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13); traslato di 63.3 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_forearm_pron" type="revolute">
     <parent link="left_forearm"/><child link="left_forearm_rot"/>
     <origin xyz="0.1343 -0.1914 -0.1282" rpy="0 0 0"/>
     <axis xyz="0.5036 -0.7178 -0.4808"/>
-    <limit lower="-1.1916" upper="1.95" effort="100" velocity="10"/>
+    <limit lower="-1.1916" upper="2.0373" effort="100" velocity="10"/>
   </joint>
   <link name="left_hand">
       <inertial><mass value="1"/>
@@ -290,12 +290,12 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- right_forearm_pron: [-68.27370846317994, 111.72629153682006] gradi - ARM_LIMITS.pronation (arm.js): arco pronazione+supinazione, somma dei passivi di Zwerus 2019. Il fondo corsa e' il palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13); traslato di 63.3 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
+  <!-- right_forearm_pron: [-68.27370846317994, 116.72629153682006] gradi - ARM_LIMITS.pronation (arm.js): arco pronazione+supinazione, somma dei passivi di Zwerus 2019. Il fondo corsa e' il palmo parallelo al pavimento con il pollice all interno (istruttore, refs/ikkyo_descrizioni.md regola 13); traslato di 63.3 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_forearm_pron" type="revolute">
     <parent link="right_forearm"/><child link="right_forearm_rot"/>
     <origin xyz="-0.1343 -0.1914 -0.1282" rpy="0 0 0"/>
     <axis xyz="-0.5036 -0.7178 -0.4808"/>
-    <limit lower="-1.1916" upper="1.95" effort="100" velocity="10"/>
+    <limit lower="-1.1916" upper="2.0373" effort="100" velocity="10"/>
   </joint>
   <link name="right_hand">
       <inertial><mass value="1"/>

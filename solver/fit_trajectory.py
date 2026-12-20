@@ -15,6 +15,7 @@ Dati in ingresso:
 In uscita:
   solver/targets/traj-<intervallo>.json  la traiettoria risolta (q per nodo), da convertire con export_dense.py
 """
+import hashlib
 import json
 import sys
 import time
@@ -181,16 +182,38 @@ def step_bounds(plant, models, data):
     return step, dquat
 
 
+def model_signature(built=None):
+    """Impronta del modello cinematico: il contenuto dei due URDF.
+
+    Serve a non riusare un avvio salvato che appartiene a un modello diverso. Il controllo sul numero di
+    variabili non basta: quando sono cambiati gli ASSI e gli ZERI dei giunti (non il loro numero), gli
+    stessi 68 valori descrivono una posa completamente diversa, e il risolutore parte da una configurazione
+    assurda senza che niente lo segnali. Misurato: con l'avvio vecchio la prima passata non convergeva in
+    ore, mentre il corpo da solo raggiunge gli stessi bersagli in secondi (probe_single.py).
+    """
+    h = hashlib.sha1()
+    for name in ACTORS:
+        h.update((ROOT / "models" / f"{name}.urdf").read_bytes())
+    return h.hexdigest()[:12]
+
+
 def initial_guess(range_name, data, built):
     """Inizializzazione: una traiettoria gia' risolta se c'e', altrimenti la soluzione per fotogramma."""
     n = len(data["frames"])
+    sig = model_signature()
     for name, what in ((f"traj-{range_name}.json", "traiettoria di una esecuzione precedente"),
                        (f"fit-{range_name}.json", "soluzione per fotogramma")):
         saved = ROOT / "targets" / name
         if not saved.exists():
             continue
-        q = np.array(json.loads(saved.read_text())["q"], dtype=float)
+        blob = json.loads(saved.read_text())
+        q = np.array(blob["q"], dtype=float)
         if q.shape[0] == n and q.shape[1] == built[1].num_positions():
+            if blob.get("modello") != sig:
+                print(f"  {name} ignorato: e' stato prodotto con un altro modello "
+                      f"({blob.get('modello', 'senza impronta')} invece di {sig}). Gli stessi valori "
+                      f"descrivono un'altra posa, quindi non e' un avvio ma un punto a caso.")
+                continue
             print(f"inizializzazione: {name} ({what})")
             return q
         if q.shape[0] == n:
@@ -673,6 +696,10 @@ def main(range_name):
     out = ROOT / "targets" / f"traj-{range_name}.json"
     out.write_text(json.dumps({
         "id": data["id"], "from": data["from"], "to": data["to"], "hz": data["hz"],
+        # Impronta del modello con cui questi valori sono stati calcolati: senza, un avvio salvato viene
+        # riusato anche dopo che gli assi dei giunti sono cambiati, e gli stessi numeri descrivono un'altra
+        # posa (vedi model_signature).
+        "modello": model_signature(),
         "ok": bool(res["ok"]), "stato": res["stato"], "secondi": round(res["secondi"], 1),
         "violazioni": bad,
         "t": [r["t"] for r in m["nodi"]],
