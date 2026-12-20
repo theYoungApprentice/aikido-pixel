@@ -263,6 +263,43 @@ try {
   check(!existsSync(editsFile), 'il file delle correzioni viene tolto quando non c\'e\' piu\' niente dentro',
     cleared.msg);
 
+  // 10. cambiare tecnica dal menu del viewer non butta via le correzioni non salvate: le salva.
+  const switched = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(0);
+    ed.write('tori.hip', 0.81);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const dirty = !ed.saved;
+    const sel = document.querySelector('#selectors select[title="Tecnica / voce"]');
+    const other = [...sel.options].find((o) => o.value.endsWith('.resistenza'));
+    sel.value = other.value;
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const until = Date.now() + 120000;
+    while (Date.now() < until && (ed.entry?.key !== other.value || ed.pending)) {
+      await new Promise((r) => setTimeout(r, 100));
+    }
+    return { dirty, now: ed.entry?.key, keyframes: ed.spec?.keyframes.length };
+  });
+  check(switched.now?.endsWith('.resistenza'), 'dal menu si passa a un\'altra tecnica senza uscire dall\'editor',
+    `${switched.now}, ${switched.keyframes} keyframe`);
+  check(switched.dirty && existsSync(editsFile), 'le correzioni non salvate vengono salvate prima di cambiare tecnica');
+
+  // 11. come ci si arriva: dal viewer normale, con il bottone, senza ricordarsi il parametro nell'URL.
+  await page.goto(`${server.resolvedUrls.local[0]}?anim=${encodeURIComponent(ANIM)}&t=2.08`);
+  await page.waitForFunction(() => !!window.__app?.player, null, { timeout: 60000 });
+  const hasButton = await page.evaluate(() => !!document.querySelector('#options button:last-of-type'));
+  await page.click('#options button:has-text("Editor pose")');
+  await ready();
+  const arrived = await page.evaluate(() => ({
+    edit: new URLSearchParams(location.search).get('edit'),
+    anim: new URLSearchParams(location.search).get('anim'),
+    kf: window.__app.editor.kf,
+    t: window.__app.editor.spec.keyframes[window.__app.editor.kf].t,
+  }));
+  check(hasButton && arrived.edit === '1', 'dal viewer si entra in editing con un bottone', JSON.stringify(arrived.anim));
+  check(near(arrived.t, 2.08, 0.001), 'si entra sul keyframe che si stava guardando, non sul primo',
+    `keyframe ${arrived.kf}, t=${arrived.t}`);
+
   if (shot) {
     await page.evaluate(() => { window.__app.editor.selectKeyframe(12); });
     await page.waitForTimeout(500);

@@ -242,11 +242,25 @@ const viewButtons = [['iso', 'Vista 3/4'], ['front', 'Frontale'], ['side', 'Late
   .map(([name, text]) => el('button', { textContent: text, onclick: () => { followOn = false; zoomBtn.classList.remove('on'); stage.setView(name); } }));
 
 const zoomBtn = el('button', { textContent: 'Zoom mani', title: 'Segue le mani che afferrano, ingrandite', onclick: () => setFollow(!followOn) });
+// L'editor delle pose vive dietro ?edit=1 (carica il suo codice solo se serve): questo bottone ce la
+// porta senza doversi ricordare il parametro, tenendo la tecnica e l'istante che si stanno guardando.
+const editBtn = el('button', {
+  textContent: 'Editor pose',
+  title: 'Correggi le pose di questa tecnica a mano (serve il server di sviluppo)',
+  onclick: () => {
+    const q = new URLSearchParams(location.search);
+    q.set('edit', '1');
+    if (current) q.set('anim', current.key);
+    q.set('t', player.time.toFixed(2));
+    location.search = q.toString();
+  },
+});
 const contactsCheck = el('input', { type: 'checkbox', checked: false });
 contacts.setVisible(false);
 contactsCheck.addEventListener('change', () => contacts.setVisible(contactsCheck.checked));
 options.append(el('label', {}, pixelCheck, ' Pixelart'), resSel, el('span', { className: 'sep' }), ...viewButtons, zoomBtn,
   el('label', {}, contactsCheck, ' Linee di contatto'), el('span', { className: 'sep' }));
+if (params.get('edit') !== '1') options.append(editBtn);
 options.append(chips);
 
 // ---------------------------------------------------------------- avvio

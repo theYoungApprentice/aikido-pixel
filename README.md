@@ -49,10 +49,10 @@ le dita si chiudono finché toccano l'arto.
 
 ## Editor manuale delle pose (dal browser)
 
-`npx vite` e poi `?edit=1` (es. `http://localhost:5173/?edit=1&anim=combo/tachi.katate-dori-ai-hanmi.ikkyo`):
-si apre un pannello a destra per correggere le pose **guardandole**, invece di indovinare numeri in un
-generatore. Serve il server di sviluppo, perche' il browser da solo non scrive in `data/`
-(`web/scripts/authoring-server.mjs`).
+`npx vite` e poi `?edit=1` (o il bottone **Editor pose** nella riga delle opzioni del viewer, che porta li'
+tenendo tecnica e istante che si stanno guardando): si apre un pannello a destra per correggere le pose
+**guardandole**, invece di indovinare numeri in un generatore. Serve il server di sviluppo, perche' il
+browser da solo non scrive in `data/` (`web/scripts/authoring-server.mjs`).
 
 Che cosa modifica: la **spec di authoring**, non i giunti compilati. Siccome le spec sono generate da
 `scripts/authoring/*.mjs`, le correzioni non vanno dentro quel file (sparirebbero alla prima
@@ -103,10 +103,12 @@ Dettagli che contano:
   `data/poses`, altrimenti ogni compilazione ricaricherebbe la pagina in mezzo al lavoro.
 - Non si modificano da qui: fasi, regole e invarianti (stanno nel generatore, sono dichiarazioni sulla
   tecnica, non posizioni) e le tracce senza spec (`.solved`, `.cleanup`).
+- Cambiare tecnica dal menu con correzioni non salvate le salva da se' (non cambia quello che si vede: al
+  viewer arrivano solo con "Compila"); chiudere la pagina fa chiedere conferma al browser.
 
-`npm run check:editor` verifica in Chromium headless tutto il giro — carica la spec, corregge un campo,
-prende una maniglia con il puntatore, trascina, aggiunge e toglie uno step, salva, compila e controlla
-che la correzione sia nel file che legge il viewer — e rimette i file com'erano.
+`npm run check:editor` verifica in Chromium headless tutto il giro — entra dal bottone, carica la spec,
+corregge un campo, prende una maniglia con il puntatore, trascina, aggiunge e toglie uno step, salva,
+compila e controlla che la correzione sia nel file che legge il viewer — e rimette i file com'erano.
 
 ## Fasi e regole della tecnica
 
@@ -279,8 +281,9 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   31 (da li' in poi si muove il braccio, come da regola 13 dell'istruttore). Nessuna regola delle fasi
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
-- **Editor manuale delle pose** (Task 5): `?edit=1` nel viewer, maniglie trascinabili e correzioni salvate
-  a parte dalla spec generata. `npm run check:editor`: 32 controlli in Chromium headless, tutti verdi.
+- **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 37 controlli in
+  Chromium headless, tutti verdi.
 - `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole
   che la tecnica oggi viola; vanno riscritti sulle regole attuali, vedi `refs/problemi_e_soluzioni.md`

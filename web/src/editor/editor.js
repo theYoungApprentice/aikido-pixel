@@ -69,10 +69,17 @@ export class PoseEditor {
     document.body.append(this.panel);
     document.body.classList.add('editing');
     this.player.onChange(() => this.syncHandles());
+    window.addEventListener('beforeunload', (e) => {
+      if (!this.saved) e.preventDefault(); // correzioni non salvate: il browser chiede conferma
+    });
   }
 
   // ------------------------------------------------------------------ caricamento
   async open(entry) {
+    // Cambiare tecnica senza salvare butterebbe via le correzioni fatte: si salvano da se'. Non cambia
+    // niente di quello che si vede (le correzioni arrivano al viewer solo con "Compila"), e l'alternativa
+    // e' perdere mezz'ora di lavoro per aver toccato un menu.
+    if (this.entry && !this.saved && this.edits) await this.save();
     this.entry = entry;
     this.baseSpec = null;
     this.edits = null;
@@ -100,6 +107,17 @@ export class PoseEditor {
     this.baseSpec = data.spec;
     this.edits = data.edits ?? emptyEdits(data.spec.id);
     this.curKey = null;
+    // Si apre sul keyframe che si stava guardando nel viewer (il bottone "Editor pose" passa `t`),
+    // non sempre sul primo: chi arriva qui ha gia' visto il punto che non gli torna.
+    const wantT = Number(new URLSearchParams(location.search).get('t'));
+    if (Number.isFinite(wantT) && wantT > 0) {
+      const pre = applyEdits(this.baseSpec, this.edits);
+      let best = 0;
+      pre.spec.keyframes.forEach((kf, i) => {
+        if (Math.abs(kf.t - wantT) < Math.abs(pre.spec.keyframes[best].t - wantT)) best = i;
+      });
+      this.curKey = pre.keys[best];
+    }
     this.recompile();
     this.draw(`Spec caricata: ${this.spec.keyframes.length} keyframe.`);
   }
