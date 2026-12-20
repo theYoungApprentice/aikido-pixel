@@ -89,6 +89,32 @@ const edgePalmGeom = (ukePose, fr, up = 0.3) => {
 /** Lato dell'arto su cui appoggia la destra di tori, nel riferimento del bacino di tori. */
 const edgeSide = (fr, up = 0.3) => [-fr.f[0] * up, 1, -fr.f[1] * up];
 /**
+ * Palmo che corrisponde a una PRONO-SUPINAZIONE voluta, nella posa data: e' l'inverso di wristAngles.
+ * Il riferimento della supinazione e' cross(cerniera del gomito, avambraccio), e il palmo si ottiene
+ * ruotandolo attorno all'avambraccio dell'angolo voluto (il segno e' speculare fra i due lati, come in
+ * wristAngles).
+ *
+ * Perche' serve. Il movimento che l'istruttore descrive - «dovrebbe poi ruotare in senso opposto insieme
+ * all'avambraccio portando la mano verticale di taglio sul polso di uke» - e' una rotazione ARTICOLARE, e
+ * dichiararlo come direzione del palmo nel mondo non la controlla: a parita' di direzione la
+ * prono-supinazione cambia con l'orientamento dell'avambraccio. Misurato sui keyframe della raccolta, il
+ * palmo rivolto in basso [0,-1,0] vale 83 gradi a inizio giro, 57 a meta' e 169 a fine taglio. Per
+ * descrivere "la mano arriva al fondo corsa e poi torna" serve dire l'angolo, non la direzione.
+ */
+const palmAtPronation = (J, side, pronDeg) => {
+  const sb = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const cr = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const fore = unit(sb(J[`${side}Wrist`], J[`${side}Elbow`]));
+  const hinge = unit(cr(sb(J[`${side}Elbow`], J[`${side}Shoulder`]), sb(J[`${side}Wrist`], J[`${side}Elbow`])));
+  const sup = unit(cr(hinge, fore));
+  const a = (side === 'r' ? -pronDeg : pronDeg) * Math.PI / 180;
+  // Rodrigues: sup ruotato attorno all'avambraccio.
+  const kv = cr(fore, sup);
+  const kd = fore[0] * sup[0] + fore[1] * sup[1] + fore[2] * sup[2];
+  return unit(sup.map((x, i) => x * Math.cos(a) + kv[i] * Math.sin(a) + fore[i] * kd * (1 - Math.cos(a))))
+    .map(r3);
+};
+/**
  * Palmo che la destra di tori AVRA' quando appoggera' di taglio sul polso di uke, calcolato nella posa di
  * questo keyframe (stessa funzione che usa il viewer). Serve come palmo della mano ancora LIBERA nei
  * keyframe precedenti: dichiarando un palmo qualsiasi e poi passando all'appoggio, la mano ruotava attorno
