@@ -73,7 +73,9 @@ Nel pannello:
 
 - **maniglie nella scena**: una pallina per bacino, piedi (e ginocchio a terra), bersaglio dei polsi,
   verso del gomito, verso del palmo e lato dell'arto su cui appoggia la mano (`on`). Si prende con un
-  clic — si vedono anche attraverso i corpi — e si trascina con il gizmo di Three; "Inquadra" porta la
+  clic — si vedono anche attraverso i corpi — e **si trascina con il mouse** afferrando le frecce del
+  gizmo: mentre si tira si aggiornano i numeri del pannello e la camera non orbita, e si ricompila
+  quando si lascia (ricompilare a ogni pixel renderebbe il trascinamento a scatti). "Inquadra" porta la
   camera sulla maniglia scelta. Le direzioni hanno un filo che parte dalla loro ancora (spalla, polso,
   arto afferrato).
 - **numeri**: gli stessi campi in caselle (bacino, inclinazione, torsione, piedi, polsi, versi, stato
@@ -286,7 +288,7 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 39 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 45 controlli in
   Chromium headless, tutti verdi.
 - `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole

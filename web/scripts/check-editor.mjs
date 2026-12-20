@@ -122,6 +122,57 @@ try {
   const picked = await page.evaluate(() => window.__app.editor.handles.selected);
   check(picked === 'pelvis', 'un clic sulla pallina la seleziona (raycast sul canvas)', String(picked));
 
+  // 4a. il trascinamento VERO: premere sulla freccia del gizmo, muovere il mouse, lasciare. E' il gesto
+  // per cui l'editor esiste, quindi non basta chiamare la funzione che il gizmo richiama: qui si muove
+  // il puntatore sul serio. Si cerca prima a quale altezza sullo schermo sta la freccia verticale
+  // (TransformControls scrive in `control.axis` l'asse su cui si trova il puntatore).
+  let axisY = null;
+  for (let dy = 8; dy <= 90 && axisY === null; dy += 6) {
+    await page.mouse.move(pick.x, pick.y - dy);
+    if (await page.evaluate(() => window.__app.editor.handles.control.axis) === 'Y') axisY = pick.y - dy;
+  }
+  check(axisY !== null, 'selezionata la maniglia, il gizmo risponde al puntatore sulla freccia verticale',
+    axisY === null ? 'nessun asse trovato sotto il puntatore' : `freccia a ${(pick.y - axisY).toFixed(0)} px sopra la pallina`);
+  if (axisY !== null) {
+    const before = await page.evaluate(() => ({
+      hip: window.__app.editor.spec.keyframes[0].tori.hip,
+      cam: window.__app.stage.camera.position.toArray(),
+      saved: window.__app.editor.saved,
+    }));
+    await page.mouse.down();
+    await page.mouse.move(pick.x, axisY - 45, { steps: 10 });
+    const during = await page.evaluate(() => ({
+      campo: document.querySelector('[data-editor-key="tori.hip"]')?.value,
+      spec: window.__app.editor.spec.keyframes[0].tori.hip,
+      orbit: window.__app.stage.controls.enabled,
+    }));
+    await page.mouse.up();
+    await page.waitForFunction(() => !window.__app.editor.pending, null, { timeout: 120000 });
+    const after = await page.evaluate(() => ({
+      hip: window.__app.editor.spec.keyframes[0].tori.hip,
+      pelvi: window.__app.tori.jointPosition('pelvis').y,
+      cam: window.__app.stage.camera.position.toArray(),
+      saved: window.__app.editor.saved,
+    }));
+    check(after.hip > before.hip + 0.02, 'trascinando la freccia col mouse il bacino sale nella spec',
+      `da ${before.hip} a ${after.hip} m`);
+    check(near(after.pelvi, after.hip, 0.02), 'il corpo nella scena finisce dove dice la spec dopo il trascinamento',
+      `bacino a ${after.pelvi.toFixed(3)} m`);
+    check(Number(during.campo) > before.hip + 0.02 && during.spec === before.hip,
+      'mentre si trascina si aggiornano i numeri, e si ricompila solo quando si lascia',
+      `casella ${during.campo} con la spec ancora a ${during.spec}`);
+    check(during.orbit === false && after.cam.every((v, i) => near(v, before.cam[i], 1e-6)),
+      'durante il trascinamento la camera non orbita', `camera ${after.cam.map((v) => v.toFixed(2)).join(', ')}`);
+    check(!after.saved, 'dopo il trascinamento il pannello segnala che c\'e\' da salvare');
+    // Il trascinamento ha spostato il bacino a un'altra altezza: i controlli che seguono parlano della
+    // correzione scritta al punto 2, quindi si rimette quella.
+    await page.evaluate(async () => {
+      const ed = window.__app.editor;
+      ed.write('tori.hip', 0.78);
+      while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    });
+  }
+
   const dragged = await page.evaluate(async () => {
     const ed = window.__app.editor;
     const mesh = ed.handles.items.get('hands.r').mesh;
