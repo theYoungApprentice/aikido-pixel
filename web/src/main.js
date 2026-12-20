@@ -269,7 +269,7 @@ fillAttacks();
 // passando dal server di sviluppo (scripts/authoring-server.mjs), quindi funziona solo con `npx vite`.
 if (params.get('edit') === '1') {
   const { PoseEditor } = await import('./editor/editor.js');
-  editor = new PoseEditor({ stage, player, pixel, pixelCheck, render });
+  editor = new PoseEditor({ stage, player, pixel, pixelCheck, actors: { tori, uke } });
 }
 const wanted = params.get('anim'); // es. ?anim=combo/tachi.katate-dori-ai-hanmi.ikkyo&t=2.4
 const all = [...combos, ...moves, ...attackList, ...extras];

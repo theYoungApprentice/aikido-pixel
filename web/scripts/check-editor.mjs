@@ -177,6 +177,25 @@ try {
   check(keepFocus.key === 'tori.yaw', 'dopo il ricalcolo il fuoco resta nella casella in cui si scriveva',
     String(keepFocus.key));
 
+  // 4d. il palmo: l'editor dice di quanto quello ottenuto si discosta da quello chiesto. Senza questo
+  // numero si trascina la maniglia del palmo, la mano non si gira, e non si capisce perche' (misurato:
+  // fino a 84 gradi di scarto, perche' il palmo della spec e' una preferenza pesata con i limiti del
+  // braccio, non un obbligo).
+  const palm = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(9);
+    ed.write('tori.hand.r.palm', [0, 0, -1]);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const hard = ed.diagnostics().filter((d) => d.text.startsWith('palmo tori.r'));
+    ed.write('tori.hand.r.palm', [0, 1, 0]);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const easy = ed.diagnostics().filter((d) => d.text.startsWith('palmo tori.r'));
+    return { hard: hard[0] ?? null, easy: easy[0] ?? null };
+  });
+  check(palm.hard?.level === 'warn', 'un palmo che il braccio non puo\' dare viene dichiarato',
+    palm.hard?.text ?? 'nessuna riga sul palmo');
+  check(palm.easy?.level === 'ok', 'un palmo che il braccio da\' viene confermato', palm.easy?.text ?? '');
+
   // 5. creazione e rimozione di uno step
   const added = await page.evaluate(async () => {
     const ed = window.__app.editor;

@@ -12,6 +12,7 @@
 // non raggiunge resta scritto nella spec e viene segnalato (non spostato). Le regole delle fasi si
 // verificano a richiesta ("Verifica regole"), perche' campionano l'animazione intera.
 
+import * as THREE from 'three';
 import { compileKeyframes } from '../rig/builder.js';
 import { applyEdits, deepMerge, emptyEdits, kfKey } from '../rig/edits.js';
 import { validateAnimation } from '../rig/schema.js';
@@ -22,6 +23,7 @@ import { ACTOR_FIELDS, CREATABLE, handlesFor } from './fields.js';
 import { getPath, patchFor, round, setPath } from './specpath.js';
 
 const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (come build:poses)
+const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chiesto
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -32,12 +34,12 @@ const option = (value, text, extra = {}) => el('option', { value, textContent: t
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export class PoseEditor {
-  constructor({ stage, player, pixel, pixelCheck, render }) {
+  constructor({ stage, player, pixel, pixelCheck, actors }) {
     this.stage = stage;
     this.player = player;
     this.pixel = pixel;
     this.pixelCheck = pixelCheck;
-    this.render = render;
+    this.actors = actors ?? {};
     this.entry = null;
     this.baseSpec = null;
     this.edits = null;
@@ -408,6 +410,44 @@ export class PoseEditor {
   }
 
   // ------------------------------------------------------------------ diagnostica del keyframe
+  /**
+   * Il palmo che si VEDE, misurato sulle ossa del rig come lo misura audit-handframe.js: la normale del
+   * palmo di riposo portata nella rotazione attuale della mano. Va confrontata con quella chiesta, perche'
+   * non coincidono quasi mai: il palmo della spec e' una PREFERENZA che il solutore del braccio pesa
+   * insieme ai limiti di polso, gomito e spalla, e dove non ci sta la mano resta dov'e'. Senza questo
+   * numero si trascina la maniglia del palmo, la mano non si gira, e non si capisce perche'.
+   */
+  achievedPalm(actor, side) {
+    const A = this.actors[actor];
+    const bone = A?.bones?.[`hand_${side}`];
+    if (!bone || !A.hand?.[side]) return null;
+    const rot = bone.getWorldQuaternion(new THREE.Quaternion())
+      .multiply(bone.userData.restWorld.clone().invert());
+    return A.hand[side].restPalm.clone().applyQuaternion(rot);
+  }
+
+  /** Quanto il palmo ottenuto si discosta da quello chiesto, per le mani che lo chiedono. */
+  palmGaps() {
+    const out = [];
+    if (!this.compiledKf || this.player.playing) return out;
+    for (const actor of this.spec.actors) {
+      for (const side of ['r', 'l']) {
+        const want = getPath(this.spec.keyframes[this.kf][actor], `hand.${side}.palm`);
+        if (!Array.isArray(want)) continue;
+        const got = this.achievedPalm(actor, side);
+        if (!got) continue;
+        const w = new THREE.Vector3(...want).normalize();
+        const deg = Math.acos(Math.min(1, Math.max(-1, got.dot(w)))) * 180 / Math.PI;
+        out.push({
+          level: deg > PALM_WARN ? 'warn' : 'ok',
+          text: `palmo ${actor}.${side}: ottenuto a ${deg.toFixed(0)}° da quello chiesto`
+            + (deg > PALM_WARN ? ' (il braccio non ci arriva: il palmo e\' una preferenza, non un obbligo)' : ''),
+        });
+      }
+    }
+    return out;
+  }
+
   diagnostics() {
     const out = [];
     if (this.compileError) out.push({ level: 'err', text: `compilazione: ${this.compileError}` });
@@ -432,6 +472,7 @@ export class PoseEditor {
     for (const v of this.violations ?? []) {
       out.push({ level: 'err', text: `${v.phase ?? 'globale'}/${v.rule}: ${v.message}` });
     }
+    out.push(...this.palmGaps());
     if (this.violations && !this.violations.length) out.push({ level: 'ok', text: 'regole delle fasi: nessuna violazione' });
     return out;
   }

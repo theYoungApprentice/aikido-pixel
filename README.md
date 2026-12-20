@@ -82,7 +82,11 @@ Nel pannello:
   toglie, e si cambiano tempo, etichetta e `minor`. Le frecce ← → scorrono i keyframe uno per uno,
   compresi i passaggi intermedi.
 - **controlli**: errori di schema, polsi che non arrivano al bersaglio, correzioni orfane, e a richiesta
-  le regole delle fasi ("Verifica regole", campiona l'animazione intera).
+  le regole delle fasi ("Verifica regole", campiona l'animazione intera). C'e' anche **quanto il palmo
+  ottenuto si discosta da quello chiesto**, misurato sulle ossa del rig: il palmo della spec e' una
+  preferenza che il solutore del braccio pesa insieme ai limiti di polso, gomito e spalla, e dove non ci
+  sta la mano resta dov'e' (misurato sull'ikkyo: fino a 84 gradi). Senza quel numero si trascina la
+  maniglia del palmo, la mano non si gira, e non si capisce perche'.
 - **Salva** scrive il file delle correzioni; **Compila** esegue `build:poses` e riscrive `data/poses`,
   cioe' quello che il viewer normale legge, e ne mostra il log.
 
@@ -282,7 +286,7 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 37 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 39 controlli in
   Chromium headless, tutti verdi.
 - `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole
