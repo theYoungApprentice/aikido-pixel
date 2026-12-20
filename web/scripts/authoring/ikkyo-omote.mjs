@@ -446,7 +446,7 @@ const T_MID = 2.08; // qui uke perde la presa (Stenudd: «about midway through t
 // Lo step in cui la mano si mette di taglio (regola 14): il gomito ruota attorno all'asse spalla-polso e
 // uke molla. La rotazione si completa a CUT_TURN_END, e il keyframe a 2.25 la descrive a meta' invece di
 // lasciarla all'interpolazione.
-const CUT_SWIVEL = -80;
+const CUT_SWIVEL = 0;
 const CUT_TURN_END = 2.25;
 // Inclinazione e altezza del bacino di uke, inizio e fine del giro: la rampa e' quella che tiene la sua spalla
 // fra 33 e 47 cm dal polso di tori per tutto il giro (misurato: fuori da li' nessuna posa a piedi fermi regge).
@@ -800,6 +800,12 @@ const GAMBE = [{ actor: 'tori', leg: 'r', maxRateDeg: 150 }, { actor: 'tori', le
 // Niente teletrasporti delle mani: 2,5 m/s e' gia' un movimento rapido per un kihon (misurati 7,4 m/s quando
 // la sinistra saltava sul gomito).
 const MANI_VELOCI = [{ actor: 'tori', joint: 'rWrist', max: 2.5 }, { actor: 'tori', joint: 'lWrist', max: 2.5 }];
+// Il gomito di tori resta VERSO IL BASSO (istruttore): «il gomito di tori e' sempre verso il basso dopo
+// l'uscita, di entrambi gli arti». E' la regola numero uno del braccio, e fino ad ora NESSUN controllo la
+// misurava: il gomito destro e' stato a 4 cm sotto la spalla invece di 24 per giorni senza che niente lo
+// segnalasse, perche' lo swivel del gomito lo sceglie il solutore delle prese e lo alza quando
+// l'orientamento chiesto alla mano non e' raggiungibile tenendolo basso.
+const GOMITI_GIU = [{ actor: 'tori', limb: 'r' }, { actor: 'tori', limb: 'l' }];
 const FONTI = 'Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md';
 phase('attacco', [kt('start'), kt('grab')], { actors: ['uke'], intent: 'uke entra con un passo lungo e afferra il polso destro di tori', source: 'inferred', evidence: VIDEO, noPenetration: true });
 phase('uscita', [kt('grab'), kt('exit-end')], {
@@ -814,6 +820,7 @@ phase('uscita', [kt('grab'), kt('exit-end')], {
   jointSpeed: MANI_VELOCI,
   source: 'authored', evidence: FONTI,
   holds: [{ actor: 'uke', side: 'r', on: 'tori.rWrist' }],
+  elbowBelow: GOMITI_GIU,
   elbowBend: [ARM_STRAIGHT],
   planted: ['uke.r', 'uke.l'], // uke non fa passi: e' solo sbilanciato
   pelvisShift: [{ actor: 'tori', min: 0.08 }], // col piede dietro fermo il bacino non puo' andare lontano
@@ -831,6 +838,7 @@ phase('giro', [kt('exit-end'), kt('turn-mid')], {
   turnRate: [{ actor: 'tori', min: 15, max: 110 }], // il bacino non si ferma e riparte a ogni keyframe
   source: 'authored', evidence: FONTI, after: ['uscita'],
   holds: [{ actor: 'uke', side: 'r', on: 'tori.rWrist' }], // la sinistra arriva al gomito solo nella fase dopo: prima era dichiarata e restava a 29 cm
+  elbowBelow: GOMITI_GIU,
   elbowBend: [ARM_STRAIGHT],
   planted: ['tori.r', 'tori.l', 'uke.r', 'uke.l'], // nessuno fa passi: il bacino gira sul posto
   pelvisShift: [{ actor: 'tori', max: 0.05 }], // il centro del bacino resta fermo: non e' un perno sotto il piede
@@ -849,6 +857,7 @@ phase('taglio', [kt('turn-mid'), kt('turn-end')], {
   turnRate: [{ actor: 'tori', min: 15, max: 110 }],
   source: 'authored', evidence: FONTI, after: ['giro'],
   rests: [R_EDGE], holds: [L_ELBOW],
+  elbowBelow: GOMITI_GIU,
   elbowBend: [ARM_LANDING],
   planted: ['tori.r', 'tori.l', 'uke.r', 'uke.l'],
   pelvisShift: [{ actor: 'tori', max: 0.05 }],

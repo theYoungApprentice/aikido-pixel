@@ -433,3 +433,41 @@ testuale. Vanno verificate dal build, non solo scritte.
     Da chiedere all'istruttore, perche' non e' deducibile: in quel momento il gomito destro resta basso al
     fianco o risale verso l'altezza della spalla. Tutte le rotazioni che rendono il tegatana possibile lo
     alzano, dai 13 cm (rotazione 280, pronazione 174) ai 21 (rotazione 140, pronazione 34).
+
+15. **Breakdown della destra di tori, dall'inizio** (istruttore, parole sue):
+    «uke afferra polso, tori esce con i piedi e contemporaneamente comincia a ruotare polso destro fino al
+    palmo rivolto verso il suo volto in verticale, a quel punto la presa si allenta e tori ruota mano e
+    avambraccio a ventaglio verso l'interno circa 90 gradi cosi' da averla di taglio sul polso di uke, poi
+    si riporta mano verso il fianco (idealmente ad arrivare di nuovo con palmo parallelo al pavimento)».
+
+    E due vincoli che valgono per tutta la sequenza:
+    - «il gomito di tori e' sempre verso il basso dopo l'uscita, di entrambi gli arti»;
+    - «il lato del mignolo e' la parte con cui tori tiene contatto col polso di uke».
+
+    **Lettura in prono-supinazione** (ancoraggio della regola 13), DA CONFERMARE:
+
+    | momento | posa della mano | prono-supinazione |
+    |---|---|---|
+    | presa | palmo parallelo al pavimento | 180 (fondo corsa) |
+    | durante l'uscita | palmo verticale, rivolto al proprio volto | 90 |
+    | la presa si allenta | " | 90 |
+    | ventaglio verso l'interno ~90 gradi | mano di taglio sul polso di uke, sempre verticale | ~90 |
+    | ritorno verso il fianco | di nuovo palmo parallelo al pavimento | 180 |
+
+    Il punto su cui questa lettura si gioca: il «ventaglio verso l'interno circa 90 gradi» e' un movimento
+    di MANO E AVAMBRACCIO nello spazio (una spazzata), non altra prono-supinazione. Se fosse
+    prono-supinazione, da 90 porterebbe a 0 (palmo in su) o a 180 (palmo in giu'), e in nessuno dei due la
+    mano sarebbe «di taglio», perche' di taglio vuol dire piano della mano VERTICALE, cioe' 90 o 270.
+    Quindi la prono-supinazione fa 180 -> 90 -> 90 -> 180, e il ventaglio e' il braccio che si muove.
+
+    **Quanto siamo lontani**: il bersaglio attuale chiede 243 gradi nella fase di taglio, cioe' circa 150
+    gradi oltre i ~90 di questa lettura, e 63 oltre il fondo corsa. Con 243 il palmo non e' verticale ne'
+    parallelo al pavimento: e' a meta' strada, girato dalla parte sbagliata.
+
+    **Perche' questo spiega anche il gomito alto.** Lo swivel del gomito non lo sceglie il builder: lo
+    sceglie il solutore delle prese, minimizzando un costo che include i limiti del polso. Con il gomito
+    basso, presentare quel tegatana richiede 243 gradi: impossibile. Quindi il solutore ALZA il gomito,
+    perche' e' l'unico modo di rendere la mano possibile. Misurato: gomito a 4 cm sotto la spalla invece di
+    24, con piega del gomito e distanza spalla-polso IDENTICHE - cambia solo dove sta sul suo cerchio. Un
+    difetto del palmo si manifestava come un gomito alzato, e nessuno collegava le due cose perche' nessun
+    controllo guardava il gomito. Da qui la regola di fase `elbowBelow` (phases.js).

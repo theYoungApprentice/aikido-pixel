@@ -16,6 +16,7 @@
 //   "rests":      [ { "actor": "tori", "side": "r", "on": "uke.rWrist", "mode": "edge" } ],  // mano APPOGGIATA senza afferrare:
 //                                           // mode edge = di taglio (bordo del mignolo), flat = di palmo (vedi grip.js)
 //   "elbowBend":  [ { "actor": "tori", "limb": "r", "minDeg": 65, "maxDeg": 85 } ],   // "braccio di gesso": la piega del gomito resta in [minDeg, maxDeg] (0 = teso; minDeg facoltativo)
+//   "elbowBelow": [ { "actor": "tori", "limb": "r", "minDrop": 0.10 } ],               // il gomito resta VERSO IL BASSO: almeno minDrop metri sotto la spalla (default 0,10)
 //   "planted":    [ "tori.r" ],           // il piede non trasla (ruotare e' lecito)
 //   "pelvisShift":[ { "actor": "tori", "min": 0.3 } ],   // spostamento orizzontale del bacino (m), inizio -> fine
 //   "footTurn":   [ { "actor": "tori", "foot": "r", "minDeg": 35 } ],   // rotazione del piede nel mondo, inizio -> fine
@@ -56,7 +57,7 @@ import { framePenetrations, TOLERANCE } from './collision.js';
 import { sample } from '../anim/player.js';
 
 export const PHASE_SOURCES = ['observed', 'inferred', 'authored'];
-const PHASE_KEYS = ['id', 'actors', 'time', 'intent', 'source', 'evidence', 'after', 'holds', 'rests', 'elbowBend', 'planted', 'pelvisShift', 'footTurn', 'limbRoll', 'contact', 'withinShoulders', 'jointAbove', 'jointLimits', 'wristLimits', 'handTwistRate', 'legRotation', 'turnRate', 'jointSpeed', 'noPenetration'];
+const PHASE_KEYS = ['id', 'actors', 'time', 'intent', 'source', 'evidence', 'after', 'holds', 'rests', 'elbowBend', 'elbowBelow', 'planted', 'pelvisShift', 'footTurn', 'limbRoll', 'contact', 'withinShoulders', 'jointAbove', 'jointLimits', 'wristLimits', 'handTwistRate', 'legRotation', 'turnRate', 'jointSpeed', 'noPenetration'];
 const EPS = 1e-6;
 const PLANT_TOL = 0.03; // m: oltre, il piede "scivola"
 const SAMPLE_STEP = 0.05; // s
@@ -155,6 +156,11 @@ export function validatePhases(anim) {
     for (const [j, r] of (ph.elbowBend ?? []).entries()) {
       if (!actors.includes(r?.actor) || !isFoot(r?.limb) || !isNum(r?.maxDeg) || (r.minDeg !== undefined && !(isNum(r.minDeg) && r.minDeg <= r.maxDeg))) {
         errors.push(`${p}.elbowBend[${j}]: atteso { actor, limb: l|r, maxDeg, minDeg? <= maxDeg }`);
+      }
+    }
+    for (const [j, r] of (ph.elbowBelow ?? []).entries()) {
+      if (!actors.includes(r?.actor) || !isFoot(r?.limb) || (r.minDrop !== undefined && !isNum(r.minDrop))) {
+        errors.push(`${p}.elbowBelow[${j}]: atteso { actor, limb: l|r, minDrop? in metri }`);
       }
     }
     for (const [j, r] of (ph.footTurn ?? []).entries()) {
@@ -432,6 +438,32 @@ export function checkInvariants(anim) {
       }
       if (worst > r.maxDeg) fail(id, 'elbowBend', `${r.actor}.${r.limb}: il gomito si piega di ${worst.toFixed(0)}° (t=${at}), massimo ${r.maxDeg}°`);
       if (r.minDeg !== undefined && least < r.minDeg) fail(id, 'elbowBend', `${r.actor}.${r.limb}: il gomito si distende a ${least.toFixed(0)}° (t=${atMin}), minimo ${r.minDeg}°`);
+    }
+
+    // Il gomito di tori resta VERSO IL BASSO (istruttore, regola 1 del braccio): dopo l'uscita vale per
+    // entrambe le braccia. Si misura come altezza del gomito rispetto alla spalla dello stesso lato,
+    // perche' e' quello che si vede: un gomito all'altezza della spalla "punta di lato", non in basso.
+    // Perche' questa regola esiste. La posizione del gomito sul suo cerchio (lo swivel) non la sceglie il
+    // builder: la sceglie il solutore delle prese, minimizzando un costo che include i limiti del polso.
+    // Quando l'orientamento richiesto alla mano e' irraggiungibile con il gomito basso, il solutore lo
+    // ALZA, perche' e' l'unico modo di rendere la mano possibile. E' successo e non se n'e' accorto
+    // nessuno per giorni: il gomito destro stava a 4 cm sotto la spalla invece di 24, come conseguenza di
+    // un bersaglio del palmo che chiedeva 243 gradi di prono-supinazione (fondo corsa 180). Senza una
+    // regola che guardi il gomito, un difetto del PALMO si manifesta come un gomito alzato e non viene
+    // collegato alla sua causa.
+    for (const r of ph.elbowBelow ?? []) {
+      let worst = -Infinity;
+      let at = t0;
+      for (const { t, s } of frames) {
+        const J = s[r.actor].joints;
+        const d = J[`${r.limb}Elbow`][1] - J[`${r.limb}Shoulder`][1];
+        if (d > worst) { worst = d; at = t; }
+      }
+      const minDrop = r.minDrop ?? 0.10; // quanto il gomito deve stare sotto la spalla, in metri
+      if (worst > -minDrop) {
+        fail(id, 'elbowBelow', `${r.actor}.${r.limb}: il gomito e' a ${(-worst * 100).toFixed(0)} cm sotto la `
+          + `spalla (t=${at}), ne servono almeno ${(minDrop * 100).toFixed(0)}`);
+      }
     }
 
     for (const r of ph.pelvisShift ?? []) {
