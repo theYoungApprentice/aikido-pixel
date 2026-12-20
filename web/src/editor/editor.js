@@ -24,6 +24,7 @@ import { checkInvariants } from '../rig/phases.js';
 import { HAND_STATES } from '../rig/handposes.js';
 import { Handles } from './handles.js';
 import { ACTOR_FIELDS, CREATABLE, handlesFor } from './fields.js';
+import { HALF_TURN, mirrorActorSpec, reflection } from './mirror.js';
 import { getPath, patchFor, round, setPath } from './specpath.js';
 
 const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (come build:poses)
@@ -269,6 +270,127 @@ export class PoseEditor {
   /** Scrive un campo dell'attore corrente. */
   writeActor(path, value) { this.write(`${this.actor}.${path}`, value); }
 
+  /**
+   * I campi che in questo keyframe risultano corretti a mano, come percorsi dalla radice del keyframe
+   * (es. `tori.feet.l`). Sono le foglie delle correzioni: un array conta come foglia, perche' un piede
+   * o un punto si porta avanti intero, non componente per componente.
+   * Tempo, identificativo, etichetta e `minor` restano fuori: appartengono al keyframe, non alla posa, e
+   * copiarli sul successivo gli cambierebbe l'istante in cui si trova (due keyframe allo stesso tempo).
+   */
+  editedPaths() {
+    const source = this.insertIndex >= 0 ? this.edits.insert[this.insertIndex] : this.edits.patch[this.key];
+    if (!source) return [];
+    const out = [];
+    const walk = (node, prefix) => {
+      for (const [k, v] of Object.entries(node)) {
+        if (!prefix && ['t', 'id', 'label', 'minor', 'note'].includes(k)) continue;
+        const path = prefix ? `${prefix}.${k}` : k;
+        if (v !== null && typeof v === 'object' && !Array.isArray(v)) walk(v, path);
+        else out.push(path);
+      }
+    };
+    walk(source, '');
+    return out;
+  }
+
+  /**
+   * I campi della spec che una maniglia governa (es. la maniglia del bacino ne governa due, `root` e
+   * `hip`). Si ricavano chiedendo alla maniglia che cosa scriverebbe per la posizione in cui gia' si
+   * trova: la stessa funzione del trascinamento, quindi non c'e' un secondo elenco da tenere in pari.
+   */
+  handlePaths(id) {
+    const d = this.handles.descOf(id);
+    if (!d) return [];
+    return d.write(d.pos).map(({ path }) => `${this.actor}.${path}`);
+  }
+
+  /**
+   * Porta delle correzioni di questo keyframe su quello dopo e ci si sposta: una gamba sistemata al
+   * keyframe 0 la si ritrova uguale all'1, da cui continuare. Premendolo piu' volte la correzione
+   * cammina in avanti di keyframe in keyframe (un piede piantato resta fermo per tutta l'uscita).
+   * Copia i VALORI, non lo spostamento: il campo nel keyframe dopo diventa identico a questo.
+   * Senza argomenti porta avanti tutte le correzioni del keyframe; con `paths`, solo quei campi.
+   */
+  copyToNext(paths = null) {
+    const list = paths ?? this.editedPaths();
+    if (!list.length || this.kf + 1 >= this.spec.keyframes.length) return;
+    // I valori si leggono PRIMA di cambiare keyframe: dopo, `this.keyframe` e' gia' quello dopo.
+    const writes = list.map((path) => ({ path, value: structuredClone(getPath(this.keyframe, path)) }))
+      .filter((w) => w.value !== undefined);
+    this.pushUndo();
+    const from = this.kf;
+    this.kf += 1;
+    this.curKey = this.keys[this.kf];
+    this.applyWrites(writes);
+    this.recompile({ from });
+    this.draw(`Copiati sul keyframe ${this.kf}: ${writes.map((w) => w.path).join(', ')}`);
+  }
+
+  /**
+   * Il gomito verso il basso: la regola numero uno di tori, quella che nessuna correzione deve rompere.
+   * Scrive la direzione preferita del gomito, che il solutore del braccio rispetta se la posa lo permette
+   * (se non lo permette lo dice la regola `elbowBelow` delle fasi, con "Verifica regole").
+   */
+  elbowDown(side) {
+    this.writeActor(`elbow.${side}`, [0, -1, 0]);
+  }
+
+  /**
+   * Ruota il palmo attorno all'asse dell'avambraccio (gomito -> polso), di `deg` gradi: e' la
+   * prono-supinazione, il movimento con cui la mano "si gira" senza spostare il braccio. Parte dal palmo
+   * scritto nella spec; se non c'e', da quello che la mano ha adesso sul rig, cosi' il primo clic non
+   * fa saltare la mano altrove.
+   */
+  rotatePalm(side, deg) {
+    const j = this.compiledKf?.[this.actor]?.joints;
+    if (!j) return;
+    const spec = this.spec.keyframes[this.kf][this.actor];
+    const cur = getPath(spec, `hand.${side}.palm`) ?? this.achievedPalm(this.actor, side)?.toArray();
+    if (!cur) return;
+    const w = j[`${side}Wrist`];
+    const e = j[`${side}Elbow`];
+    const axis = new THREE.Vector3(w[0] - e[0], w[1] - e[1], w[2] - e[2]).normalize();
+    const v = new THREE.Vector3(...cur).normalize().applyAxisAngle(axis, (deg * Math.PI) / 180);
+    this.writeActor(`hand.${side}.palm`, [round(v.x), round(v.y), round(v.z)]);
+  }
+
+  /**
+   * Copia la posa dell'attore corrente sull'altro, davanti a lui: `ai` = ai-hanmi (mezzo giro, stesso
+   * piede avanti), altrimenti gyaku-hanmi (riflessione, piede opposto). Vedi mirror.js per la geometria.
+   *
+   * La copia SOSTITUISCE la posa dell'altro: i campi che aveva e che la copia non ha vengono messi a
+   * null (per il builder null e assente sono la stessa cosa). Senza, una fusione lascerebbe in piedi
+   * pezzi della posa vecchia — un piede inginocchiato, una mano appoggiata — e il risultato non sarebbe
+   * ne' la posa copiata ne' quella di prima.
+   */
+  copyPoseToOther(ai = true) {
+    const other = this.spec.actors.find((a) => a !== this.actor);
+    if (!other) return;
+    const src = this.spec.keyframes[this.kf][this.actor];
+    const dst = this.spec.keyframes[this.kf][other] ?? {};
+    const a = src.root ?? [0, 0];
+    const b = dst.root ?? [0, 1];
+    const center = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    const n = [b[0] - a[0], b[1] - a[1]];
+    if (!ai && Math.hypot(n[0], n[1]) < 1e-6) {
+      return this.draw('I due attori sono nello stesso punto: non c\'e\' un piano fra loro su cui riflettere.');
+    }
+    const copy = mirrorActorSpec(src, {
+      M: ai ? HALF_TURN : reflection(n),
+      center,
+      swap: !ai,
+      actors: { [this.actor]: other, [other]: this.actor },
+    });
+    const writes = Object.entries(copy).map(([k, v]) => ({ path: `${other}.${k}`, value: v }));
+    for (const k of Object.keys(dst)) {
+      if (!(k in copy)) writes.push({ path: `${other}.${k}`, value: null });
+    }
+    this.pushUndo();
+    this.applyWrites(writes);
+    this.recompile({ from: this.kf });
+    this.draw(`Posa di ${this.actor} copiata su ${other} (${ai ? 'ai-hanmi, stesso piede avanti' : 'gyaku-hanmi, piede opposto'}).`);
+  }
+
   undoLast() {
     if (!this.undo.length) return;
     this.edits = JSON.parse(this.undo.pop());
@@ -333,7 +455,9 @@ export class PoseEditor {
     if (!on) return;
     const aSpec = this.spec.keyframes[this.kf][this.actor];
     if (!aSpec) return;
-    this.handles.set(handlesFor(aSpec, this.compiledKf, this.actor));
+    this.handles.set(handlesFor(aSpec, this.compiledKf, this.actor, {
+      palmSeed: (side) => this.achievedPalm(this.actor, side)?.toArray() ?? null,
+    }));
   }
 
   selectHandle(id) {
@@ -552,6 +676,24 @@ export class PoseEditor {
       el('button', { textContent: '− keyframe', onclick: () => this.deleteKeyframe() }),
       el('button', { textContent: 'Azzera correzioni del keyframe', onclick: () => this.resetKeyframe() })));
 
+    // Portare avanti quello che si e' appena sistemato: il caso tipico e' un arto che fra due keyframe
+    // non si muove (nell'uscita il piede destro resta piantato per otto keyframe intermedi).
+    const toCopy = this.editedPaths();
+    const last = this.kf + 1 >= kfs.length;
+    p.append(el('div', { className: 'ed-row' },
+      el('button', {
+        textContent: 'Copia correzioni al successivo →',
+        title: toCopy.length && !last
+          ? `Scrive gli stessi valori nel keyframe ${this.kf + 1} e ci si sposta:\n${toCopy.join('\n')}`
+          : 'Niente da copiare',
+        disabled: !toCopy.length || last,
+        onclick: () => this.copyToNext(),
+      })),
+    el('div', { className: 'ed-row ed-sub' }, el('span', {
+      textContent: last ? 'ultimo keyframe: non c\'e\' un successivo'
+        : (toCopy.length ? `al successivo andrebbero: ${toCopy.join(', ')}` : 'nessuna correzione da portare avanti'),
+    })));
+
     // ----- attore
     const actors = el('div', { className: 'ed-row' });
     for (const a of this.spec.actors) {
@@ -573,8 +715,15 @@ export class PoseEditor {
     }
     p.append(el('div', { className: 'ed-title', textContent: 'maniglie (clic nella scena o qui, poi trascina le frecce)' }), list);
     if (this.selectedHandle) {
+      const last = this.kf + 1 >= this.spec.keyframes.length;
       p.append(el('div', { className: 'ed-row' },
         el('button', { textContent: 'Inquadra', title: 'Centra la camera sulla maniglia selezionata', onclick: () => this.frameHandle() }),
+        el('button', {
+          textContent: 'Copia solo questa al successivo →',
+          title: last ? 'Ultimo keyframe' : `Scrive nel keyframe ${this.kf + 1} solo i campi di questa maniglia`,
+          disabled: last,
+          onclick: () => this.copyToNext(this.handlePaths(this.selectedHandle)),
+        }),
         el('span', { className: 'ed-dim', textContent: this.handles.descOf(this.selectedHandle)?.label ?? '' })));
     }
 
@@ -611,6 +760,38 @@ export class PoseEditor {
       p.append(el('div', { className: 'ed-field' },
         el('span', { textContent: `mano ${side === 'r' ? 'destra' : 'sinistra'}` }), stateSel,
         el('span', { className: 'ed-dim', textContent: on })));
+      // Prono-supinazione: la mano gira attorno all'avambraccio senza spostare il braccio. E' il
+      // movimento su cui si gioca il taglio, quindi vale un paio di tasti invece di tre numeri a mano.
+      p.append(el('div', { className: 'ed-row' },
+        el('span', { className: 'ed-dim', textContent: `ruota palmo ${side === 'r' ? 'dx' : 'sx'}` }),
+        ...[-30, -15, 15, 30].map((d) => el('button', {
+          textContent: `${d > 0 ? '+' : ''}${d}°`,
+          title: `Ruota il palmo di ${d}° attorno all'asse dell'avambraccio (prono-supinazione)`,
+          onclick: () => this.rotatePalm(side, d),
+        })),
+        el('button', {
+          textContent: 'gomito giù',
+          title: 'Scrive [0, -1, 0] come direzione preferita del gomito: la regola numero uno di tori',
+          onclick: () => this.elbowDown(side),
+        })));
+    }
+
+    // ----- copia della posa sull'altro attore
+    const other = this.spec.actors.find((a) => a !== this.actor);
+    if (other) {
+      p.append(el('div', { className: 'ed-title', textContent: `copia la posa di ${this.actor} su ${other}` }),
+        el('div', { className: 'ed-row' },
+          el('button', {
+            textContent: 'ai-hanmi',
+            title: `Mette ${other} davanti in guardia con lo STESSO piede avanti (mezzo giro attorno al punto di mezzo)`,
+            onclick: () => this.copyPoseToOther(true),
+          }),
+          el('button', {
+            textContent: 'gyaku-hanmi',
+            title: `Mette ${other} davanti in guardia con il piede OPPOSTO (riflessione: destra e sinistra si scambiano)`,
+            onclick: () => this.copyPoseToOther(false),
+          }),
+          el('span', { className: 'ed-dim', textContent: 'sostituisce la sua posa' })));
     }
 
     // ----- JSON dell'attore (tutto quello che il pannello non mostra: `on`, `fingers`, `slide`, ...)

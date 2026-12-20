@@ -74,18 +74,40 @@ generatore cambia quel keyframe sotto la correzione, la correzione **non** viene
 
 Nel pannello:
 
-- **maniglie nella scena**: una pallina per bacino, piedi (e ginocchio a terra), bersaglio dei polsi,
-  verso del gomito, verso del palmo e lato dell'arto su cui appoggia la mano (`on`). Si prende con un
-  clic — si vedono anche attraverso i corpi — e **si trascina con il mouse** afferrando le frecce del
-  gizmo: mentre si tira si aggiornano i numeri del pannello e la camera non orbita, e si ricompila
-  quando si lascia (ricompilare a ogni pixel renderebbe il trascinamento a scatti). "Inquadra" porta la
-  camera sulla maniglia scelta. Le direzioni hanno un filo che parte dalla loro ancora (spalla, polso,
-  arto afferrato).
+- **maniglie nella scena**: una pallina per bacino, piedi (o ginocchio a terra), bersaglio dei polsi,
+  verso del gomito, verso del palmo e lato dell'arto su cui appoggia la mano (`on`). **Ci sono sempre
+  tutte**, anche dove la spec non ha ancora quel campo: la pallina parte da dov'e' il corpo adesso e la
+  prima trascinata scrive il campo. Si prende con un clic — si vedono anche attraverso i corpi — e **si
+  trascina con il mouse** afferrando le frecce del gizmo: mentre si tira si aggiornano i numeri del
+  pannello e la camera non orbita, e si ricompila quando si lascia (ricompilare a ogni pixel renderebbe
+  il trascinamento a scatti). "Inquadra" porta la camera sulla maniglia scelta. Le direzioni hanno un
+  filo che parte dalla loro ancora (spalla, polso, arto afferrato). Due sole eccezioni, per non mettere
+  palline che non comandano niente: il ginocchio a terra non si crea da solo (cambierebbe il modo in cui
+  la gamba e' costruita, inginocchiando l'attore per un trascinamento), e dove la mano appoggia su un
+  arto senza un polso suo il palmo lo decide il solutore delle prese, quindi al suo posto c'e' la pallina
+  del lato dell'arto, che li' e' il comando che funziona.
+- **tasti rapidi**: `gomito giù` scrive la direzione preferita del gomito verso il basso (la regola
+  numero uno di tori); `ruota palmo ±15° / ±30°` gira la mano attorno all'asse dell'avambraccio, cioe' la
+  prono-supinazione, senza spostare il braccio; lo stato della mano (`open`, `tegatana`, `katana`,
+  `hold`, `fist`) si cambia dal menu a tendina.
+- **copia la posa sull'altro attore**: `ai-hanmi` lo mette davanti in guardia con lo stesso piede avanti
+  (mezzo giro attorno al punto di mezzo fra i due bacini), `gyaku-hanmi` con il piede opposto
+  (riflessione nel piano che li separa: destra e sinistra si scambiano, e con loro gli appoggi). La
+  geometria sta in `src/editor/mirror.js`, funzione pura con i suoi test. Sostituisce la posa dell'altro,
+  non la fonde, e gli appoggi cambiano attore (una mano appoggiata sul polso di uke, copiata su uke,
+  appoggia su quello di tori: altrimenti l'attore si ritroverebbe appoggiato a se stesso).
 - **numeri**: gli stessi campi in caselle (bacino, inclinazione, torsione, piedi, polsi, versi, stato
   della mano), piu' il **JSON dell'attore** per tutto il resto (`on`, `fingers`, `slide`).
 - **step**: `+ keyframe` copia quello corrente a meta' strada verso il successivo, `− keyframe` lo
   toglie, e si cambiano tempo, etichetta e `minor`. Le frecce ← → scorrono i keyframe uno per uno,
   compresi i passaggi intermedi.
+- **portare avanti una correzione**: "Copia correzioni al successivo" scrive gli stessi valori nel
+  keyframe dopo e ci si sposta, per continuare da li'; accanto alla maniglia selezionata c'e' la
+  versione ristretta, che porta avanti solo i campi di quella (la gamba, non tutto il resto). Copia i
+  valori, non lo spostamento, e tempo ed etichetta del keyframe di destinazione restano i suoi. Premuto
+  piu' volte, la correzione cammina di keyframe in keyframe: serve per un arto che non si muove
+  (nell'uscita il piede resta piantato per otto keyframe intermedi). Il pannello elenca sempre i campi
+  che viaggeranno.
 - **controlli**: errori di schema, polsi che non arrivano al bersaglio, correzioni orfane, e a richiesta
   le regole delle fasi ("Verifica regole", campiona l'animazione intera). C'e' anche **quanto il palmo
   ottenuto si discosta da quello chiesto**, misurato sulle ossa del rig: il palmo della spec e' una
@@ -294,7 +316,7 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 45 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 64 controlli in
   Chromium headless, tutti verdi.
 - `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole

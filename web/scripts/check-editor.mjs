@@ -247,6 +247,199 @@ try {
     palm.hard?.text ?? 'nessuna riga sul palmo');
   check(palm.easy?.level === 'ok', 'un palmo che il braccio da\' viene confermato', palm.easy?.text ?? '');
 
+  // 4e. portare avanti una correzione: sistemo il piede al keyframe 0 e lo voglio uguale all'1, per poi
+  // modificarlo da li'. Quello che NON deve viaggiare e' il tempo e l'etichetta del keyframe successivo.
+  const copy = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(0);
+    const foot = [0.2, -0.3, 0, 20];
+    ed.write('tori.feet.l', foot);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const next = ed.spec.keyframes[1];
+    const prima = { piede: [...next.tori.feet.l], t: next.t, label: next.label };
+    const mostrati = ed.editedPaths();
+    ed.copyToNext();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const dopo = ed.spec.keyframes[1];
+    const caviglia = window.__app.tori.jointPosition('lAnkle');
+    ed.undoLast();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return {
+      mostrati, prima, chiesto: foot,
+      dopo: { piede: [...dopo.tori.feet.l], t: dopo.t, label: dopo.label },
+      kf: ed.kf,
+      caviglia: [caviglia.x, caviglia.z],
+      dopoAnnulla: [...ed.spec.keyframes[1].tori.feet.l],
+      kf0: [...ed.spec.keyframes[0].tori.feet.l],
+    };
+  });
+  check(copy.mostrati.includes('tori.feet.l'), 'il bottone dichiara che cosa porta avanti',
+    copy.mostrati.join(', '));
+  check(JSON.stringify(copy.dopo.piede) === JSON.stringify(copy.chiesto)
+    && JSON.stringify(copy.prima.piede) !== JSON.stringify(copy.chiesto),
+    'la correzione finisce uguale nel keyframe successivo',
+    `da ${JSON.stringify(copy.prima.piede)} a ${JSON.stringify(copy.dopo.piede)}`);
+  check(copy.dopo.t === copy.prima.t && copy.dopo.label === copy.prima.label,
+    'tempo ed etichetta del keyframe successivo NON vengono sovrascritti', `t=${copy.dopo.t}`);
+  check(copy.kf === 1, 'ci si sposta sul keyframe appena corretto, per continuare da li\'', `keyframe ${copy.kf}`);
+  check(near(copy.caviglia[0], 0.2, 0.03) && near(copy.caviglia[1], -0.3, 0.03),
+    'nella scena la caviglia e\' dove dice il piede copiato',
+    `(${copy.caviglia.map((v) => v.toFixed(3)).join(', ')})`);
+  check(JSON.stringify(copy.dopoAnnulla) === JSON.stringify(copy.prima.piede)
+    && JSON.stringify(copy.kf0) === JSON.stringify(copy.chiesto),
+    'Annulla disfa la copia in un colpo solo, lasciando la correzione originale',
+    `kf1 ${JSON.stringify(copy.dopoAnnulla)}, kf0 ${JSON.stringify(copy.kf0)}`);
+  await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(0);
+    ed.undoLast(); // via anche la correzione del piede: i controlli dopo parlano di altro
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+  });
+
+  // 4f. la copia della SOLA maniglia selezionata: con piu' correzioni nel keyframe, deve viaggiare
+  // soltanto la gamba scelta e non il resto.
+  const copyOne = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.selectKeyframe(0);
+    ed.write('tori.feet.r', [0.1, -0.25, 0, -10]);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.write('tori.hip', 0.83);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.handles.select('feet.r');
+    ed.selectHandle('feet.r');
+    const paths = ed.handlePaths('feet.r');
+    const hipPrima = ed.spec.keyframes[1].tori.hip;
+    ed.copyToNext(paths);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const next = ed.spec.keyframes[1];
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { paths, piede: [...next.tori.feet.r], hipPrima, hipDopo: next.tori.hip, pulito: ed.editedPaths() };
+  });
+  check(copyOne.paths.join(',') === 'tori.feet.r', 'la maniglia sa quali campi governa', copyOne.paths.join(', '));
+  check(JSON.stringify(copyOne.piede) === JSON.stringify([0.1, -0.25, 0, -10]),
+    'la copia della sola maniglia porta avanti quel campo', JSON.stringify(copyOne.piede));
+  check(copyOne.hipDopo === copyOne.hipPrima,
+    'e NON si porta dietro le altre correzioni del keyframe', `altezza bacino del successivo ancora ${copyOne.hipDopo}`);
+
+  // 4g. le maniglie ci sono SEMPRE, anche dove la spec non ha ancora quel campo: prima comparivano solo
+  // dove il campo era gia' scritto, quindi cambiavano da un keyframe all'altro e bisognava crearle a
+  // mano. Qui si controlla un keyframe dove il braccio pende rilassato e uno dove la mano appoggia.
+  const sempre = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    const atteso = ['pelvis', 'feet.r', 'feet.l', 'hands.r', 'hands.l', 'elbow.r', 'elbow.l'];
+    const out = {};
+    for (const [kf, attore] of [[18, 'uke'], [16, 'tori'], [0, 'tori']]) {
+      ed.actor = attore;
+      ed.selectKeyframe(kf);
+      const ids = [...ed.handles.items.keys()];
+      out[`${attore}@${kf}`] = { mancanti: atteso.filter((a) => !ids.includes(a)), ids };
+    }
+    // Trascinare una maniglia che la spec non aveva: deve crearsi, non sparire. Al keyframe 18 tori non
+    // ha nessun bersaglio per i polsi (le braccia pendono: la chiave `hands` non c'e' proprio).
+    ed.actor = 'tori';
+    ed.selectKeyframe(18);
+    const primaInSpec = ed.spec.keyframes[18].tori.hands?.l ?? null;
+    const m = ed.handles.items.get('hands.l').mesh;
+    const target = [m.position.x, m.position.y + 0.05, m.position.z];
+    ed.commitHandle('hands.l', target);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const dopo = ed.spec.keyframes[18].tori.hands.l;
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.actor = 'tori';
+    return { ...out, primaInSpec, dopo, target };
+  });
+  for (const [dove, v] of Object.entries(sempre)) {
+    if (!dove.includes('@')) continue;
+    check(v.mancanti.length === 0, `le maniglie di base ci sono tutte (${dove})`,
+      v.mancanti.length ? `mancano: ${v.mancanti.join(', ')}` : `${v.ids.length} maniglie`);
+  }
+  check(sempre.primaInSpec === null && near(sempre.dopo[1], sempre.target[1], 0.001),
+    'trascinare una maniglia che la spec non aveva crea il campo dov\'era il corpo',
+    `prima ${JSON.stringify(sempre.primaInSpec)}, ora ${JSON.stringify(sempre.dopo)}`);
+
+  // 4h. i tasti: gomito giu', rotazione del palmo attorno all'avambraccio, copia della posa sull'altro.
+  const tasti = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.actor = 'tori';
+    ed.selectKeyframe(9);
+    ed.elbowDown('r');
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const gomito = [...ed.spec.keyframes[9].tori.elbow.r];
+    const j = ed.compiledKf.tori.joints;
+    const sottoSpalla = j.rShoulder[1] - j.rElbow[1];
+
+    const palmaPrima = [...(ed.spec.keyframes[9].tori.hand.r.palm)];
+    // L'asse si legge PRIMA: scrivere il palmo rimette in posa il braccio (il palmo entra nel costo del
+    // solutore), quindi dopo l'avambraccio non punta piu' esattamente dove puntava.
+    const w0 = ed.compiledKf.tori.joints.rWrist, e0 = ed.compiledKf.tori.joints.rElbow;
+    const ax = [w0[0] - e0[0], w0[1] - e0[1], w0[2] - e0[2]];
+    const al = Math.hypot(...ax);
+    const comp = (v) => (v[0] * ax[0] + v[1] * ax[1] + v[2] * ax[2]) / al;
+    ed.rotatePalm('r', 30);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const palmaDopo = [...ed.spec.keyframes[9].tori.hand.r.palm];
+    const ang = Math.acos(Math.max(-1, Math.min(1, palmaPrima[0] * palmaDopo[0] + palmaPrima[1] * palmaDopo[1] + palmaPrima[2] * palmaDopo[2]))) * 180 / Math.PI;
+    return { gomito, sottoSpalla, palmaPrima, palmaDopo, ang, lungoAsse: [comp(palmaPrima), comp(palmaDopo)] };
+  });
+  check(JSON.stringify(tasti.gomito) === '[0,-1,0]' && tasti.sottoSpalla > 0.1,
+    'il tasto "gomito giù" lo scrive e il gomito finisce sotto la spalla',
+    `${(tasti.sottoSpalla * 100).toFixed(0)} cm sotto la spalla`);
+  check(near(tasti.ang, 30, 1.5), 'il tasto ruota il palmo dei gradi che dice', `ruotato di ${tasti.ang.toFixed(1)}°`);
+  check(near(tasti.lungoAsse[0], tasti.lungoAsse[1], 0.02),
+    'la rotazione e\' attorno all\'avambraccio (prono-supinazione), non una direzione a caso',
+    `componente lungo l'asse ${tasti.lungoAsse.map((v) => v.toFixed(3)).join(' -> ')}`);
+
+  const guardia = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.actor = 'tori';
+    ed.selectKeyframe(0);
+    const t = ed.spec.keyframes[0].tori;
+    const u0 = ed.spec.keyframes[0].uke;
+    // Le attese si RICAVANO dalla geometria, non si scrivono a mano: centro fra i due bacini, mezzo giro
+    // (ai-hanmi) e riflessione nel piano che li separa (gyaku-hanmi).
+    const c = [(t.root[0] + u0.root[0]) / 2, (t.root[1] + u0.root[1]) / 2];
+    const n0 = [u0.root[0] - t.root[0], u0.root[1] - t.root[1]];
+    const nl = Math.hypot(...n0);
+    const n = [n0[0] / nl, n0[1] / nl];
+    const r3 = (v) => Math.round(v * 1000) / 1000;
+    const giro = (p) => [r3(2 * c[0] - p[0]), r3(2 * c[1] - p[1])];
+    const rifl = (p) => {
+      const d = [p[0] - c[0], p[1] - c[1]];
+      const k = 2 * (d[0] * n[0] + d[1] * n[1]);
+      return [r3(c[0] + d[0] - k * n[0]), r3(c[1] + d[1] - k * n[1])];
+    };
+    const attesoAi = giro([t.feet.r[0], t.feet.r[1]]);
+    const attesoGyaku = rifl([t.feet.r[0], t.feet.r[1]]);
+
+    ed.copyPoseToOther(true);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const u = ed.spec.keyframes[0].uke;
+    const ai = { piedeR: [u.feet.r[0], u.feet.r[1]], yaw: u.yaw, hip: u.hip, errori: ed.errors.length };
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.copyPoseToOther(false);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    const u2 = ed.spec.keyframes[0].uke;
+    const gyaku = { piedeL: [u2.feet.l[0], u2.feet.l[1]], errori: ed.errors.length };
+    // I due si devono guardare: il verso del bacino di uke, opposto a quello di tori.
+    const jt = ed.compiledKf.tori.joints, ju = ed.compiledKf.uke.joints;
+    const dir = (j) => { const d = [j.lHip[2] - j.rHip[2], -(j.lHip[0] - j.rHip[0])]; const l = Math.hypot(...d) || 1; return [d[0] / l, d[1] / l]; };
+    const dt = dir(jt), du = dir(ju);
+    ed.undoLast(); while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return { toriYaw: t.yaw, attesoAi, attesoGyaku, ai, gyaku, allineamento: dt[0] * du[0] + dt[1] * du[1] };
+  });
+  const gradi = (a, b) => Math.abs(((a - b) % 360 + 540) % 360 - 180);
+  check(JSON.stringify(guardia.ai.piedeR) === JSON.stringify(guardia.attesoAi)
+    && near(gradi(guardia.ai.yaw, guardia.toriYaw), 180, 1) && guardia.ai.errori === 0,
+    'ai-hanmi: il piede destro di tori diventa il destro di uke, ruotato di mezzo giro attorno al punto di mezzo',
+    `${JSON.stringify(guardia.ai.piedeR)} = atteso ${JSON.stringify(guardia.attesoAi)}, yaw ${guardia.ai.yaw} contro ${guardia.toriYaw}`);
+  check(JSON.stringify(guardia.gyaku.piedeL) === JSON.stringify(guardia.attesoGyaku) && guardia.gyaku.errori === 0,
+    'gyaku-hanmi: il piede destro di tori diventa il SINISTRO di uke, riflesso nel piano fra i due',
+    `${JSON.stringify(guardia.gyaku.piedeL)} = atteso ${JSON.stringify(guardia.attesoGyaku)}`);
+  check(guardia.allineamento < -0.9, 'dopo la copia i due si guardano in faccia',
+    `prodotto fra i versi dei bacini ${guardia.allineamento.toFixed(2)} (-1 = opposti)`);
+
   // 5. creazione e rimozione di uno step
   const added = await page.evaluate(async () => {
     const ed = window.__app.editor;
