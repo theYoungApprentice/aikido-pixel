@@ -6,6 +6,7 @@ import { readdirSync, readFileSync, writeFileSync, mkdirSync, existsSync } from 
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildActorPose, compileAnimation, reachError } from '../src/rig/builder.js';
+import { applyEdits } from '../src/rig/edits.js';
 import { validateAnimation } from '../src/rig/schema.js';
 import { checkInvariants } from '../src/rig/phases.js';
 import { handSpec, CONTACT_STATES } from '../src/rig/handposes.js';
@@ -26,7 +27,21 @@ let problems = 0;
 for (const kind of readdirSync(authoring)) {
   const dir = join(authoring, kind);
   for (const file of readdirSync(dir).filter((f) => f.endsWith('.spec.json'))) {
-    const spec = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    let spec = JSON.parse(readFileSync(join(dir, file), 'utf8'));
+    // Correzioni manuali dell'editor del viewer (<id>.edits.json): si applicano sopra la spec generata,
+    // cosi' rigenerare la spec non le cancella. Vedi src/rig/edits.js.
+    const editsFile = join(dir, file.replace('.spec.json', '.edits.json'));
+    if (existsSync(editsFile)) {
+      const edits = JSON.parse(readFileSync(editsFile, 'utf8'));
+      const applied = applyEdits(spec, edits);
+      spec = applied.spec;
+      const { patched, inserted, removed } = applied.stats;
+      console.log(`  correzioni ${spec.id}: ${patched} keyframe corretti, ${inserted} aggiunti, ${removed} tolti`);
+      for (const key of applied.orphans) {
+        console.warn(`  AVVISO correzione orfana ${spec.id} '${key}': il keyframe non esiste piu' nella spec, la correzione NON e' stata applicata`);
+        problems++;
+      }
+    }
     const anim = compileAnimation(spec);
     const errors = validateAnimation(anim);
     if (errors.length) {
