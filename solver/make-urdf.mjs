@@ -55,7 +55,15 @@ const L = {
 
 const AX = { x: '1 0 0', y: '0 1 0', z: '0 0 1' };
 
+// Per ogni attore e giunto: il limite ANATOMICO voluto e l'offset dello zero con cui e' stato tradotto in
+// limite di giunto. Lo consuma solver/audit_axes.py per verificare che il limite applicato dal risolutore
+// corrisponda davvero a quello voluto: senza questo, il controllo dovrebbe riscrivere i numeri a mano e
+// diventerebbe una seconda fonte di verita' che diverge alla prima modifica.
+const ANATOMICAL = {};
+
 function urdfFor(name) {
+  const anat = {};
+  ANATOMICAL[name] = anat;
   const b = BODIES[name];
   const R = b.rest;
   const lines = [];
@@ -94,6 +102,10 @@ function urdfFor(name) {
   /** Giunto revolute fra due link, con origine `xyz` (gia' Z-alto) e asse. */
   const joint = (nm, parent, child, xyz, axis, limit) => {
     const [lo, hi, src] = limit;
+    // Il limite ANATOMICO di questo giunto: se e' passato da shifted() porta con se' l'offset dello zero,
+    // altrimenti zero del giunto e zero anatomico coincidono.
+    const zero = limit.length > 3 ? limit[3] : 0;
+    anat[nm] = { anatomical: [r4(lo + zero), r4(hi + zero)], zeroOffset: r4(zero) };
     p(`  <!-- ${nm}: [${lo}, ${hi}] gradi - ${src} -->`);
     p(`  <joint name="${nm}" type="revolute">`);
     p(`    <parent link="${parent}"/><child link="${child}"/>`);
@@ -128,60 +140,131 @@ function urdfFor(name) {
   const unit3 = (v) => { const l = Math.hypot(...v); return [v[0] / l, v[1] / l, v[2] / l]; };
   const cross3 = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
   /**
-   * Assi anatomici del corpo, ricavati dalla posa di riposo invece che assunti.
+   * Riferimento del corpo, ricavato dalla posa di riposo invece che assunto.
    * Nella posa di riposo questo corpo guarda lungo -Y (la direzione del piede), non lungo -X: gli assi
    * scritti a mano come 'y' per la flessione valevano solo sotto l'assunzione sbagliata.
-   *   FLEX_AXIS  medio-laterale: positivo = arto in AVANTI (flessione)
-   *   ABD_AXIS_*  antero-posteriore: positivo = arto verso l'ESTERNO (abduzione), speculare fra i lati
-   *   LONG_AXIS  asse lungo dell'arto: la rotazione assiale
+   * Da qui in poi gli assi dei giunti NON si prendono dal corpo ma dall'osso che muovono (limbAxes,
+   * chainHinge): il corpo serve solo a decidere il VERSO (avanti, esterno) e il piano della flessione.
    */
   const lat = unit3(toZup(sub(R.rHip, R.lHip)));            // verso il lato destro del corpo
   const fwdRaw = toZup(sub(R.lToe, R.lAnkle));
   const fwd = unit3([fwdRaw[0], fwdRaw[1], 0]);             // avanti, sul piano orizzontale
   const FLEX_AXIS = lat;                                     // flessione attorno al medio-laterale
-  const ABD_AXIS_L = fwd;
-  const ABD_AXIS_R = fwd.map((v) => -v);
-  const LONG_AXIS = 'z';
-  /**
-   * Asse di una cerniera ricavato dai due segmenti che collega: perpendicolare a entrambi, cioe' il solo
-   * asse attorno a cui la flessione ha senso. Serve perche' gli assi scritti a mano valgono solo finche' i
-   * segmenti stanno dove ce li aspettiamo: nella posa di riposo il PIEDE punta lungo -Y (non lungo -Z come
-   * gamba e braccio), quindi l'asse `y` scritto a mano era quasi PARALLELO al piede (|piede . asse| = 0,89)
-   * e la caviglia non lo muoveva: tutto il suo arco (-55..40) cambiava l'angolo gamba-piede solo da 64,8 a
-   * 75,5 gradi, dove i bersagli ne chiedono 86-106. La caviglia restava percio' a fondo corsa in 31
-   * fotogrammi su 31 e l'errore finiva su ginocchio e anca.
-   */
-  const hingeAxis = (parentJoint, jointName, childJoint) => {
-    const a = unit3(toZup(sub(R[jointName], R[parentJoint])));
-    const b = unit3(toZup(sub(R[childJoint], R[jointName])));
-    const n = cross3(a, b);
-    if (Math.hypot(...n) < 1e-6) return AX.y; // segmenti allineati: il piano non e' definito
-    return unit3(n).map(r4).join(' ');
+  const dot3 = (a, b2) => a[0] * b2[0] + a[1] * b2[1] + a[2] * b2[2];
+  const neg = (v) => v.map((x) => -x);
+  const orth3 = (v, ax) => { const d = dot3(v, ax); return v.map((x, i) => x - ax[i] * d); };
+  /** Rotazione di v attorno al versore k di `ang` radianti (Rodrigues). */
+  const rot3 = (v, k, ang) => {
+    const kv = cross3(k, v);
+    const kd = dot3(k, v);
+    return v.map((x, i) => x * Math.cos(ang) + kv[i] * Math.sin(ang) + k[i] * kd * (1 - Math.cos(ang)));
   };
+  const angDeg = (a, b2) => Math.acos(Math.max(-1, Math.min(1, dot3(a, b2)))) * 180 / Math.PI;
+  /**
+   * I tre assi di un giunto sferico (spalla, anca, tronco), RICAVATI dall'osso che muovono.
+   *
+   * Perche' non bastano gli assi anatomici del corpo. La posa di riposo di questi modelli non ha le braccia
+   * lungo i fianchi: l'omero punta in diagonale verso il basso e verso l'esterno ([0,656 0,009 -0,755], cioe'
+   * 41 gradi fuori dalla verticale). Con gli assi del CORPO, misurato da solver/audit_axes.py:
+   *   shoulder_3 "rotazione assiale dell'omero"  asse a 41 gradi dall'omero: ruotandolo il gomito si
+   *     spostava del 23% della lunghezza dell'omero, cioe' non era una torsione ma un'altra cerniera.
+   *   shoulder_1 "flessione"                     asse a 49 gradi dall'omero invece che a 90.
+   * E' lo stesso difetto gia' trovato sulla prono-supinazione (61 gradi) e sulla caviglia: un limite
+   * articolare vincola l'angolo di un grado di liberta', quindi vale solo se quel grado di liberta' fa
+   * davvero il movimento che il suo nome dichiara.
+   *
+   * `outward` e' la direzione verso l'esterno del corpo per quel lato (per il tronco: verso sinistra).
+   * Il VERSO di ogni asse non e' assunto: si ruota l'osso di un angolo piccolo e si guarda dove va.
+   */
+  const limbAxes = (proxJoint, distJoint, outward) => {
+    const bone = unit3(toZup(sub(R[distJoint], R[proxJoint])));
+    let flex = unit3(orth3(FLEX_AXIS, bone));
+    // + deve portare l'osso in AVANTI.
+    if (dot3(rot3(bone, flex, 0.05), fwd) < dot3(bone, fwd)) flex = neg(flex);
+    let abd = unit3(cross3(bone, flex));
+    // + deve portare l'osso verso l'ESTERNO.
+    if (dot3(rot3(bone, abd, 0.05), outward) < dot3(bone, outward)) abd = neg(abd);
+    return [flex.map(r4), abd.map(r4), bone.map(r4)];
+  };
+  /**
+   * Asse di una cerniera (gomito, ginocchio, caviglia) e angolo dei due segmenti nella posa di riposo.
+   * L'asse e' perpendicolare a ENTRAMBI i segmenti, cosi' la flessione avviene nel loro piano: il piano del
+   * CORPO non c'entra, perche' a braccio sollevato di lato il gomito non flette nel piano sagittale.
+   * Quando i due segmenti sono quasi allineati (il ginocchio a riposo: 6,3 gradi) il loro piano non e'
+   * definito e si ripiega sull'asse medio-laterale reso perpendicolare all'osso.
+   * Restituisce anche `offset`: l'angolo di flessione gia' presente a q=0.
+   */
+  const chainHinge = (proxJoint, midJoint, distJoint) => {
+    const p = unit3(toZup(sub(R[midJoint], R[proxJoint])));
+    const b2 = unit3(toZup(sub(R[distJoint], R[midJoint])));
+    let n = cross3(p, b2);
+    if (Math.hypot(...n) < 0.3) n = orth3(FLEX_AXIS, b2);
+    n = unit3(n);
+    // + deve FLETTERE, cioe' aumentare l'angolo fra i due segmenti.
+    if (angDeg(p, rot3(b2, n, 0.05)) < angDeg(p, b2)) n = neg(n);
+    return { axis: n.map(r4), offset: angDeg(p, b2) };
+  };
+  /**
+   * Limiti traslati perche' lo zero del GIUNTO non e' lo zero ANATOMICO.
+   * A q=0 il gomito di questi modelli e' gia' flesso di 46,6 gradi, quindi il limite [0, 150] valeva in
+   * realta' [47, 197]: il gomito non poteva stendersi e poteva iperflettersi di 47 gradi oltre il massimo
+   * umano. Traslando di -offset, q=0 resta la posa di riposo e l'ANGOLO ANATOMICO resta dentro [lo, hi].
+   */
+  const shifted = (limit, offset) => [limit[0] - offset, limit[1] - offset,
+    `${limit[2]}; traslato di ${offset.toFixed(1)} gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico)`,
+    offset];
+  /**
+   * Angoli di flessione e abduzione gia' presenti a q=0 per un arto, misurati dalla posa neutra della
+   * clinica: arto lungo il tronco, verso il basso. L'omero di questi modelli parte a 41 gradi di abduzione,
+   * quindi il limite [-120, 90] valeva in realta' [-79, 131].
+   */
+  const limbOffsets = (proxJoint, distJoint, outward) => {
+    const bone = unit3(toZup(sub(R[distJoint], R[proxJoint])));
+    const down = unit3(neg(toZup(sub(R.neck, R.pelvis))));
+    return {
+      flex: Math.atan2(dot3(bone, fwd), dot3(bone, down)) * 180 / Math.PI,
+      abd: Math.asin(Math.max(-1, Math.min(1, dot3(bone, outward)))) * 180 / Math.PI,
+    };
+  };
+  /**
+   * Nota storica su `hingeAxis`, rimossa: era la prima versione di chainHinge, senza il controllo del verso
+   * ne' il ripiego per i segmenti allineati, e veniva usata solo per la caviglia. Il difetto che risolveva:
+   * nella posa di riposo il PIEDE punta lungo -Y (non lungo -Z come gamba e braccio), quindi l'asse `y`
+   * scritto a mano era quasi PARALLELO al piede (|piede . asse| = 0,89) e la caviglia non lo muoveva: tutto
+   * il suo arco (-55..40) cambiava l'angolo gamba-piede solo da 64,8 a 75,5 gradi, dove i bersagli ne
+   * chiedono 86-106. La caviglia restava percio' a fondo corsa in 31 fotogrammi su 31 e l'errore finiva su
+   * ginocchio e anca. Ora lo stesso lo fa chainHinge, per TUTTE le cerniere.
+   */
 
   // ---- tronco
   link('pelvis', { capsule: [[0, 0, 0], seg('spine'), BODY_RADII.torsoDepth] });
   link('chest', { capsule: [[0, 0, 0], seg('neck'), BODY_RADII.torsoDepth] });
-  // Il tronco: il torace sta SOPRA il bacino, quindi il verso della flessione e' opposto a quello dell'anca
-  // (verificato: con lo stesso verso, +30 gradi piegavano il tronco all'indietro).
+  // Il tronco: il torace sta SOPRA il bacino. Gli assi sono ricavati dall'osso spine->neck, che e' il
+  // segmento che questo giunto muove, e il verso e' verificato ruotandolo (limbAxes).
   ball('trunk', 'pelvis', 'chest', off('spine'), [L.trunkFlex, L.trunkSide, L.trunkRot],
-    [FLEX_AXIS.map((v) => -v), ABD_AXIS_L, LONG_AXIS]);
+    limbAxes('spine', 'neck', neg(lat)));
   link('head', { capsule: [[0, 0, 0], [0, 0, r4(BODY_RADII.head)], BODY_RADII.head] });
   fixed('neck_fixed', 'chest', 'head', off('neck'));
 
   for (const s of ['l', 'r']) {
     const S = s === 'l' ? 'left' : 'right';
+    const OUT = s === 'l' ? neg(lat) : lat; // verso l'esterno del corpo per questo lato
     // ---- braccio: spalla (3) + gomito (1) + avambraccio (1) + polso (2)
     link(`${S}_upper_arm`, { capsule: [[0, 0, 0], seg(`${s}Elbow`), BODY_RADII.upperArm] });
     // L'origine del link `chest` e' il punto `spine`, non `neck`: lo scostamento della spalla va misurato da
     // li' (con `neck` le spalle finivano 34 cm troppo in alto).
+    const shOff = limbOffsets(`${s}Shoulder`, `${s}Elbow`, OUT);
     ball(`${S}_shoulder`, 'chest', `${S}_upper_arm`, off(`${s}Shoulder`),
-      [L.shoulderFlex, L.shoulderAdd, L.shoulderRot],
-      [FLEX_AXIS, s === 'l' ? ABD_AXIS_L : ABD_AXIS_R, LONG_AXIS]);
+      [shifted(L.shoulderFlex, shOff.flex), shifted(L.shoulderAdd, shOff.abd), L.shoulderRot],
+      limbAxes(`${s}Shoulder`, `${s}Elbow`, OUT));
     link(`${S}_forearm`, { capsule: [[0, 0, 0], seg(`${s}Wrist`), BODY_RADII.forearm] });
-    // Il gomito flette portando l'avambraccio in AVANTI, come l'anca (al contrario del ginocchio).
+    // Il gomito flette nel piano dei suoi DUE segmenti (omero e avambraccio), non in quello del corpo.
+    // Con l'asse medio-laterale scritto a mano era a 59,8 gradi dall'avambraccio e a 49 dall'omero: la
+    // "flessione" portava l'avambraccio fuori dal proprio piano, ed e' il difetto per cui la mano arrivava
+    // in orientamenti che nessuna rotazione di polso o di spalla poteva spiegare.
+    const elbowH = chainHinge(`${s}Shoulder`, `${s}Elbow`, `${s}Wrist`);
     joint(`${S}_elbow`, `${S}_upper_arm`, `${S}_forearm`, off(`${s}Elbow`),
-      FLEX_AXIS.map(r4).join(' '), L.elbowFlex);
+      elbowH.axis.join(' '), shifted(L.elbowFlex, elbowH.offset));
     link(`${S}_forearm_rot`, { mass: 0.01 });
     // L'asse della prono-supinazione DEVE stare lungo l'avambraccio, altrimenti il palmo non ruota attorno
     // all'avambraccio ma attorno a un asse obliquo. Scritto a mano come 'z' era disallineato di 61 gradi in
@@ -209,23 +292,28 @@ function urdfFor(name) {
 
     // ---- gamba: anca (3) + ginocchio (1) + caviglia (1)
     link(`${S}_thigh`, { capsule: [[0, 0, 0], seg(`${s}Knee`), BODY_RADII.thigh] });
-    // Assi dell'anca RICAVATI dal corpo, non scritti a mano (vedi BODY_AXES): con gli assi fissi 'y','x','z'
-    // la flessione finiva sul piano frontale e l'abduzione su quello sagittale, cioe' i due archi erano
+    // Assi dell'anca RICAVATI dall'osso che muovono (vedi limbAxes): con gli assi fissi 'y','x','z' la
+    // flessione finiva sul piano frontale e l'abduzione su quello sagittale, cioe' i due archi erano
     // scambiati. Misurato: hip_1 a +30 gradi spostava il ginocchio di lato (componente laterale 0,99) e
     // hip_2 in avanti (sagittale 0,96). Conseguenza: la flessione d'anca era limitata a [-45, 55] (l'arco
     // dell'abduzione) invece che a [-35, 150], e l'abduzione era libera fino a 150.
-    ball(`${S}_hip`, 'pelvis', `${S}_thigh`, off(`${s}Hip`), [L.hipFlex, L.hipAbd, L.hipRot],
-      [FLEX_AXIS, s === 'l' ? ABD_AXIS_L : ABD_AXIS_R, LONG_AXIS]);
+    const hipOff = limbOffsets(`${s}Hip`, `${s}Knee`, OUT);
+    ball(`${S}_hip`, 'pelvis', `${S}_thigh`, off(`${s}Hip`),
+      [shifted(L.hipFlex, hipOff.flex), shifted(L.hipAbd, hipOff.abd), L.hipRot],
+      limbAxes(`${s}Hip`, `${s}Knee`, OUT));
     link(`${S}_shank`, { capsule: [[0, 0, 0], seg(`${s}Ankle`), BODY_RADII.shin] });
-    // Anche il ginocchio ha l'asse medio-laterale, ma di VERSO OPPOSTO all'anca: l'anca flette portando la
-    // coscia in avanti, il ginocchio flette portando il tallone indietro, e `kneeFlex` ha la flessione
-    // positiva. Verificato: con lo stesso verso dell'anca, +60 gradi portavano la caviglia in avanti.
+    // Il ginocchio e' una cerniera fra coscia e gamba come il gomito, ma a riposo i due segmenti sono quasi
+    // allineati (6,3 gradi): il loro piano non e' definito, e chainHinge ripiega sull'asse medio-laterale
+    // reso perpendicolare alla gamba. La traslazione del limite tiene conto di quei 6,3 gradi gia' flessi.
+    const kneeH = chainHinge(`${s}Hip`, `${s}Knee`, `${s}Ankle`);
     joint(`${S}_knee`, `${S}_thigh`, `${S}_shank`, off(`${s}Knee`),
-      FLEX_AXIS.map((v) => r4(-v)).join(' '), L.kneeFlex);
+      kneeH.axis.join(' '), shifted(L.kneeFlex, kneeH.offset));
     link(`${S}_foot`, { capsule: [[0, 0, 0], seg(`${s}Toe`), 0.03] });
-    // Asse della caviglia ricavato dalla geometria (vedi hingeAxis): scritto a mano era parallelo al piede.
+    // Caviglia: lo ZERO della dorsiflessione e' per definizione l'angolo gamba-piede della posa di riposo
+    // (limits.js, ankleNeutral), quindi qui il limite NON va traslato. L'asse e' ricavato dai due segmenti:
+    // scritto a mano era quasi parallelo al piede, e la caviglia non lo muoveva.
     joint(`${S}_ankle`, `${S}_shank`, `${S}_foot`, off(`${s}Ankle`),
-      hingeAxis(`${s}Knee`, `${s}Ankle`, `${s}Toe`), L.ankleDorsi);
+      chainHinge(`${s}Knee`, `${s}Ankle`, `${s}Toe`).axis.join(' '), L.ankleDorsi);
   }
   p(`  <!-- Coppie che si toccano per COSTRUZIONE: vanno escluse dal controllo delle compenetrazioni, altrimenti
        il vincolo e' impossibile da soddisfare. Drake filtra da solo i corpi uniti da un giunto, ma qui i giunti
@@ -303,6 +391,6 @@ for (const name of ['tori', 'uke']) {
     // flessione positiva sposta l'aim, cioe' cross(asse di flessione, aim).
     handAxes[s] = { aim: aim.map(r4), palm: u3(cr(wFlexA, aim)).map(r4), flex: wFlexA.map(r4) };
   }
-  writeFileSync(file, JSON.stringify({ ...map, handAxes }, null, 1) + '\n');
+  writeFileSync(file, JSON.stringify({ ...map, handAxes, anatomicalLimits: ANATOMICAL[name] }, null, 1) + '\n');
   console.log(`${file}  (${Object.keys(map).length} giunti)`);
 }

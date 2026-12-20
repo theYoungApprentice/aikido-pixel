@@ -178,5 +178,196 @@
     0.2803
    ]
   }
+ },
+ "anatomicalLimits": {
+  "trunk_1": {
+   "anatomical": [
+    -30,
+    60
+   ],
+   "zeroOffset": 0
+  },
+  "trunk_2": {
+   "anatomical": [
+    -35,
+    35
+   ],
+   "zeroOffset": 0
+  },
+  "trunk_3": {
+   "anatomical": [
+    -45,
+    45
+   ],
+   "zeroOffset": 0
+  },
+  "left_shoulder_1": {
+   "anatomical": [
+    -90,
+    180
+   ],
+   "zeroOffset": 0.8919
+  },
+  "left_shoulder_2": {
+   "anatomical": [
+    -120,
+    90
+   ],
+   "zeroOffset": 41.0032
+  },
+  "left_shoulder_3": {
+   "anatomical": [
+    -90,
+    90
+   ],
+   "zeroOffset": 0
+  },
+  "left_elbow": {
+   "anatomical": [
+    0,
+    150
+   ],
+   "zeroOffset": 46.6342
+  },
+  "left_forearm_pron": {
+   "anatomical": [
+    -5,
+    180
+   ],
+   "zeroOffset": 0
+  },
+  "left_wrist_flex": {
+   "anatomical": [
+    -60,
+    70
+   ],
+   "zeroOffset": 0
+  },
+  "left_wrist_dev": {
+   "anatomical": [
+    -35,
+    20
+   ],
+   "zeroOffset": 0
+  },
+  "left_hip_1": {
+   "anatomical": [
+    -35,
+    150
+   ],
+   "zeroOffset": 4.8986
+  },
+  "left_hip_2": {
+   "anatomical": [
+    -45,
+    55
+   ],
+   "zeroOffset": 5.72
+  },
+  "left_hip_3": {
+   "anatomical": [
+    -50,
+    55
+   ],
+   "zeroOffset": 0
+  },
+  "left_knee": {
+   "anatomical": [
+    -10,
+    160
+   ],
+   "zeroOffset": 6.3005
+  },
+  "left_ankle": {
+   "anatomical": [
+    -55,
+    40
+   ],
+   "zeroOffset": 0
+  },
+  "right_shoulder_1": {
+   "anatomical": [
+    -90,
+    180
+   ],
+   "zeroOffset": -2.283
+  },
+  "right_shoulder_2": {
+   "anatomical": [
+    -120,
+    90
+   ],
+   "zeroOffset": 41.0032
+  },
+  "right_shoulder_3": {
+   "anatomical": [
+    -90,
+    90
+   ],
+   "zeroOffset": 0
+  },
+  "right_elbow": {
+   "anatomical": [
+    0,
+    150
+   ],
+   "zeroOffset": 46.6342
+  },
+  "right_forearm_pron": {
+   "anatomical": [
+    -5,
+    180
+   ],
+   "zeroOffset": 0
+  },
+  "right_wrist_flex": {
+   "anatomical": [
+    -60,
+    70
+   ],
+   "zeroOffset": 0
+  },
+  "right_wrist_dev": {
+   "anatomical": [
+    -35,
+    20
+   ],
+   "zeroOffset": 0
+  },
+  "right_hip_1": {
+   "anatomical": [
+    -35,
+    150
+   ],
+   "zeroOffset": 4.5334
+  },
+  "right_hip_2": {
+   "anatomical": [
+    -45,
+    55
+   ],
+   "zeroOffset": 5.72
+  },
+  "right_hip_3": {
+   "anatomical": [
+    -50,
+    55
+   ],
+   "zeroOffset": 0
+  },
+  "right_knee": {
+   "anatomical": [
+    -10,
+    160
+   ],
+   "zeroOffset": 6.3005
+  },
+  "right_ankle": {
+   "anatomical": [
+    -55,
+    40
+   ],
+   "zeroOffset": 0
+  }
  }
 }

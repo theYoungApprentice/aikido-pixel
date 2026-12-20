@@ -40,14 +40,14 @@
   <joint name="trunk_2" type="revolute">
     <parent link="trunk_a"/><child link="trunk_b"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0.0319 -0.9995 0"/>
+    <axis xyz="0 0.9936 0.1132"/>
     <limit lower="-0.6109" upper="0.6109" effort="100" velocity="10"/>
   </joint>
   <!-- trunk_3: [-45, 45] gradi - refs/ampiezze_colonna.csv -->
   <joint name="trunk_3" type="revolute">
     <parent link="trunk_b"/><child link="chest"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
+    <axis xyz="0 -0.1132 0.9936"/>
     <limit lower="-0.7854" upper="0.7854" effort="100" velocity="10"/>
   </joint>
   <link name="head">
@@ -80,25 +80,25 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- left_shoulder_1: [-90, 180] gradi - OpenSim Rajagopal2016 arm_flex, esteso in flessione -->
+  <!-- left_shoulder_1: [-90.89191994096967, 179.10808005903033] gradi - OpenSim Rajagopal2016 arm_flex, esteso in flessione; traslato di 0.9 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_shoulder_1" type="revolute">
     <parent link="chest"/><child link="left_shoulder_a"/>
     <origin xyz="0.1922 -0.0454 0.2385" rpy="0 0 0"/>
-    <axis xyz="-1 0 0"/>
-    <limit lower="-1.5708" upper="3.1416" effort="100" velocity="10"/>
+    <axis xyz="-0.7547 0.008 -0.6561"/>
+    <limit lower="-1.5864" upper="3.126" effort="100" velocity="10"/>
   </joint>
-  <!-- left_shoulder_2: [-120, 90] gradi - OpenSim Rajagopal2016 arm_add -->
+  <!-- left_shoulder_2: [-161.00324189247277, 48.99675810752722] gradi - OpenSim Rajagopal2016 arm_add; traslato di 41.0 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_shoulder_2" type="revolute">
     <parent link="left_shoulder_a"/><child link="left_shoulder_b"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0.0319 -0.9995 0"/>
-    <limit lower="-2.0944" upper="1.5708" effort="100" velocity="10"/>
+    <axis xyz="0 -0.9999 -0.0122"/>
+    <limit lower="-2.81" upper="0.8552" effort="100" velocity="10"/>
   </joint>
   <!-- left_shoulder_3: [-90, 90] gradi - OpenSim Rajagopal2016 arm_rot (era una stima nostra) -->
   <joint name="left_shoulder_3" type="revolute">
     <parent link="left_shoulder_b"/><child link="left_upper_arm"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
+    <axis xyz="0.6561 0.0092 -0.7546"/>
     <limit lower="-1.5708" upper="1.5708" effort="100" velocity="10"/>
   </joint>
   <link name="left_forearm">
@@ -111,12 +111,12 @@
       <geometry><drake:capsule radius="0.037" length="0.2667"/></geometry>
     </visual>
   </link>
-  <!-- left_elbow: [0, 150] gradi - OpenSim Rajagopal2016 elbow_flex; il minimo 8 di arm.js NON e' anatomico (lo dice arm.js stesso): serve al builder JS per tenere definito il piano di flessione da cui ricava la torsione dell'omero. Qui l'omero ha un giunto suo, quindi il braccio puo' stendersi -->
+  <!-- left_elbow: [-46.63424389153877, 103.36575610846123] gradi - OpenSim Rajagopal2016 elbow_flex; il minimo 8 di arm.js NON e' anatomico (lo dice arm.js stesso): serve al builder JS per tenere definito il piano di flessione da cui ricava la torsione dell'omero. Qui l'omero ha un giunto suo, quindi il braccio puo' stendersi; traslato di 46.6 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_elbow" type="revolute">
     <parent link="left_upper_arm"/><child link="left_forearm"/>
     <origin xyz="0.1645 0.0023 -0.1892" rpy="0 0 0"/>
-    <axis xyz="-1 0 0"/>
-    <limit lower="0" upper="2.618" effort="100" velocity="10"/>
+    <axis xyz="-0.7511 -0.0889 -0.6541"/>
+    <limit lower="-0.8139" upper="1.8041" effort="100" velocity="10"/>
   </joint>
   <link name="left_forearm_rot">
       <inertial><mass value="0.01"/>
@@ -175,25 +175,25 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- left_hip_1: [-35, 150] gradi - Roaas 1982, massimi osservati -->
+  <!-- left_hip_1: [-39.898583557481416, 145.10141644251857] gradi - Roaas 1982, massimi osservati; traslato di 4.9 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_hip_1" type="revolute">
     <parent link="pelvis"/><child link="left_hip_a"/>
     <origin xyz="0.1085 0.0105 -0.0055" rpy="0 0 0"/>
-    <axis xyz="-1 0 0"/>
-    <limit lower="-0.6109" upper="2.618" effort="100" velocity="10"/>
+    <axis xyz="-0.995 -0.0082 -0.0993"/>
+    <limit lower="-0.6964" upper="2.5325" effort="100" velocity="10"/>
   </joint>
-  <!-- left_hip_2: [-45, 55] gradi - Roaas 1982 -->
+  <!-- left_hip_2: [-50.72003405663395, 49.27996594336605] gradi - Roaas 1982; traslato di 5.7 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_hip_2" type="revolute">
     <parent link="left_hip_a"/><child link="left_hip_b"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0.0319 -0.9995 0"/>
-    <limit lower="-0.7854" upper="0.9599" effort="100" velocity="10"/>
+    <axis xyz="0 -0.9966 0.0822"/>
+    <limit lower="-0.8852" upper="0.8601" effort="100" velocity="10"/>
   </joint>
   <!-- left_hip_3: [-50, 55] gradi - Roaas 1982 (interna 50, esterna 55) -->
   <joint name="left_hip_3" type="revolute">
     <parent link="left_hip_b"/><child link="left_thigh"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
+    <axis xyz="0.0997 -0.0817 -0.9917"/>
     <limit lower="-0.8727" upper="0.9599" effort="100" velocity="10"/>
   </joint>
   <link name="left_shank">
@@ -206,12 +206,12 @@
       <geometry><drake:capsule radius="0.065" length="0.4371"/></geometry>
     </visual>
   </link>
-  <!-- left_knee: [-10, 160] gradi - Roaas 1982 -->
+  <!-- left_knee: [-16.300513092531403, 153.69948690746858] gradi - Roaas 1982; traslato di 6.3 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="left_knee" type="revolute">
     <parent link="left_thigh"/><child link="left_shank"/>
     <origin xyz="0.0417 -0.0342 -0.4149" rpy="0 0 0"/>
-    <axis xyz="1 0 0"/>
-    <limit lower="-0.1745" upper="2.7925" effort="100" velocity="10"/>
+    <axis xyz="0.994 -0.0031 0.1098"/>
+    <limit lower="-0.2845" upper="2.6826" effort="100" velocity="10"/>
   </joint>
   <link name="left_foot">
       <inertial><mass value="1"/>
@@ -248,25 +248,25 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- right_shoulder_1: [-90, 180] gradi - OpenSim Rajagopal2016 arm_flex, esteso in flessione -->
+  <!-- right_shoulder_1: [-87.71699702822876, 182.28300297177123] gradi - OpenSim Rajagopal2016 arm_flex, esteso in flessione; traslato di -2.3 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_shoulder_1" type="revolute">
     <parent link="chest"/><child link="right_shoulder_a"/>
     <origin xyz="-0.1922 -0.0454 0.2385" rpy="0 0 0"/>
-    <axis xyz="-1 0 0"/>
-    <limit lower="-1.5708" upper="3.1416" effort="100" velocity="10"/>
+    <axis xyz="-0.7547 -0.008 0.6561"/>
+    <limit lower="-1.531" upper="3.1814" effort="100" velocity="10"/>
   </joint>
-  <!-- right_shoulder_2: [-120, 90] gradi - OpenSim Rajagopal2016 arm_add -->
+  <!-- right_shoulder_2: [-161.00324189247277, 48.99675810752722] gradi - OpenSim Rajagopal2016 arm_add; traslato di 41.0 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_shoulder_2" type="revolute">
     <parent link="right_shoulder_a"/><child link="right_shoulder_b"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="-0.0319 0.9995 0"/>
-    <limit lower="-2.0944" upper="1.5708" effort="100" velocity="10"/>
+    <axis xyz="0 0.9999 0.0122"/>
+    <limit lower="-2.81" upper="0.8552" effort="100" velocity="10"/>
   </joint>
   <!-- right_shoulder_3: [-90, 90] gradi - OpenSim Rajagopal2016 arm_rot (era una stima nostra) -->
   <joint name="right_shoulder_3" type="revolute">
     <parent link="right_shoulder_b"/><child link="right_upper_arm"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
+    <axis xyz="-0.6561 0.0092 -0.7546"/>
     <limit lower="-1.5708" upper="1.5708" effort="100" velocity="10"/>
   </joint>
   <link name="right_forearm">
@@ -279,12 +279,12 @@
       <geometry><drake:capsule radius="0.037" length="0.2667"/></geometry>
     </visual>
   </link>
-  <!-- right_elbow: [0, 150] gradi - OpenSim Rajagopal2016 elbow_flex; il minimo 8 di arm.js NON e' anatomico (lo dice arm.js stesso): serve al builder JS per tenere definito il piano di flessione da cui ricava la torsione dell'omero. Qui l'omero ha un giunto suo, quindi il braccio puo' stendersi -->
+  <!-- right_elbow: [-46.63424389153877, 103.36575610846123] gradi - OpenSim Rajagopal2016 elbow_flex; il minimo 8 di arm.js NON e' anatomico (lo dice arm.js stesso): serve al builder JS per tenere definito il piano di flessione da cui ricava la torsione dell'omero. Qui l'omero ha un giunto suo, quindi il braccio puo' stendersi; traslato di 46.6 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_elbow" type="revolute">
     <parent link="right_upper_arm"/><child link="right_forearm"/>
     <origin xyz="-0.1645 0.0023 -0.1892" rpy="0 0 0"/>
-    <axis xyz="-1 0 0"/>
-    <limit lower="0" upper="2.618" effort="100" velocity="10"/>
+    <axis xyz="-0.7511 0.0889 0.6541"/>
+    <limit lower="-0.8139" upper="1.8041" effort="100" velocity="10"/>
   </joint>
   <link name="right_forearm_rot">
       <inertial><mass value="0.01"/>
@@ -343,25 +343,25 @@
       <inertial><mass value="0.01"/>
         <inertia ixx="0.01" ixy="0" ixz="0" iyy="0.01" iyz="0" izz="0.01"/></inertial>
   </link>
-  <!-- right_hip_1: [-35, 150] gradi - Roaas 1982, massimi osservati -->
+  <!-- right_hip_1: [-39.53339687079503, 145.46660312920497] gradi - Roaas 1982, massimi osservati; traslato di 4.5 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_hip_1" type="revolute">
     <parent link="pelvis"/><child link="right_hip_a"/>
     <origin xyz="-0.1085 0.0105 -0.0055" rpy="0 0 0"/>
-    <axis xyz="-1 0 0"/>
-    <limit lower="-0.6109" upper="2.618" effort="100" velocity="10"/>
+    <axis xyz="-0.995 0.0082 0.0993"/>
+    <limit lower="-0.69" upper="2.5389" effort="100" velocity="10"/>
   </joint>
-  <!-- right_hip_2: [-45, 55] gradi - Roaas 1982 -->
+  <!-- right_hip_2: [-50.72003405663395, 49.27996594336605] gradi - Roaas 1982; traslato di 5.7 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_hip_2" type="revolute">
     <parent link="right_hip_a"/><child link="right_hip_b"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="-0.0319 0.9995 0"/>
-    <limit lower="-0.7854" upper="0.9599" effort="100" velocity="10"/>
+    <axis xyz="0 0.9966 -0.0822"/>
+    <limit lower="-0.8852" upper="0.8601" effort="100" velocity="10"/>
   </joint>
   <!-- right_hip_3: [-50, 55] gradi - Roaas 1982 (interna 50, esterna 55) -->
   <joint name="right_hip_3" type="revolute">
     <parent link="right_hip_b"/><child link="right_thigh"/>
     <origin xyz="0 0 0" rpy="0 0 0"/>
-    <axis xyz="0 0 1"/>
+    <axis xyz="-0.0997 -0.0817 -0.9917"/>
     <limit lower="-0.8727" upper="0.9599" effort="100" velocity="10"/>
   </joint>
   <link name="right_shank">
@@ -374,12 +374,12 @@
       <geometry><drake:capsule radius="0.065" length="0.4371"/></geometry>
     </visual>
   </link>
-  <!-- right_knee: [-10, 160] gradi - Roaas 1982 -->
+  <!-- right_knee: [-16.300513092531403, 153.69948690746858] gradi - Roaas 1982; traslato di 6.3 gradi perche' a q=0 l'articolazione e' gia' a quell'angolo (zero del rig != zero anatomico) -->
   <joint name="right_knee" type="revolute">
     <parent link="right_thigh"/><child link="right_shank"/>
     <origin xyz="-0.0417 -0.0342 -0.4149" rpy="0 0 0"/>
-    <axis xyz="1 0 0"/>
-    <limit lower="-0.1745" upper="2.7925" effort="100" velocity="10"/>
+    <axis xyz="0.994 0.0031 -0.1098"/>
+    <limit lower="-0.2845" upper="2.6826" effort="100" velocity="10"/>
   </joint>
   <link name="right_foot">
       <inertial><mass value="1"/>
