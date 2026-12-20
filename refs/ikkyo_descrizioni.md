@@ -407,3 +407,29 @@ testuale. Vanno verificate dal build, non solo scritte.
     palmo parallelo al pavimento e il pollice verso l'interno deve dare prono-supinazione 175-180. Se da 0 o
     90, la convenzione del palmo (restAim/restPalm) e' sbagliata o ha il segno invertito. E' un controllo piu'
     solido del confronto fra misure, perche' ancorato a una posa che si riconosce a occhio.
+    Fatto: `ARM_LIMITS.pronation` e' stato portato a 180, e la posa di fondo corsa misura esattamente 180
+    (verificato su `wristAngles`, non sul modello: la verifica precedente era stata fatta sul modello del
+    risolutore, che aveva la normale del palmo a 93 gradi da quella vera).
+
+14. **Uke molla la presa QUANDO la mano di tori si mette di taglio** (istruttore): non a un tempo stabilito,
+    ma come conseguenza di quel movimento. «uke quando la mano si mette di taglio molla ovviamente la presa».
+
+    Cosa c'era gia' e cosa cambia. Il momento del rilascio era modellato (`T_MID` = 2,08 s, meta' della
+    raccolta) ma su una base diversa e piu' debole: Stenudd dice «about midway through the technique», e lo
+    dice per **ryotedori**, non per katate-dori. Il tempo quindi coincide gia'; quello che mancava e' il
+    NESSO: e' la mano che gira a far mollare uke, non il cronometro.
+
+    **Conseguenza per il builder, e non e' una sfumatura.** Finche' uke tiene, il builder dichiara per la
+    destra di tori il palmo che la mano AVRA' quando appoggera' di taglio (`edgePalmGeom`), con questa
+    motivazione scritta nel codice: «cosi' al passaggio la mano non deve girare su se stessa». Ma se e'
+    proprio il girare della mano a far mollare uke, quell'anticipazione cancella il movimento che causa il
+    rilascio: la mano arriva al taglio gia' orientata, e il gesto non si vede. L'anticipazione era un rimedio
+    a un salto di orientamento (misurati 3308 gradi/s al passaggio), cioe' un sintomo di cui ora si conosce la
+    causa vera: il tegatana con la posizione del braccio imposta dal builder richiede 243 gradi di
+    prono-supinazione, e diventa raggiungibile solo ruotando il gomito (finestra 120-280 gradi di rotazione
+    attorno all'asse spalla-polso). Lo step da aggiungere e' quindi: **la mano si mette di taglio ruotando
+    insieme all'avambraccio, e uke molla**.
+
+    Da chiedere all'istruttore, perche' non e' deducibile: in quel momento il gomito destro resta basso al
+    fianco o risale verso l'altezza della spalla. Tutte le rotazioni che rendono il tegatana possibile lo
+    alzano, dai 13 cm (rotazione 280, pronazione 174) ai 21 (rotazione 140, pronazione 34).
