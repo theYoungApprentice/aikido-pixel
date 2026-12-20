@@ -1,0 +1,1032 @@
+[
+  {
+    "termine": "Aiki",
+    "kanji": "合氣",
+    "significato": "合 (ai) significa incontrarsi o accordarsi; 氣 (ki) è l’energia primordiale e universale. Per il fondatore, aiki è un modo di praticare e vivere in armonia con i principi universali."
+  },
+  {
+    "termine": "Arigatō-gozaimasu",
+    "kanji": "有難う御座います",
+    "significato": "La ringrazio moltissimo. Arigatō significa letteralmente “troppo bello per essere vero”: la gentilezza ricevuta è come un miracolo."
+  },
+  {
+    "termine": "Ashi",
+    "kanji": "足",
+    "significato": "Piede o gamba; spesso indica la gamba come bersaglio di un colpo di spada."
+  },
+  {
+    "termine": "Ashikubi",
+    "kanji": "足首",
+    "significato": "Caviglia."
+  },
+  {
+    "termine": "Atama",
+    "kanji": "頭",
+    "significato": "Testa."
+  },
+  {
+    "termine": "Atemi",
+    "kanji": "当身",
+    "significato": "Colpo preventivo, di solito portato da nage per controllare uke o indurlo a reagire."
+  },
+  {
+    "termine": "Bō",
+    "kanji": "棒",
+    "significato": "Bastone lungo."
+  },
+  {
+    "termine": "Bokken",
+    "kanji": "木剣",
+    "significato": "Spada di legno da allenamento, detta anche bokutō."
+  },
+  {
+    "termine": "Bokutō",
+    "kanji": "木刀",
+    "significato": "Vedi bokken."
+  },
+  {
+    "termine": "Bu",
+    "kanji": "武",
+    "significato": "Si legge anche take, come in take-musu. Usato raramente da solo, significa militare o marziale. La sua etimologia richiama l’avanzare con la lancia; la scrittura suggerisce invece il fermare, quindi fermare l’aggressione e preservare la pace."
+  },
+  {
+    "termine": "Budō",
+    "kanji": "武道",
+    "significato": "Via marziale: studio delle arti marziali come stile di vita, comprendendo aspetti morali e spirituali oltre a quelli fisici. Il vero budō promuove ordine, pace e tutela della natura."
+  },
+  {
+    "termine": "Bukiwaza",
+    "kanji": "武器技",
+    "significato": "Tecniche con le armi; termine generico per la pratica delle armi."
+  },
+  {
+    "termine": "Bushi",
+    "kanji": "武士",
+    "significato": "Guerriero, spesso sinonimo di samurai."
+  },
+  {
+    "termine": "Bushidō",
+    "kanji": "武士道",
+    "significato": "Via del guerriero o cavalleria; vedi budō."
+  },
+  {
+    "termine": "Chūdan-no-kamae (chūdan-gamae)",
+    "kanji": "中段の構え",
+    "significato": "Guardia di spada a livello medio, con la punta rivolta verso la base della gola dell’avversario."
+  },
+  {
+    "termine": "Dan",
+    "kanji": "段",
+    "significato": "Grado o livello di cintura nera."
+  },
+  {
+    "termine": "Deai",
+    "kanji": "出会い",
+    "significato": "Momento dell’incontro tra persone o forze; nell’allenamento, primo contatto intenzionale e momento della verità."
+  },
+  {
+    "termine": "Deshi",
+    "kanji": "弟子",
+    "significato": "Discepolo o seguace; allievo dedito a un maestro."
+  },
+  {
+    "termine": "Dō",
+    "kanji": "胴",
+    "significato": "Tronco o torso; può indicare il bersaglio di un colpo di spada."
+  },
+  {
+    "termine": "Dō",
+    "kanji": "道",
+    "significato": "Via o cammino; si legge anche michi."
+  },
+  {
+    "termine": "Dōgi",
+    "kanji": "道着",
+    "significato": "Uniforme da allenamento, detta anche keikogi."
+  },
+  {
+    "termine": "Dōjō",
+    "kanji": "道場",
+    "significato": "Luogo di pratica in cui si rivela la Via e si rafforzano e affinano spirito, mente e corpo."
+  },
+  {
+    "termine": "Dōjō-chō",
+    "kanji": "道場長",
+    "significato": "Capo o responsabile del dōjō."
+  },
+  {
+    "termine": "Funakogi-undō",
+    "kanji": "舟漕ぎ運動",
+    "significato": "Esercizio di misogi o purificazione che imita il remare; vedi anche torifune-no-gyō."
+  },
+  {
+    "termine": "Furitama",
+    "kanji": "振り玉",
+    "significato": "Esercizio di misogi o purificazione spesso praticato subito dopo funakogi-undō."
+  },
+  {
+    "termine": "Gedan-hassō-no-kamae",
+    "kanji": "下段八双の構え",
+    "significato": "Guardia di spada bassa; equivale a waki-gamae."
+  },
+  {
+    "termine": "Gedan-no-kamae (gedan-gamae)",
+    "kanji": "下段の構え",
+    "significato": "Guardia di spada bassa, con la punta rivolta verso il terreno."
+  },
+  {
+    "termine": "Go",
+    "kanji": "五",
+    "significato": "Cinque."
+  },
+  {
+    "termine": "Gō-no-sen",
+    "kanji": "後の先",
+    "significato": "Rispondere a un attacco dopo che è iniziato; vedi sen-no-sen e sen-sen-no-sen."
+  },
+  {
+    "termine": "Godan",
+    "kanji": "五段",
+    "significato": "Quinto grado di cintura nera."
+  },
+  {
+    "termine": "Gokyō",
+    "kanji": "五教",
+    "significato": "“Quinto insegnamento”; quinta tecnica del programma osaewaza."
+  },
+  {
+    "termine": "Gokyū",
+    "kanji": "五級",
+    "significato": "Quinto grado kyu."
+  },
+  {
+    "termine": "Hachi",
+    "kanji": "八",
+    "significato": "Otto."
+  },
+  {
+    "termine": "Hachidan",
+    "kanji": "八段",
+    "significato": "Ottavo grado di cintura nera."
+  },
+  {
+    "termine": "Hakama",
+    "kanji": "袴",
+    "significato": "Pantaloni ampi e plissettati indossati sopra il dōgi, di solito neri o blu scuro."
+  },
+  {
+    "termine": "Hanmi",
+    "kanji": "半身",
+    "significato": "Posizione a mezzo corpo: postura triangolare di base, con un piede avanti e l’altro arretrato e orientato in diagonale."
+  },
+  {
+    "termine": "Hanmi-handachi",
+    "kanji": "半身半立ち",
+    "significato": "“Mezzo corpo, metà in piedi”: nage è seduto ed esegue tecniche contro uke in piedi."
+  },
+  {
+    "termine": "Hara",
+    "kanji": "腹",
+    "significato": "Basso ventre, centro della massa corporea e fonte di potenza e respirazione; detto più formalmente seika-tanden."
+  },
+  {
+    "termine": "Henkawaza",
+    "kanji": "変化技",
+    "significato": "Tecnica non standard o variante."
+  },
+  {
+    "termine": "Hiji",
+    "kanji": "肘",
+    "significato": "Gomito."
+  },
+  {
+    "termine": "Hijinage",
+    "kanji": "肘投げ",
+    "significato": "Proiezione del gomito; parte del programma nagewaza."
+  },
+  {
+    "termine": "Hijiosae",
+    "kanji": "肘抑え",
+    "significato": "Immobilizzazione del gomito; parte di osaewaza, talvolta chiamata rokkyō."
+  },
+  {
+    "termine": "Hiza",
+    "kanji": "膝",
+    "significato": "Ginocchio."
+  },
+  {
+    "termine": "Hombudōjō",
+    "kanji": "本部道場",
+    "significato": "Dōjō dell’Aikikai Foundation a Tokyo; hombu significa sede centrale."
+  },
+  {
+    "termine": "Hyaku",
+    "kanji": "百",
+    "significato": "Cento."
+  },
+  {
+    "termine": "Ichi",
+    "kanji": "一",
+    "significato": "Uno."
+  },
+  {
+    "termine": "Ichi-go Ichi-e",
+    "kanji": "一期一会",
+    "significato": "“Ogni momento, sempre il primo”: ogni istante accade una sola volta e non si ripete."
+  },
+  {
+    "termine": "Ikkyō",
+    "kanji": "一教",
+    "significato": "“Primo insegnamento”; prima tecnica del programma osaewaza."
+  },
+  {
+    "termine": "Ikkyū",
+    "kanji": "一級",
+    "significato": "Primo grado kyu, prima della cintura nera; i gradi kyu vanno dal sei all’uno."
+  },
+  {
+    "termine": "Irimi",
+    "kanji": "入り身",
+    "significato": "Principio dell’aikido che consiste nell’entrare nello spazio dell’attacco e attraversarlo."
+  },
+  {
+    "termine": "Iriminage",
+    "kanji": "入身投げ",
+    "significato": "Proiezione eseguita da irimi; parte del programma nagewaza."
+  },
+  {
+    "termine": "Jiyūwaza",
+    "kanji": "自由技",
+    "significato": "Pratica in cui nage risponde liberamente agli attacchi di uke senza concordare prima la tecnica. L’attacco è di solito prestabilito, a differenza del randori."
+  },
+  {
+    "termine": "Jō",
+    "kanji": "杖",
+    "significato": "Bastone di legno, in genere lungo da 50 a 56 pollici."
+  },
+  {
+    "termine": "Jōdan-gamae",
+    "kanji": "上段構え",
+    "significato": "Guardia di spada alta, con impugnatura davanti alla fronte e punta inclinata all’indietro verso l’alto."
+  },
+  {
+    "termine": "Jōdan-hassō-no-kamae",
+    "kanji": "上段八双の構え",
+    "significato": "Guardia alta pronta a tagliare in otto direzioni; impugnatura davanti alla spalla destra e punta verticale."
+  },
+  {
+    "termine": "Jōdantsuki",
+    "kanji": "上段突き",
+    "significato": "Affondo o colpo a livello alto, con spada o jō verso testa o collo, oppure pugno al viso."
+  },
+  {
+    "termine": "Jōdori",
+    "kanji": "杖取り",
+    "significato": "Tecniche di disarmo o presa del jō."
+  },
+  {
+    "termine": "Jōnage",
+    "kanji": "杖投げ",
+    "significato": "Tecniche di proiezione eseguite con il jō."
+  },
+  {
+    "termine": "Jū",
+    "kanji": "十",
+    "significato": "Dieci."
+  },
+  {
+    "termine": "Jūjinage",
+    "kanji": "十字投げ",
+    "significato": "Proiezione a croce: le braccia di uke sono incrociate come il carattere 十. Parte del programma base nagewaza."
+  },
+  {
+    "termine": "Kaitennage",
+    "kanji": "回転投げ",
+    "significato": "Proiezione rotatoria; kaiten significa girare. Parte del programma nagewaza."
+  },
+  {
+    "termine": "Kamae",
+    "kanji": "構え",
+    "significato": "Postura o posizione di prontezza."
+  },
+  {
+    "termine": "Kami",
+    "kanji": "神",
+    "significato": "Divinità, essere o essenza spirituale."
+  },
+  {
+    "termine": "Kamidana",
+    "kanji": "神棚",
+    "significato": "Mensola o piccolo altare shintoista; nel dōjō indica lo shōmen."
+  },
+  {
+    "termine": "Kamiza",
+    "kanji": "上座",
+    "significato": "Posto d’onore; nel dōjō si trova direttamente di fronte allo shōmen."
+  },
+  {
+    "termine": "Kannagara-no-michi",
+    "kanji": "随神の道",
+    "significato": "“Via degli dèi”; nome arcaico dello Shintō."
+  },
+  {
+    "termine": "Kasumi-no-ken",
+    "kanji": "かすみの剣",
+    "significato": "Metodo per nascondere il movimento della spada e far apparire diversa la traiettoria del colpo; kasumi significa nebbia o foschia."
+  },
+  {
+    "termine": "Kata",
+    "kanji": "型",
+    "significato": "Forma; aspetto formale di una waza."
+  },
+  {
+    "termine": "Kata",
+    "kanji": "肩",
+    "significato": "Spalla."
+  },
+  {
+    "termine": "Katadori",
+    "kanji": "肩取り",
+    "significato": "Presa o afferramento della spalla."
+  },
+  {
+    "termine": "Katageiko",
+    "kanji": "型稽古",
+    "significato": "Pratica del kata, con aderenza alla forma."
+  },
+  {
+    "termine": "Katatedori",
+    "kanji": "片手取り",
+    "significato": "Presa con una mano."
+  },
+  {
+    "termine": "Katatedori ryōtemochi",
+    "kanji": "片手取り両手持ち",
+    "significato": "Presa della mano (polso o avambraccio) di nage con entrambe le mani."
+  },
+  {
+    "termine": "Katsu-hayabi",
+    "kanji": "勝速日",
+    "significato": "Vittoria nel momento; vittoria istantanea."
+  },
+  {
+    "termine": "Keiko",
+    "kanji": "稽古",
+    "significato": "Pratica o allenamento."
+  },
+  {
+    "termine": "Keikogi",
+    "kanji": "稽古着",
+    "significato": "Uniforme da allenamento; vedi dōgi."
+  },
+  {
+    "termine": "Ken",
+    "kanji": "剣",
+    "significato": "Spada."
+  },
+  {
+    "termine": "Kiai",
+    "kanji": "気合い",
+    "significato": "Grido marziale per influenzare l’avversario e ottenere un vantaggio; indica anche energia e vivacità. Tipo e uso dipendono dalla situazione."
+  },
+  {
+    "termine": "Kihonwaza",
+    "kanji": "基本技",
+    "significato": "Tecniche fondamentali; programma tecnico di base dell’aikido."
+  },
+  {
+    "termine": "Kōhai",
+    "kanji": "後輩",
+    "significato": "Allievo junior, che ha iniziato ad allenarsi dopo di te."
+  },
+  {
+    "termine": "Kokyū",
+    "kanji": "呼吸",
+    "significato": "Respirazione; respiro."
+  },
+  {
+    "termine": "Kokyū tandenhō",
+    "kanji": "呼吸丹田法",
+    "significato": "Metodo per sviluppare tanden o hara attraverso il respiro; pratica, non tecnica, spesso eseguita seduti a fine lezione."
+  },
+  {
+    "termine": "Kokyūnage",
+    "kanji": "呼吸投げ",
+    "significato": "“Proiezione del respiro”; parte di nagewaza. Uke può essere proiettato avanti o indietro, nelle varianti omote e ura."
+  },
+  {
+    "termine": "Kōsadori",
+    "kanji": "交差取り",
+    "significato": "Presa incrociata, per esempio quando uke afferra con la destra il polso destro di nage."
+  },
+  {
+    "termine": "Koshi",
+    "kanji": "腰",
+    "significato": "Anca; anche."
+  },
+  {
+    "termine": "Koshinage",
+    "kanji": "腰投げ",
+    "significato": "Proiezione d’anca: insieme di tecniche in cui uke è proiettato oltre l’anca di nage. Parte di nagewaza."
+  },
+  {
+    "termine": "Kote",
+    "kanji": "小手",
+    "significato": "Avambraccio."
+  },
+  {
+    "termine": "Kotegaeshi",
+    "kanji": "小手返し",
+    "significato": "Proiezione ottenuta ruotando l’avambraccio; parte di nagewaza."
+  },
+  {
+    "termine": "Kotodama",
+    "kanji": "言霊",
+    "significato": "Spirito o anima della parola; insegnamento shintoista secondo cui i suoni giapponesi esprimono l’essenza spirituale della creazione."
+  },
+  {
+    "termine": "Kubi",
+    "kanji": "首",
+    "significato": "Collo."
+  },
+  {
+    "termine": "Kubijime",
+    "kanji": "首締め",
+    "significato": "Presa al collo o strangolamento."
+  },
+  {
+    "termine": "Kumijō",
+    "kanji": "組杖",
+    "significato": "Pratica a coppie con bastoni (jō), basata su kata prestabiliti."
+  },
+  {
+    "termine": "Kumitachi",
+    "kanji": "組太刀",
+    "significato": "Pratica a coppie con spade, basata su kata prestabiliti."
+  },
+  {
+    "termine": "Kuzushi",
+    "kanji": "崩し",
+    "significato": "Sbilanciare l’avversario alterandone la struttura."
+  },
+  {
+    "termine": "Kyū",
+    "kanji": "九",
+    "significato": "Nove."
+  },
+  {
+    "termine": "Kyū",
+    "kanji": "級",
+    "significato": "Grado preliminare, precedente alla cintura nera."
+  },
+  {
+    "termine": "Kyūdan",
+    "kanji": "九段",
+    "significato": "Nono grado di cintura nera."
+  },
+  {
+    "termine": "Ma-ai",
+    "kanji": "間合",
+    "significato": "Distanza e tempismo dell’incontro; ma significa spazio o intervallo, ai incontro."
+  },
+  {
+    "termine": "Mae-ukemi",
+    "kanji": "前受け身",
+    "significato": "Caduta o rotolamento in avanti."
+  },
+  {
+    "termine": "Makoto",
+    "kanji": "誠",
+    "significato": "Integrità, veridicità e sincerità di carattere."
+  },
+  {
+    "termine": "Man",
+    "kanji": "万",
+    "significato": "Diecimila."
+  },
+  {
+    "termine": "Mannen Shohō",
+    "kanji": "万年初歩",
+    "significato": "“Diecimila anni, primo passo”: allenarsi sempre come se si compisse il primo passo, con spirito da principiante."
+  },
+  {
+    "termine": "Marubashi",
+    "kanji": "丸橋",
+    "significato": "“Ponte di tronchi”. Metafora di un confronto senza via di fuga, in cui l’unica uscita è attraversare l’attacco dell’avversario."
+  },
+  {
+    "termine": "Masagatsu agatsu, katsuhayabi",
+    "kanji": "正勝吾勝、勝速日",
+    "significato": "“La vera vittoria è vincere se stessi; vittoria nel momento”. La frase compare nel Kojiki, antico testo giapponese sull’età degli dèi."
+  },
+  {
+    "termine": "Men",
+    "kanji": "面",
+    "significato": "Viso."
+  },
+  {
+    "termine": "Mentsuki",
+    "kanji": "面突き",
+    "significato": "Colpo di pugno o affondo (anche con un’arma) al viso."
+  },
+  {
+    "termine": "Metsuke",
+    "kanji": "目付け",
+    "significato": "Sguardo o espressione degli occhi; durante la pratica lo sguardo deve essere vigile e percettivo."
+  },
+  {
+    "termine": "Misogi",
+    "kanji": "禊",
+    "significato": "Rito di purificazione praticato nello Shintō."
+  },
+  {
+    "termine": "Mudansha",
+    "kanji": "無段者",
+    "significato": "Praticante senza grado di cintura nera."
+  },
+  {
+    "termine": "Mune",
+    "kanji": "胸",
+    "significato": "Petto."
+  },
+  {
+    "termine": "Munedori",
+    "kanji": "胸取り",
+    "significato": "Presa al petto, sul dōgi di nage."
+  },
+  {
+    "termine": "Munetsuki",
+    "kanji": "胸突き",
+    "significato": "Pugno o affondo (anche con un’arma) al torso o al plesso solare."
+  },
+  {
+    "termine": "Mushin",
+    "kanji": "無心",
+    "significato": "“Non-mente”: stato in cui la mente è vigile ma libera dai pensieri."
+  },
+  {
+    "termine": "Musubi",
+    "kanji": "結び",
+    "significato": "Connessione fisica, mentale e spirituale tra nage e uke."
+  },
+  {
+    "termine": "Nage",
+    "kanji": "投げ",
+    "significato": "Chi proietta; nel lavoro a coppie, il ruolo di chi esegue la tecnica."
+  },
+  {
+    "termine": "Nagewaza",
+    "kanji": "投げ技",
+    "significato": "Tecnica di proiezione; termine generico per le tecniche in cui uke è proiettato, distinte dalle immobilizzazioni osaewaza."
+  },
+  {
+    "termine": "Nanadan (anche Shichidan)",
+    "kanji": "七段",
+    "significato": "Settimo grado di cintura nera."
+  },
+  {
+    "termine": "Ni",
+    "kanji": "二",
+    "significato": "Due."
+  },
+  {
+    "termine": "Nidan",
+    "kanji": "二段",
+    "significato": "Secondo grado di cintura nera."
+  },
+  {
+    "termine": "Nikyō",
+    "kanji": "二教",
+    "significato": "“Secondo insegnamento”; seconda tecnica del programma osaewaza."
+  },
+  {
+    "termine": "Nikyū",
+    "kanji": "二級",
+    "significato": "Secondo grado kyu."
+  },
+  {
+    "termine": "O-Sensei",
+    "kanji": "大先生",
+    "significato": "“Grande Maestro”, titolo onorifico riservato a Ueshiba Morihei, fondatore dell’aikido."
+  },
+  {
+    "termine": "Obi",
+    "kanji": "帯",
+    "significato": "Cintura o fascia portata sopra il dōgi."
+  },
+  {
+    "termine": "Oku",
+    "kanji": "億",
+    "significato": "Cento milioni."
+  },
+  {
+    "termine": "Omote",
+    "kanji": "表",
+    "significato": "Davanti; le tecniche omote entrano sul lato frontale dell’avversario."
+  },
+  {
+    "termine": "Omotewaza",
+    "kanji": "表技",
+    "significato": "Aspetto frontale di una tecnica, generalmente con ingresso davanti a uke; tende a essere lineare, a differenza dell’ura."
+  },
+  {
+    "termine": "Onegaishimasu",
+    "kanji": "お願いします",
+    "significato": "“Per favore”. A inizio lezione significa “ti prego, insegnami”; al partner, “ti prego, allenati con me”."
+  },
+  {
+    "termine": "Osaewaza",
+    "kanji": "抑え技",
+    "significato": "Tecnica di immobilizzazione: termine generico per le tecniche in cui uke viene bloccato, distinta dalle proiezioni nagewaza."
+  },
+  {
+    "termine": "Ōyōwaza",
+    "kanji": "応用技",
+    "significato": "Tecniche applicate; adattamento o modifica della tecnica alle circostanze e all’attacco specifico."
+  },
+  {
+    "termine": "Randori",
+    "kanji": "乱取り",
+    "significato": "Pratica in cui uke può usare attacchi diversi e nage risponde; spesso si svolge contro più avversari. Ran indica disordine, tori attacco."
+  },
+  {
+    "termine": "Rei",
+    "kanji": "礼",
+    "significato": "Saluto o inchino."
+  },
+  {
+    "termine": "Rokkyō",
+    "kanji": "六教",
+    "significato": "“Sesto insegnamento”; parte di osaewaza, detto anche hijiosae."
+  },
+  {
+    "termine": "Rokkyū",
+    "kanji": "六級",
+    "significato": "Sesto grado kyu."
+  },
+  {
+    "termine": "Roku",
+    "kanji": "六",
+    "significato": "Sei."
+  },
+  {
+    "termine": "Rokudan",
+    "kanji": "六段",
+    "significato": "Sesto grado di cintura nera."
+  },
+  {
+    "termine": "Ryōkatadori",
+    "kanji": "両肩取り",
+    "significato": "Presa di entrambe le spalle."
+  },
+  {
+    "termine": "Ryōtedori",
+    "kanji": "両手取り",
+    "significato": "Presa di entrambe le mani."
+  },
+  {
+    "termine": "San",
+    "kanji": "三",
+    "significato": "Tre."
+  },
+  {
+    "termine": "Sandan",
+    "kanji": "三段",
+    "significato": "Terzo grado di cintura nera."
+  },
+  {
+    "termine": "Sankyō",
+    "kanji": "三教",
+    "significato": "“Terzo insegnamento”; terza tecnica del programma osaewaza."
+  },
+  {
+    "termine": "Sankyū",
+    "kanji": "三級",
+    "significato": "Terzo grado kyu."
+  },
+  {
+    "termine": "Seigan-no-kamae",
+    "kanji": "正眼の構え",
+    "significato": "Guardia di spada con la punta leggermente rivolta agli occhi dell’avversario, rendendo difficile valutarne lunghezza e distanza."
+  },
+  {
+    "termine": "Seika-tanden",
+    "kanji": "臍下丹田",
+    "significato": "Basso ventre, centro della massa corporea e fonte di potenza e respirazione; vedi hara."
+  },
+  {
+    "termine": "Seiza",
+    "kanji": "正座",
+    "significato": "Posizione seduta inginocchiata, gambe ripiegate e glutei sui talloni; normalmente l’alluce sinistro poggia sul destro."
+  },
+  {
+    "termine": "Sempai",
+    "kanji": "先輩",
+    "significato": "Praticante senior, che ha iniziato ad allenarsi prima di te."
+  },
+  {
+    "termine": "Sen",
+    "kanji": "千",
+    "significato": "Mille."
+  },
+  {
+    "termine": "Sen-no-sen",
+    "kanji": "先の先",
+    "significato": "Anticipare un attacco e prendere l’iniziativa; vedi gō-no-sen e sen-sen-no-sen."
+  },
+  {
+    "termine": "Sen-sen-no-sen",
+    "kanji": "先先の先",
+    "significato": "Anticipare e prendere l’iniziativa rispetto a sen-no-sen; vedi anche sen-no-sen e gō-no-sen."
+  },
+  {
+    "termine": "Sensei",
+    "kanji": "先生",
+    "significato": "Insegnante o maestro."
+  },
+  {
+    "termine": "Senshin",
+    "kanji": "洗心",
+    "significato": "Purificazione o rinnovamento della mente."
+  },
+  {
+    "termine": "Sente",
+    "kanji": "先手",
+    "significato": "Prima mossa; prendere l’iniziativa."
+  },
+  {
+    "termine": "Shi",
+    "kanji": "四",
+    "significato": "Quattro."
+  },
+  {
+    "termine": "Shichi",
+    "kanji": "七",
+    "significato": "Sette."
+  },
+  {
+    "termine": "Shihan",
+    "kanji": "師範",
+    "significato": "Maestro istruttore, di solito a capo di una scuola o rete di dōjō affiliati."
+  },
+  {
+    "termine": "Shihōnage",
+    "kanji": "四方投げ",
+    "significato": "Proiezione nelle quattro direzioni; parte di nagewaza."
+  },
+  {
+    "termine": "Shikkō",
+    "kanji": "膝行",
+    "significato": "Spostamento in ginocchio in avanti, indietro, in rotazione e in diagonale."
+  },
+  {
+    "termine": "Shinai",
+    "kanji": "竹刀",
+    "significato": "Spada da allenamento fatta di listelli di bambù."
+  },
+  {
+    "termine": "Shisei",
+    "kanji": "姿勢",
+    "significato": "Postura."
+  },
+  {
+    "termine": "Shizentai",
+    "kanji": "自然体",
+    "significato": "Postura naturale, in opposizione a una posizione assunta come hanmi."
+  },
+  {
+    "termine": "Shodan",
+    "kanji": "初段",
+    "significato": "Primo grado di cintura nera."
+  },
+  {
+    "termine": "Shōmen",
+    "kanji": "正面",
+    "significato": "Pannello o alcova frontale, spesso con un ritratto di O-Sensei; detto anche kamidana."
+  },
+  {
+    "termine": "Shōmen-uchi",
+    "kanji": "正面打ち",
+    "significato": "Colpo verticale a mano aperta alla fronte."
+  },
+  {
+    "termine": "Shoshin",
+    "kanji": "初心",
+    "significato": "Spirito da principiante."
+  },
+  {
+    "termine": "Shugyō",
+    "kanji": "修行",
+    "significato": "Pratica ascetica o rigoroso addestramento."
+  },
+  {
+    "termine": "Sode",
+    "kanji": "袖",
+    "significato": "Manica."
+  },
+  {
+    "termine": "Sodedori",
+    "kanji": "袖取り",
+    "significato": "Presa della manica."
+  },
+  {
+    "termine": "Sotodeshi",
+    "kanji": "外弟子",
+    "significato": "Allievo dedicato che si sposta per allenarsi al dōjō, a differenza dell’uchideshi residente."
+  },
+  {
+    "termine": "Sotomawari",
+    "kanji": "外回り",
+    "significato": "Rotazione esterna, che si allontana dall’attacco dell’avversario."
+  },
+  {
+    "termine": "Sumiotoshi",
+    "kanji": "隅落とし",
+    "significato": "“Proiezione nell’angolo”; parte del programma nagewaza."
+  },
+  {
+    "termine": "Suwariwaza",
+    "kanji": "座り技",
+    "significato": "Tecnica da seduti, eseguita da nage e uke entrambi seduti; distinta da hanmi-handachi."
+  },
+  {
+    "termine": "Tachi",
+    "kanji": "太刀",
+    "significato": "Spada; termine arcaico."
+  },
+  {
+    "termine": "Tachidori",
+    "kanji": "太刀取り",
+    "significato": "Tecnica generica per disarmare o prendere la spada."
+  },
+  {
+    "termine": "Tachiware",
+    "kanji": "太刀割れ",
+    "significato": "“Dividere la spada”: colpo che devia la spada avversaria e conquista la linea centrale."
+  },
+  {
+    "termine": "Tai-no-henkō",
+    "kanji": "体の変更",
+    "significato": "Esercizio di base attribuito al fondatore, che combina ingresso e rotazione contro una presa a un polso."
+  },
+  {
+    "termine": "Taijutsu",
+    "kanji": "体術",
+    "significato": "Arti del corpo; pratica a mani nude, in contrapposizione a bukiwaza."
+  },
+  {
+    "termine": "Takemusu-aiki",
+    "kanji": "武産合気",
+    "significato": "Competenza marziale generata dall’aiki: risposta spontanea e armoniosa con l’ordine naturale. L’aiki ha una forma e insieme scorre e cambia senza forma fissa."
+  },
+  {
+    "termine": "Tanden",
+    "kanji": "丹田",
+    "significato": "Come seika-tanden o hara."
+  },
+  {
+    "termine": "Tantō",
+    "kanji": "短刀",
+    "significato": "Pugnale o coltello; quello da pratica è di legno."
+  },
+  {
+    "termine": "Tantōdori",
+    "kanji": "短刀取り",
+    "significato": "Tecnica generica per disarmare o prendere il coltello."
+  },
+  {
+    "termine": "Te",
+    "kanji": "手",
+    "significato": "Mano."
+  },
+  {
+    "termine": "Tegatana",
+    "kanji": "手刀",
+    "significato": "Taglio della mano: mano aperta con dita distese, come nei colpi shōmen-uchi o yokomen-uchi."
+  },
+  {
+    "termine": "Tekubi",
+    "kanji": "手首",
+    "significato": "Polso."
+  },
+  {
+    "termine": "Tenchinage",
+    "kanji": "天地投げ",
+    "significato": "“Proiezione di cielo e terra”; parte del programma nagewaza."
+  },
+  {
+    "termine": "Tenkan",
+    "kanji": "転換",
+    "significato": "Rotazione o pivot; nell’aikido indica anche una rotazione in ingresso contro una presa a un polso, come in tai-no-henkō."
+  },
+  {
+    "termine": "Torifune-no-gyō",
+    "kanji": "鳥舟の行",
+    "significato": "Vedi funakogi-undō; pratica ascetica purificatrice di origine shintoista, adottata dal fondatore nell’aikido."
+  },
+  {
+    "termine": "Tsuki",
+    "kanji": "突き",
+    "significato": "Affondo o colpo di pugno."
+  },
+  {
+    "termine": "Uchideshi",
+    "kanji": "内弟子",
+    "significato": "Allievo residente nel dōjō o con il maestro, dedito a tempo pieno allo studio dell’arte."
+  },
+  {
+    "termine": "Uchimawari",
+    "kanji": "内回り",
+    "significato": "Rotazione interna verso l’avversario, di solito con atemi; l’ingresso passa sotto il braccio che attacca."
+  },
+  {
+    "termine": "Ude",
+    "kanji": "腕",
+    "significato": "Braccio."
+  },
+  {
+    "termine": "Uke",
+    "kanji": "受け",
+    "significato": "Chi riceve; nel lavoro a coppie, il ruolo di chi attacca e riceve la tecnica."
+  },
+  {
+    "termine": "Ukemi",
+    "kanji": "受け身",
+    "significato": "Caduta, rotolamento o resa; letteralmente, corpo che riceve. Fuori dalle arti marziali può indicare passività."
+  },
+  {
+    "termine": "Ura",
+    "kanji": "裏",
+    "significato": "Dietro, opposto di fronte; le tecniche ura entrano sul lato cieco o posteriore dell’avversario."
+  },
+  {
+    "termine": "Urawaza",
+    "kanji": "裏技",
+    "significato": "Aspetto posteriore di una tecnica, con ingresso sul lato cieco o dietro uke; tende a essere circolare, a differenza dell’omote."
+  },
+  {
+    "termine": "Ushiro",
+    "kanji": "後ろ",
+    "significato": "Retro o dietro."
+  },
+  {
+    "termine": "Ushiro-ukemi",
+    "kanji": "後受け身",
+    "significato": "Caduta, rotolamento o resa all’indietro."
+  },
+  {
+    "termine": "Ushirodori",
+    "kanji": "後ろ取り",
+    "significato": "Termine generico per le prese da dietro."
+  },
+  {
+    "termine": "Waki",
+    "kanji": "脇",
+    "significato": "Fianco o lato."
+  },
+  {
+    "termine": "Wakigamae",
+    "kanji": "脇構え",
+    "significato": "Guardia di spada con sinistra avanti e destra indietro; la spada è tenuta sul lato, rivolta all’indietro e parzialmente nascosta dalla gamba."
+  },
+  {
+    "termine": "Waza",
+    "kanji": "技",
+    "significato": "Tecnica; metodo formale di proiezione o immobilizzazione di uke nell’aikido."
+  },
+  {
+    "termine": "Yokomen-uchi",
+    "kanji": "横面打ち",
+    "significato": "Colpo diagonale a mano aperta alla tempia, al lato del viso o al collo."
+  },
+  {
+    "termine": "Yondan",
+    "kanji": "四段",
+    "significato": "Quarto grado di cintura nera."
+  },
+  {
+    "termine": "Yonkyō",
+    "kanji": "四教",
+    "significato": "“Quarto insegnamento”; quarta tecnica del programma osaewaza."
+  },
+  {
+    "termine": "Yonkyū",
+    "kanji": "四級",
+    "significato": "Quarto grado kyu."
+  },
+  {
+    "termine": "Yubi",
+    "kanji": "指",
+    "significato": "Dito."
+  },
+  {
+    "termine": "Yūdansha",
+    "kanji": "有段者",
+    "significato": "Praticante che possiede un grado di cintura nera."
+  },
+  {
+    "termine": "Zanshin",
+    "kanji": "残心",
+    "significato": "Attenzione o presenza mentale residua; vigilanza e prontezza, soprattutto dopo aver completato una tecnica."
+  }
+]

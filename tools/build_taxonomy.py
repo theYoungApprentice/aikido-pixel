@@ -18,8 +18,15 @@ import unicodedata
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_CRITERIA = ROOT.parent / "my-dojo" / "criteria.txt"
-DEFAULT_GLOSSARY = ROOT.parent / "my-dojo" / "docs" / "glossario_aikido.json"
+# Copia archiviata del programma d'esame e del glossario. Gli originali vivono nel repository del dojo
+# (`../my-dojo`), che non viaggia con questo: senza una copia qui dentro, chi clona il progetto si
+# ritrova la tassonomia gia' compilata ma non puo' rigenerarla, e i test dei tools non partono nemmeno.
+# Per aggiornarla: `--criteria ../my-dojo/criteria.txt --glossary ../my-dojo/docs/glossario_aikido.json`,
+# poi si ricopiano i file qui e si committa la copia insieme alla tassonomia rigenerata.
+DEFAULT_CRITERIA = ROOT / "data" / "source" / "criteria.txt"
+DEFAULT_GLOSSARY = ROOT / "data" / "source" / "glossario_aikido.json"
+DOJO_CRITERIA = ROOT.parent / "my-dojo" / "criteria.txt"
+DOJO_GLOSSARY = ROOT.parent / "my-dojo" / "docs" / "glossario_aikido.json"
 DEFAULT_OUT = ROOT / "data" / "taxonomy.json"
 
 SCHEMA_VERSION = 1
@@ -249,12 +256,30 @@ def _add_attack(attacks, aid, name, atype, label, glossary):
         entry["grades"].append(label)
 
 
+def warn_if_stale() -> None:
+    """Avvisa se la copia archiviata non combacia piu' con l'originale nel repository del dojo.
+
+    Una copia che invecchia in silenzio e' peggio di nessuna copia: la tassonomia continuerebbe a
+    rigenerarsi uguale mentre il programma d'esame e' cambiato. Se il dojo non e' accanto (il caso di
+    chi clona solo questo repository) non c'e' niente da confrontare e non si dice niente.
+    """
+    for copy, original, flag in ((DEFAULT_CRITERIA, DOJO_CRITERIA, "--criteria"),
+                                 (DEFAULT_GLOSSARY, DOJO_GLOSSARY, "--glossary")):
+        if not original.exists() or not copy.exists():
+            continue
+        if original.read_bytes() != copy.read_bytes():
+            print(f"AVVISO: {copy.relative_to(ROOT)} non combacia con {original} "
+                  f"(l'originale e' cambiato: rigenera con {flag} {original} e ricopia il file)",
+                  file=sys.stderr)
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--criteria", type=Path, default=DEFAULT_CRITERIA)
     ap.add_argument("--glossary", type=Path, default=DEFAULT_GLOSSARY)
     ap.add_argument("--out", type=Path, default=DEFAULT_OUT)
     args = ap.parse_args(argv)
+    warn_if_stale()
     try:
         data = build(args.criteria, args.glossary)
     except ParseError as e:

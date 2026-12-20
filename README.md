@@ -5,6 +5,9 @@ Ambito del primo prototipo: programma 6°–4° kyu di `../my-dojo/criteria.txt`
 
 ## Struttura
 
+- `data/source/` – copia archiviata del programma d'esame (`criteria.txt`) e del glossario del dojo
+  Musubi: gli originali stanno in `../my-dojo`, che non viaggia con questo repository. Senza la copia, chi
+  clona il progetto non puo' rigenerare la tassonomia (e i test dei `tools/` non partono).
 - `data/taxonomy.json` – tassonomia generata (attacchi, tecniche, movimenti base, combinazioni) con link al glossario.
 - `data/bodies/<tori|uke>.json` – misure di riposo dei due corpi (18 giunti, mano), estratte dai modelli.
 - `data/authoring/<tipo>/<id>.spec.json` – sorgente compatta delle animazioni (bacino, piedi, ginocchia, polsi, prese).
@@ -237,7 +240,10 @@ Node è in `~/.local/node`, Blender in `~/.local/blender` (aggiungere `~/.local/
 
 ```bash
 # Tassonomia
-python3 tools/build_taxonomy.py          # rigenera data/taxonomy.json da criteria.txt + glossario
+python3 tools/build_taxonomy.py          # rigenera data/taxonomy.json dalla copia in data/source/
+# Per riallinearla al dojo (e poi ricopiare i due file in data/source/ e committarli):
+python3 tools/build_taxonomy.py --criteria ../my-dojo/criteria.txt \
+                                --glossary ../my-dojo/docs/glossario_aikido.json
 python3 tools/validate.py [--strict]     # validazione + coverage report
 python3 -m unittest discover -s tools
 
