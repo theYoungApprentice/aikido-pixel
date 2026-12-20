@@ -14,12 +14,26 @@ giunti sferici come reach cone (Baerlocher & Boulic 2001; Herda 2005).
 
 ```bash
 node solver/make-urdf.mjs solver/models        # il modello, dalle misure del progetto
+solver/.venv/bin/python solver/audit_axes.py         # PRIMA DI TUTTO: i giunti fanno quello che dichiarano?
 node solver/export-targets.mjs 1.69 2.72 30    # bersagli e regole dell'intervallo
 solver/.venv/bin/python solver/fit_frame.py 0        # un fotogramma (il gate)
+solver/.venv/bin/python solver/probe_single.py 1.69-2.72 tori   # un attore da solo: chi non ci arriva
 solver/.venv/bin/python solver/fit_sequence.py       # tutti i fotogrammi, uno per volta
 solver/.venv/bin/python solver/fit_trajectory.py     # la traiettoria come problema unico
 solver/.venv/bin/python solver/export_dense.py       # la traccia densa, per il viewer
 ```
+
+Dopo ogni modifica al modello, `audit_axes.py` va eseguito per primo: un limite articolare vincola l'angolo
+di un grado di liberta', quindi vale solo se quel grado di liberta' fa davvero il movimento che il suo nome
+dichiara e se il suo zero e' lo zero da cui il limite e' misurato. Quando una delle due cose non regge, il
+risolutore rispetta il vincolo alla lettera e produce lo stesso una posa impossibile, senza segnalare
+niente. E' successo sette volte (caviglia, anca e spalla con gli assi scambiati, prono-supinazione a 61
+gradi dall'avambraccio, rotazione dell'omero a 41, flessione del gomito a 59,8, normale del palmo a 93):
+l'elenco con le misure sta in `refs/problemi_e_soluzioni.md`, sezione 6.
+
+Sul lato dell'animazione il controllo corrispondente e' `web/scripts/audit-handframe.mjs`, che confronta
+l'orientamento della mano che il player passa al rig con quello che le ossa assumono davvero: serve perche'
+il risolutore e il rig possono misurare due grandezze diverse e chiamarle tutte e due "palmo".
 
 ## Ambiente
 
@@ -134,24 +148,44 @@ richiesto, fino a 153**, e la prono-supinazione non si muoveva mai da 0. Era que
 
 ### Da dove viene l'asse del palmo
 
-Nel riferimento del link `<lato>_hand`: `aim` = -Z (l'asse della capsula scritta da `make-urdf.mjs`),
-normale del palmo = **-X**. Verificato in due modi indipendenti:
+**Dal rig, non da qui.** `data/bodies/*.json` porta `restAim` e `restPalm` di ogni mano, ricavati dalle ossa
+delle dita del modello da `web/src/rig/handaxes.js` (`aim` = dal polso alla base del medio; `palm` = la
+direzione verso cui le dita lunghe sono gia' flesse, resa perpendicolare ad aim), ed e' la stessa funzione
+che usa il rig. `make-urdf.mjs` li legge e li mette nel link `<lato>_hand` e in `<attore>.jointmap.json`.
 
-- sul modello: a angoli zero i riferimenti dei link sono allineati al mondo, e una flessione del polso di +70
-  gradi (che per `arm.js` va *verso il palmo*) sposta le nocche di -7,5 cm lungo X;
-- con il **test di accettazione** della regola 13 di `../refs/ikkyo_descrizioni.md`: braccio avanti,
-  avambraccio orizzontale, palmo parallelo al pavimento verso il basso deve dare prono-supinazione 175-180.
-  Misurato **180**, con il pollice verso l'interno; e la tabella della regola combacia riga per riga
-  (pron 90 = palmo di lato, tegatana; pron 0 = palmo in su).
+Prima erano **costruiti qui**, dando per buono che la mano prosegua l'avambraccio e che il palmo sia
+perpendicolare all'asse di flessione del polso. Misurato contro il rig vero: `aim` a 5,3 gradi dal vero (la
+mano non prosegue l'avambraccio, la base del medio e' spostata) e la normale del palmo a **93 gradi**, cioe'
+quasi perpendicolare. Siccome il palmo e' proprio la grandezza su cui si impongono i bersagli
+dell'orientamento della mano, li si imponeva a un asse che non era il palmo: la verifica interna al
+risolutore tornava (6,0 gradi medi dal bersaglio) mentre la mano a schermo girava comunque. Ora lo scarto
+fra modello e rig e' 0,00 gradi, e `web/scripts/audit-handframe.mjs` lo ricontrolla sull'animazione.
+
+La terna del polso segue: la flessione porta le dita verso il palmo, quindi il suo asse e' `cross(aim,
+palm)`; la deviazione radiale/ulnare muove la mano nel piano del palmo, quindi il suo asse e' la normale del
+palmo. Entrambe erano ricavate dal solo avambraccio e dall'asse medio-laterale del corpo, cioe' da grandezze
+che non sanno dove guarda il palmo.
+
+Lo ZERO della prono-supinazione non e' zero: a q=0 vale gia' **63,3 gradi**, quindi il limite `[-5, 175]`
+valeva in realta' `[58, 238]`, e il controllo sul rig trovava la destra di tori a 253 gradi mentre il
+risolutore non segnalava niente. L'offset si calcola con la stessa `wristAngles` di `arm.js` che poi lo
+verifica (`make-urdf.mjs`, `wristOffsets`) e il limite si trasla di conseguenza. I limiti del polso vengono
+importati da `ARM_LIMITS`: riscriverli qui aveva gia' prodotto due numeri per lo stesso limite (180 nel
+modello, 175 nella verifica).
+
+**Da rifare**: il test di accettazione della regola 13 (braccio avanti, avambraccio orizzontale, palmo
+parallelo al pavimento verso il basso deve dare prono-supinazione al fondo corsa) risultava superato con
+"misurato 180", ma era misurato **sul modello con la normale del palmo a 93 gradi dal vero**: non e' piu'
+una verifica valida. Va rifatto sul rig, che e' dove il palmo e' sempre stato giusto. L'indicazione
+dell'istruttore non cambia (il palmo in giu' con il pollice all'interno e' il fondo corsa); quello che non
+e' piu' dimostrato e' che il nostro modello la rispetti.
 
 ### L'accoppiamento polso -> gomito -> spalla non e' un vincolo in piu'
 
 La regola 13 dice che dal fondo corsa della pronazione il palmo si gira solo «portandosi dietro il resto
 delle articolazioni di gomito ed eventualmente spalla». Non serve modellarlo: basta che il bersaglio sia
 l'orientamento della MANO e che i limiti del polso siano imposti, e un risolutore che lavora su tutta la
-catena lo trova da se'. Si vede nel risultato: la destra di tori sta a prono-supinazione **127,8-180 gradi,
-con 16 fotogrammi su 31 a fondo corsa** - cioe' la mano e' appoggiata di palmo al suo limite, e da li' in poi
-e' il braccio a muoversi.
+catena lo trova da se'.
 
 ### Il costo dell'orientamento va avviato, non lasciato al risolutore
 

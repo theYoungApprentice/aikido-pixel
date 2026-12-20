@@ -210,3 +210,69 @@ resoconto del gate va letto cosi'.
 | audit (`audit-joints`, `audit-collisions`, `audit-dof`) | test di accettazione sulla traccia densa |
 | viewer, rig, formato di output | invariati: il confine e' il file delle pose |
 | solutore per fotogramma (`solveArm`, `solveGripArm`, ri-appoggio delle prese nel player) | sostituito (~900 righe) |
+
+## 6. La famiglia di difetti: parametri assunti invece che ricavati dal corpo
+
+Tutti i difetti del modello trovati finora sono lo stesso difetto. Un limite articolare vincola l'angolo di
+un grado di liberta': vale quindi **solo se quel grado di liberta' fa davvero il movimento che il suo nome
+dichiara**, e solo se il suo zero e' lo zero da cui il limite e' misurato. Quando una delle due cose non
+regge, il risolutore rispetta il vincolo alla lettera e produce lo stesso una posa impossibile, senza che
+niente lo segnali: sta vincolando un'altra grandezza.
+
+Il controllo che lo trova e' `solver/audit_axes.py`: muove un grado di liberta' per volta e misura cosa
+succede al corpo. Una cerniera deve avere l'asse perpendicolare all'osso e muovere nel piano dichiarato
+(per gomito, ginocchio e caviglia: nel piano dei due segmenti che collega, non in quello del corpo); una
+torsione deve avere l'asse parallelo all'osso e non spostare il punto distale. Confronta poi il limite
+anatomico EFFETTIVO con quello dichiarato dal generatore in `<attore>.jointmap.json`, cosi' non riscrive i
+numeri a mano.
+
+| grado di liberta' | cosa dichiarava | cosa faceva | effetto |
+|---|---|---|---|
+| caviglia | dorsiflessione | asse quasi parallelo al piede | tutto l'arco cambiava l'angolo gamba-piede solo da 64,8 a 75,5 gradi: a fondo corsa in 31/31 |
+| anca, spalla | flessione e abduzione | i due assi scambiati | la flessione d'anca limitata a [-45, 55] invece che a [-35, 150] |
+| prono-supinazione | rotazione attorno all'avambraccio | asse a 61 gradi dall'avambraccio | la mano ruotava attorno a un asse obliquo |
+| rotazione dell'omero | torsione dell'omero | asse a 41 gradi dall'omero | ruotandola il gomito si spostava del 23% dell'osso: era un'altra cerniera |
+| flessione della spalla | cerniera perpendicolare all'omero | asse a 49 gradi | |
+| flessione del gomito | cerniera nel piano omero-avambraccio | asse a 59,8 gradi dall'avambraccio | la flessione usciva dal piano dei due segmenti |
+| normale del palmo | il lato del palmo | costruita come perpendicolare all'asse di flessione | **93 gradi** dal palmo vero: i bersagli dell'orientamento erano imposti a un asse che non e' il palmo |
+
+E una seconda meta', scoperta dopo: lo **zero** del giunto non e' lo zero anatomico, perche' la posa di
+riposo di questi modelli non ha gli arti lungo il corpo ne' gomito e polso neutri.
+
+| giunto | angolo vero a q=0 | limite dichiarato | limite che valeva davvero |
+|---|---|---|---|
+| gomito | 46,6 gradi di flessione | [0, 150] | [47, 197]: non poteva stendersi, poteva iperflettersi di 47 oltre il massimo |
+| abduzione della spalla | 41,0 | [-120, 90] | [-79, 131] |
+| prono-supinazione | 63,3 | [-5, 175] | [58, 238]: la destra di tori arrivava a 253 gradi senza che il risolutore segnalasse niente |
+| flessione del polso | 4,9 | [-60, 70] | [-55, 75] |
+| deviazione del polso | 2,1 | [-35, 20] | [-33, 22] |
+| anca (flessione, abduzione) | 4,5-5,7 | | |
+| ginocchio | 6,3 | [-10, 160] | [-4, 166] |
+
+Correzione: in `make-urdf.mjs` gli assi si ricavano dall'osso che muovono (`limbAxes`, `chainHinge`,
+`handRestAxes`) e il verso si verifica ruotando l'osso invece di assumerlo; i limiti si traslano
+dell'offset dello zero (`shifted`), calcolato per il polso con la **stessa** `wristAngles` di `arm.js` con
+cui l'animazione viene poi verificata. I limiti del polso vengono importati da `ARM_LIMITS` invece di
+essere riscritti: erano 180 nel modello e 175 nella verifica, cioe' il modello concedeva 5 gradi che il
+controllo contava come violazione.
+
+### Il corollario: due misure della stessa cosa sono un difetto in attesa
+
+Il caso del palmo lo mostra bene. Il risolutore riportava il palmo di tori a 6,0 gradi medi dal bersaglio
+mentre il controllo articolare sul rig trovava la prono-supinazione a 253 gradi, e per due sessioni i due
+numeri sono stati letti come se parlassero della stessa grandezza. Non era vero, e finche' non si e'
+misurato il passaggio intermedio (`audit-handframe.mjs`: cosa il player passa al rig contro cosa le ossa
+assumono) ogni correzione e' stata alla cieca.
+
+Regola pratica che ne esce: una grandezza su cui si impone un vincolo deve avere **un solo** posto in cui
+e' definita, e il controllo deve misurarla dove la si vede, cioe' sul rig e sul file delle pose, non nelle
+variabili del risolutore.
+
+### Difetto gemello fuori dal modello: il player rifaceva il lavoro del risolutore
+
+Non e' un problema di assi, ma ha la stessa forma. Il player ricalcolava il braccio con `solveArm` e
+`solveGripArm` anche quando i giunti arrivavano gia' da una traccia risolta, cioe' da un risolutore che su
+ogni fotogramma aveva imposto insieme i limiti del polso, del gomito e della spalla. Misurato sui keyframe
+esatti (u = 0, nessuna interpolazione di mezzo): il gomito si spostava fino a 8,7 cm e il polso fino a
+14,5 cm. L'orientamento della mano arrivava al rig giusto ma montato su un avambraccio diverso da quello
+per cui era stato calcolato.
