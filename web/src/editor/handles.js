@@ -110,8 +110,7 @@ export class Handles {
     pos.needsUpdate = true;
   }
 
-  /** Scrittura del descrittore della maniglia selezionata (la stessa che fa il trascinamento). */
-  writeOf(id) { return this.items.get(id)?.desc.write ?? null; }
+  /** Descrittore della maniglia (sa dove sta e che cosa scrivere quando la si sposta). */
   descOf(id) { return this.items.get(id)?.desc ?? null; }
 
   setVisible(on) {

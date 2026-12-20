@@ -4,13 +4,17 @@
 // Le correzioni finiscono in <id>.edits.json (src/rig/edits.js), che build:poses applica sopra la spec
 // generata: cosi' rigenerare la spec con scripts/authoring/*.mjs non cancella il lavoro fatto a mano.
 //
-// Come lavora: a ogni modifica ricompila la spec in memoria (lo stesso compileAnimation di build:poses) e
-// la da' al player, fermo ESATTAMENTE sul keyframe scelto (player.seekKeyframe). Quello che si vede e'
-// quindi quello che vedra' il viewer dopo `npm run build:poses`, non un'approssimazione dell'editor.
+// Come lavora: a ogni modifica ricompila la spec in memoria, con lo stesso codice di build:poses
+// (`compileKeyframes`, un keyframe alla volta a partire da quello corretto), e la da' al player, fermo
+// ESATTAMENTE sul keyframe scelto (player.seekKeyframe). Quello che si vede e' quindi quello che vedra'
+// il viewer dopo `npm run build:poses`, non un'approssimazione dell'editor.
 //
-// Limiti dichiarati: l'editor non risolve niente da se', chiede al builder; un bersaglio che il braccio
-// non raggiunge resta scritto nella spec e viene segnalato (non spostato). Le regole delle fasi si
-// verificano a richiesta ("Verifica regole"), perche' campionano l'animazione intera.
+// Limiti dichiarati: l'editor non risolve niente da se', chiede al builder. Un bersaglio che il braccio
+// non raggiunge resta scritto nella spec e viene segnalato, non spostato; lo stesso per il palmo, che il
+// solutore del braccio tratta come una preferenza (il pannello dice di quanti gradi quello ottenuto si
+// discosta da quello chiesto). Le regole delle fasi si verificano a richiesta ("Verifica regole"),
+// perche' campionano l'animazione intera. Fasi, regole e invarianti non si modificano da qui: sono
+// dichiarazioni sulla tecnica, non posizioni, e stanno nei generatori.
 
 import * as THREE from 'three';
 import { compileKeyframes } from '../rig/builder.js';
