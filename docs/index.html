@@ -96,6 +96,14 @@
         dell'appoggio della mano — e quello che compare a schermo e' la stessa compilazione che usa la
         pipeline, non un'anteprima.
       </p>
+      <div class="nota">
+        <strong>Nel visualizzatore qui sopra l'editor non c'e'</strong>, e non per scelta estetica: non
+        salva dal browser: manda le correzioni a un pezzo di <strong>server di sviluppo</strong>, che
+        scrive i file del progetto e lancia la compilazione. Questa pagina e' fatta di soli file statici,
+        quindi non c'e' nessuno che riceva i salvataggi: l'app se ne accorge da sola e lo dice, invece di
+        aprire un pannello che non puo' funzionare. Per usarlo serve il progetto in locale
+        (<code>npx vite</code>, poi <code>?edit=1</code>).
+      </div>
       <figure>
         <img loading="lazy" src="img/editor.png" alt="L'editor: le maniglie colorate sui due corpi, il gizmo sul verso del palmo destro, il pannello con i campi della spec" />
         <figcaption>

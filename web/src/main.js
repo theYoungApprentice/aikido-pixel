@@ -36,6 +36,24 @@ stage.add(contacts.group);
 
 const pixel = new PixelPass(stage, { figurePx: Number(params.get('fig')) || 80 });
 
+/**
+ * C'e' un server di authoring a cui salvare? L'editor non scrive da se': manda le correzioni a
+ * `api/authoring/...`, che e' un plugin del server di sviluppo (scripts/authoring-server.mjs). Nella
+ * versione pubblicata (soli file statici: GitHub Pages) quell'indirizzo non esiste, quindi l'editor non
+ * ha dove salvare e non va nemmeno aperto: prima mostrava un pannello vuoto e muto.
+ */
+async function authoringDisponibile() {
+  try {
+    const res = await fetch(`${import.meta.env.BASE_URL}api/authoring/list`, { headers: { accept: 'application/json' } });
+    if (!res.ok) return false;
+    const data = await res.json();
+    return Array.isArray(data.specs);
+  } catch {
+    return false; // 404 servito come pagina HTML, oppure nessuna rete
+  }
+}
+const authoring = await authoringDisponibile();
+
 /** Animazione vuota: i due attori a riposo, di fronte. Usata quando la voce non e' ancora disponibile. */
 const idleAnimation = {
   schemaVersion: 1, id: 'idle', kind: 'move', status: 'draft', title: '', actors: ['tori', 'uke'],
@@ -269,14 +287,16 @@ contacts.setVisible(false);
 contactsCheck.addEventListener('change', () => contacts.setVisible(contactsCheck.checked));
 options.append(el('label', {}, pixelCheck, ' Pixelart'), resSel, el('span', { className: 'sep' }), ...viewButtons, zoomBtn,
   el('label', {}, contactsCheck, ' Linee di contatto'), el('span', { className: 'sep' }));
-if (params.get('edit') !== '1') options.append(editBtn);
+// Il bottone c'e' solo se c'e' davvero dove salvare: altrimenti porterebbe a un editor che non puo' fare
+// niente (ed e' quello che faceva sulla versione pubblicata).
+if (params.get('edit') !== '1' && authoring) options.append(editBtn);
 options.append(chips);
 
 // ---------------------------------------------------------------- avvio
 fillAttacks();
 // Editor manuale delle pose: `?edit=1`. Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json
 // passando dal server di sviluppo (scripts/authoring-server.mjs), quindi funziona solo con `npx vite`.
-if (params.get('edit') === '1') {
+if (params.get('edit') === '1' && authoring) {
   const { PoseEditor } = await import('./editor/editor.js');
   editor = new PoseEditor({ stage, player, pixel, pixelCheck, actors: { tori, uke } });
 }
@@ -297,6 +317,13 @@ if (params.get('t')) player.seek(Number(params.get('t')));
 if (params.get('view')) stage.setView(params.get('view'));
 if (params.get('zoom') === 'hands') setFollow(true);
 if (pixelCheck.checked) pixel.enable();
+// Chi arriva con ?edit=1 dove l'editor non puo' funzionare deve sapere perche', invece di trovarsi un
+// pannello che non risponde.
+if (params.get('edit') === '1' && !authoring) {
+  $('notice').textContent = 'L\'editor delle pose non e\' disponibile qui: salva passando dal server di '
+    + 'sviluppo (npx vite nel progetto), e questa versione e\' fatta di soli file statici. '
+    + 'Il visualizzatore funziona.';
+}
 stage.start();
 
 // Hook per i test automatici (scripts/check-pixel.mjs): rende un frame e legge i pixel

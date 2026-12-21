@@ -29,6 +29,9 @@ import { HALF_TURN, mirrorActorSpec, reflection, rotation } from './mirror.js';
 import { getPath, patchFor, round, setPath } from './specpath.js';
 
 const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (come build:poses)
+// Indirizzo del server di authoring, relativo al base dell'app: servita da una sottocartella (es.
+// /aikido-pixel/app/) un percorso assoluto cercherebbe nella radice del dominio.
+const API = `${import.meta.env.BASE_URL}api/authoring`;
 const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chiesto
 // Soglie NOSTRE, non misurate: nelle fonti del progetto (refs/) non c'e' un'ampiezza validata per la
 // torsione fra spalle e bacino (c'e' solo la colonna cervicale, cioe' il collo) ne' per quanto la testa
@@ -116,7 +119,7 @@ export class PoseEditor {
     this.draw('Carico la spec…');
     let data;
     try {
-      const res = await fetch(`/api/authoring/${entry.kind}/${encodeURIComponent(entry.id)}`);
+      const res = await fetch(`${API}/${entry.kind}/${encodeURIComponent(entry.id)}`);
       if (job !== this.openJob) return undefined; // un'apertura piu' recente ha gia' preso il posto
       data = await res.json();
       if (res.status === 404) {
@@ -438,7 +441,7 @@ export class PoseEditor {
   /** Elenco delle spec da cui si puo' pescare una posa (menu "importa da"). */
   async loadLibrary() {
     try {
-      const res = await fetch('/api/authoring/list');
+      const res = await fetch(`${API}/list`);
       const data = await res.json();
       this.library = (data.specs ?? []).filter((s) => !(s.kind === this.entry?.kind && s.id === this.entry?.id));
       this.libSel = this.library[0] ? `${this.library[0].kind}/${this.library[0].id}` : null;
@@ -462,7 +465,7 @@ export class PoseEditor {
     const s = this.librarySpec;
     if (!s) return;
     this.draw('Carico la posa…');
-    const res = await fetch(`/api/authoring/${s.kind}/${encodeURIComponent(s.id)}`);
+    const res = await fetch(`${API}/${s.kind}/${encodeURIComponent(s.id)}`);
     const data = await res.json();
     if (!res.ok) return this.draw(`Non riesco a leggere ${s.kind}/${s.id}: ${data.error}`);
     const merged = applyEdits(data.spec, data.edits).spec;
@@ -497,7 +500,7 @@ export class PoseEditor {
     if (!e) return;
     const spec = blankSpec({ id: e.id, kind: e.kind, actors, title: e.name ?? e.id });
     this.draw('Creo la spec…');
-    const res = await fetch(`/api/authoring/${e.kind}/${encodeURIComponent(e.id)}`, {
+    const res = await fetch(`${API}/${e.kind}/${encodeURIComponent(e.id)}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(spec),
@@ -614,7 +617,7 @@ export class PoseEditor {
   // ------------------------------------------------------------------ salvataggio
   async save() {
     this.draw('Salvo…');
-    const res = await fetch(`/api/authoring/${this.entry.kind}/${encodeURIComponent(this.entry.id)}/edits`, {
+    const res = await fetch(`${API}/${this.entry.kind}/${encodeURIComponent(this.entry.id)}/edits`, {
       method: 'PUT',
       headers: { 'content-type': 'application/json' },
       body: JSON.stringify(this.edits),
@@ -628,7 +631,7 @@ export class PoseEditor {
 
   async build() {
     this.draw('Compilo (build:poses, una ventina di secondi)…');
-    const res = await fetch('/api/authoring/build', {
+    const res = await fetch(`${API}/build`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
       // `force`: build:poses, davanti a una violazione delle regole, NON riscrive il file delle pose.
