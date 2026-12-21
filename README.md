@@ -219,7 +219,7 @@ viola:
 | `pelvisShift` | spostamento orizzontale del bacino inizio → fine, `min` / `max` in metri |
 | `footTurn` | il piede ruota nel mondo di almeno `minDeg` |
 | `limbRoll` | il braccio ruota attorno al proprio asse (direzione del gomito) di almeno `minDeg` |
-| `noPenetration` | nessuna parte del corpo dentro un'altra (stesso attore o tra attori) oltre 2 cm, ogni 0,02 s; vedi sotto |
+| `noPenetration` | nessuna parte del corpo dentro un'altra (stesso attore o tra attori) oltre 2 cm, **né dentro il tatami**, ogni 0,02 s; vedi sotto |
 | `after` | ordine: la fase indicata deve essere finita (es. l'irimi dopo il taglio) |
 
 ### Livello di evidenza: da dove viene quello che si vede
@@ -245,6 +245,31 @@ Nell'ikkyo: `attacco` è `video_observed`; `uscita`, `giro`, `taglio` e `irimi` 
 e `osae` sono `needs_reference`, perché il passaggio del peso di uke a terra non è modellato e il contatto fra
 i polsi si rompe. Il viewer scrive la fase in corso sotto i comandi, con il livello accanto: `needs_reference`
 e `authored_demo` sono in arancione, così chi guarda sa quando non sta guardando una fonte.
+
+### La caduta (ukemi): che cosa è verificabile e che cosa no
+
+La specifica UISP propone una sequenza unica per tutte le cadute, da riusare in ogni proiezione:
+`stable → balance_lost → protective_shape → ground_contact → energy_dissipation → recovery`. È la struttura
+giusta — la fase `caduta` dell'ikkyo oggi non dice **come** il peso di uke passa a terra — ma delle sei tappe
+una sola si verifica davvero. Meglio scriverlo che fingere sei controlli:
+
+| tappa | stato oggi |
+|---|---|
+| `ground_contact` | **verificata**: `contact` con `state: ground_contact`, altezza del giunto non oltre `max` |
+| `stable`, `balance_lost` | **misurate, non verificabili**: `balanceMargin` in `phases.js` e `node scripts/audit-balance.mjs` danno la distanza fra la verticale del bacino e la base d'appoggio, ma la base è l'involucro dei **giunti** che toccano terra e lo scheletro non ha il calcagno: una guardia corretta risulta fuori di 5 cm. Serve la sagoma del piede ricavata dal rig, come si è fatto per gli assi della mano |
+| `protective_shape` | **non misurabile**: schiena arrotondata, mento raccolto, braccio che accompagna non sono ricavabili dalle posizioni dei giunti |
+| `energy_dissipation` | **non misurabile** come tale: `jointSpeed` limita la velocità di un giunto, ma chiamarla dissipazione sarebbe rietichettare un controllo che esiste già |
+| `recovery` | nell'ikkyo non c'è: la tecnica finisce in immobilizzazione |
+
+Il bacino **non è il baricentro** (per il baricentro servirebbero le masse dei segmenti, che non abbiamo) e
+nel codice si chiama bacino. I sottotipi del catalogo (`rolled`, `breakfall`, `cushioned`, `buffered` per
+mae/yoko/ushiro ukemi) restano nomi: `needs_reference` finché non c'è una reference.
+
+Quello che il pavimento ha fatto emergere subito: **nessuno guardava il tatami**. `noPenetration` confronta i
+corpi fra loro, non il corpo col suolo. Misurandolo (`floorDips`): nella caduta dell'ikkyo le ginocchia di uke
+passano **11,9 cm sotto il pavimento** a t=4,9, le punte dei piedi 6,4 cm, e nei perni di quattro tai sabaki su
+cinque la punta sprofonda di 1,8 cm. Ora `build:poses` lo scrive come avviso per ogni attore, e dove una fase
+dichiara `noPenetration` è una violazione come le altre.
 
 ### Stati di contatto
 
@@ -386,13 +411,14 @@ npx vite                                 # viewer in sviluppo
 npm test                                 # unit test (scheletro, schema, prese, mani, player, palette)
 node scripts/authoring/ikkyo-omote.mjs   # rigenera la spec di ikkyo omote
 node scripts/authoring/tai-sabaki.mjs   # rigenera le spec dei cinque tai sabaki (un attore solo)
-npm run build:poses                      # compila le spec (avvisa su portata, prese, gambe incrociate)
+npm run build:poses                      # compila le spec (avvisa su portata, prese, gambe incrociate, tatami)
 npm run check:pixel                      # verifica palette + snapshot con Chromium headless
 npm run check:editor                     # verifica l'editor manuale delle pose (?edit=1) in Chromium headless
 node scripts/sheet.mjs out.png "&pixel=0" 3 [1]   # foglio con tutti i keyframe (1 = solo principali)
 node scripts/closeup.mjs out.png 0 uke r 7       # primo piano di una mano da 4 angolazioni (DIRS=mano: macro)
 npm run audit:joints                     # limiti articolari e continuita' sul rig vero, fotogramma per fotogramma
 node scripts/audit-collisions.mjs [anim]  # compenetrazioni tra parti del corpo (capsule), fotogramma per fotogramma
+node scripts/audit-balance.mjs [anim] [passo]  # verticale del bacino rispetto alla base d'appoggio (misura, non regola)
 node scripts/probe-grip.mjs 0 uke r       # misura una presa: dita e pollice attorno all'arto
 node scripts/shot.mjs out.png 1100 760 "" "?t=2.3&zoom=hands&z=6&ui=0"   # screenshot
 ```
@@ -463,10 +489,11 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
   trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 87 controlli in
   Chromium headless, tutti verdi.
-- `npm test`: 118 test su 124 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
-  **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile) e le regole
-  che la tecnica oggi viola; vanno riscritti sulle regole attuali, vedi `refs/problemi_e_soluzioni.md`
-  sezione 4.
+- `npm test`: 131 test su 137 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+  **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
+  tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
+  `refs/problemi_e_soluzioni.md` sezione 4.
 - Prossimo: correggere la tecnica con l'editor (la mano che va di taglio), orientamento della mano come
-  vincolo del risolutore (oggi il palmo non e' un bersaglio), poi il resto della tecnica;
+  vincolo del risolutore (oggi il palmo non e' un bersaglio), la sagoma del piede ricavata dal rig (serve per
+  l'equilibrio, vedi "La caduta"), i giunti che sprofondano nel tatami, poi il resto della tecnica;
   Task 6 (spike di estrazione pose da video).

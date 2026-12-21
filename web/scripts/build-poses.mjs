@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { buildActorPose, compileAnimation, reachError } from '../src/rig/builder.js';
 import { applyEdits } from '../src/rig/edits.js';
 import { validateAnimation } from '../src/rig/schema.js';
-import { checkInvariants } from '../src/rig/phases.js';
+import { checkInvariants, floorDips } from '../src/rig/phases.js';
 import { handSpec, CONTACT_STATES } from '../src/rig/handposes.js';
 import { resolveGrip, gripGap } from '../src/rig/grip.js';
 import { sample } from '../src/anim/player.js';
@@ -100,6 +100,15 @@ for (const kind of readdirSync(authoring)) {
       const worst = [...pens].sort((x, y) => y.worst - x.worst).slice(0, 3)
         .map((g) => `${g.a} dentro ${g.b} ${(g.worst * 100).toFixed(1)} cm a t=${g.at}`).join('; ');
       console.warn(`  compenetrazioni ${spec.id}: ${pens.length} (da t=${pens[0].from}); le peggiori: ${worst}`);
+    }
+    // Giunti sotto il tatami: avviso come le compenetrazioni fra corpi; dove una fase dichiara
+    // noPenetration diventa una violazione (sotto). Il pavimento non lo guardava nessuno.
+    for (const actor of anim.actors) {
+      const dips = floorDips(anim, actor);
+      if (dips.length) {
+        const worst = dips.slice(0, 3).map((d) => `${d.joint} ${(d.depth * 100).toFixed(1)} cm a t=${d.t}`).join('; ');
+        console.warn(`  sotto il tatami ${spec.id} ${actor}: ${dips.length} giunti; i peggiori: ${worst}`);
+      }
     }
     // Fasi e regole della tecnica: una violazione e' un errore (non si scrive il file), non un avviso.
     const violations = checkInvariants(anim);

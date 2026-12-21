@@ -101,6 +101,7 @@ export const EVIDENCE_LEVELS = ['source_explicit', 'source_derived', 'video_obse
 /** Stati di un contatto (vocabolario della specifica UISP). `sliding` non e' ancora verificabile: vedi sopra. */
 export const CONTACT_STATES = ['approaching', 'engaged', 'sliding', 'released', 'ground_contact'];
 const GROUND_MAX = 0.05; // m: oltre questo un giunto non e' piu' "a terra"
+const FLOOR_TOL = 0.01; // m: sotto questo un giunto e' dentro il tatami, non sopra
 const PHASE_KEYS = ['id', 'actors', 'time', 'intent', 'evidence', 'after', 'elbowBend', 'elbowBelow', 'planted', 'pelvisShift', 'footTurn', 'limbRoll', 'contact', 'withinShoulders', 'jointAbove', 'jointLimits', 'wristLimits', 'handTwistRate', 'legRotation', 'turnRate', 'jointSpeed', 'noPenetration'];
 const EPS = 1e-6;
 const PLANT_TOL = 0.03; // m: oltre, il piede "scivola"
@@ -340,6 +341,93 @@ const horiz = (a, b) => Math.hypot(a[0] - b[0], a[2] - b[2]);
 const wrapDeg = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 
 /** Direzione del piede nel mondo (gradi): dalla caviglia alla punta. */
+/**
+ * Base d'appoggio: l'involucro convesso (sul piano orizzontale) dei giunti che toccano terra, cioe' quelli
+ * che stanno entro `tol` dal piu' basso dell'attore. La soglia si calibra da sola sulla posa: in piedi
+ * prende caviglie e punte, in ginocchio ginocchia e caviglie, a quattro zampe mani e ginocchia. `tol` = 8 cm
+ * perche' tanto misura il rig fra la punta (0,8 cm da terra) e la caviglia (7,1 cm): sotto quel valore un
+ * piede appoggiato non verrebbe contato per intero.
+ */
+const SUPPORT_TOL = 0.08;
+export function supportBase(joints, tol = SUPPORT_TOL) {
+  const low = Math.min(...JOINTS.map((j) => joints[j][1]));
+  const pts = JOINTS.filter((j) => joints[j][1] <= low + tol).map((j) => [joints[j][0], joints[j][2]]);
+  // Involucro convesso (monotone chain): i punti sono pochi, la semplicita' conta piu' della velocita'.
+  pts.sort((p, q) => p[0] - q[0] || p[1] - q[1]);
+  if (pts.length < 3) return pts;
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = (list) => {
+    const out = [];
+    for (const p of list) {
+      while (out.length >= 2 && cross(out[out.length - 2], out[out.length - 1], p) <= 0) out.pop();
+      out.push(p);
+    }
+    out.pop();
+    return out;
+  };
+  const hull = [...half(pts), ...half([...pts].reverse())];
+  return hull.length >= 3 ? hull : pts;
+}
+
+/**
+ * Quanto la verticale del BACINO cade dentro la base d'appoggio, in metri (negativo = fuori). Il bacino non
+ * e' il baricentro - per il baricentro servirebbero le masse dei segmenti, che non abbiamo - ma e' il punto
+ * che si puo' misurare, e va chiamato col suo nome. Su una base degenere (meno di tre punti: appoggio su una
+ * linea) la distanza e' sempre negativa, perche' su una linea non si sta in equilibrio.
+ */
+export function balanceMargin(joints, tol = SUPPORT_TOL) {
+  const hull = supportBase(joints, tol);
+  const p = [joints.pelvis[0], joints.pelvis[2]];
+  if (hull.length < 3) {
+    if (!hull.length) return -Infinity;
+    if (hull.length === 1) return -Math.hypot(p[0] - hull[0][0], p[1] - hull[0][1]);
+    const [a, b] = hull;
+    const vx = b[0] - a[0];
+    const vz = b[1] - a[1];
+    const l2 = vx * vx + vz * vz;
+    const u = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * vx + (p[1] - a[1]) * vz) / l2)) : 0;
+    return -Math.hypot(p[0] - (a[0] + u * vx), p[1] - (a[1] + u * vz));
+  }
+  let inside = Infinity;
+  for (let i = 0; i < hull.length; i++) {
+    const a = hull[i];
+    const b = hull[(i + 1) % hull.length];
+    const vx = b[0] - a[0];
+    const vz = b[1] - a[1];
+    const len = Math.hypot(vx, vz) || 1;
+    // L'involucro gira in senso antiorario: la normale interna e' (-vz, vx) normalizzata.
+    const d = ((p[0] - a[0]) * -vz + (p[1] - a[1]) * vx) / len;
+    if (d < inside) inside = d;
+  }
+  return inside;
+}
+
+/**
+ * Giunti che finiscono SOTTO il tatami, i peggiori per giunto: `[{ joint, depth, t }]`, in metri.
+ *
+ * Il pavimento non lo guardava nessuno: `noPenetration` confronta i corpi fra loro, non il corpo col suolo.
+ * Trovato misurando la caduta dell'ikkyo: le ginocchia di uke passano 11 cm sotto il pavimento mentre
+ * scende, e le punte dei piedi sprofondano di 1,8 cm nei perni di quattro tai sabaki su cinque. La
+ * tolleranza e' 1 cm: i giunti stanno sull'osso e il piu' basso che il rig abbia in piedi e' la punta a
+ * 0,8 cm, quindi un centro di giunto sotto lo zero e' un difetto, non rumore numerico.
+ *
+ * Come le compenetrazioni fra corpi: avviso globale in build:poses, errore dove una fase dichiara
+ * `noPenetration` (li' sprofondare nel tatami e' una compenetrazione come le altre).
+ */
+export function floorDips(anim, actor, t0 = 0, t1 = anim.keyframes.at(-1).t) {
+  const worst = new Map();
+  for (let t = t0; t <= t1 + EPS; t += PEN_STEP) {
+    const tt = Math.round(t * 1000) / 1000;
+    const j = sample(anim, tt)[actor].joints;
+    for (const name of JOINTS) {
+      const h = j[name][1];
+      if (h >= -FLOOR_TOL) continue;
+      if (!worst.has(name) || h < worst.get(name).h) worst.set(name, { h, t: tt });
+    }
+  }
+  return [...worst].map(([joint, w]) => ({ joint, depth: -w.h, t: w.t })).sort((a, b) => b.depth - a.depth);
+}
+
 export function footYaw(joints, foot) {
   const a = joints[`${foot}Ankle`];
   const t = joints[`${foot}Toe`];
@@ -854,6 +942,13 @@ export function checkInvariants(anim) {
         }
       }
       for (const [k, w] of worst) fail(id, 'noPenetration', `${k}: ${(w.depth * 100).toFixed(1)} cm (t=${w.t}), tolleranza ${(tol * 100).toFixed(0)} cm`);
+      // Il tatami e' l'altro corpo che nessuno guardava: un giunto sotto lo zero e' una compenetrazione
+      // come le altre, dove la fase ha dichiarato di non volerne.
+      for (const a of ph.actors) {
+        for (const d of floorDips(anim, a, t0, t1)) {
+          fail(id, 'noPenetration', `${a}.${d.joint}: ${(d.depth * 100).toFixed(1)} cm sotto il tatami (t=${d.t})`);
+        }
+      }
     }
   }
   return out;

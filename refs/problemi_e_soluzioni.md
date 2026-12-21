@@ -379,3 +379,41 @@ Controprova, prima di crederci: dichiarando `released` nell'uscita (dove uke tie
 taglio (dove ha gia' mollato), il modo di appoggio sbagliato e un giunto a terra che sta a 17,5 cm da terra,
 tutti e quattro i controlli falliscono con il messaggio giusto. Le 14 violazioni della tecnica restano le
 stesse di prima, nomi e numeri compresi: il passaggio da tre regole a una non ha cambiato nessuna misura.
+
+## 9. Il pavimento non lo guardava nessuno
+
+`noPenetration` confronta i corpi fra loro. Il tatami non e' un corpo, quindi nessun controllo lo guardava, e
+infatti:
+
+| dove | misura |
+|---|---|
+| caduta dell'ikkyo, t=4,9 | le ginocchia di uke a **11,9 e 11,1 cm SOTTO il pavimento** |
+| caduta dell'ikkyo, t=4,16 e t=3,2 | le punte dei piedi di uke a 6,4 e 5,0 cm sotto |
+| perni dei tai sabaki (4 su 5) | la punta del piede sprofonda di **1,8-1,9 cm** mentre il piede gira |
+| ikkyo con resistenza, t=3,78 | la punta sinistra di tori a 4,9 cm sotto |
+
+Trovato cercando quali giunti di uke toccassero terra nella caduta, per il punto `ground_contact` della
+sequenza dell'ukemi: la risposta e' stata "alcuni la attraversano".
+
+Scelta di forma, per non bloccare il lavoro con una regola nuova: lo stesso trattamento delle compenetrazioni
+fra corpi, che il progetto si era gia' dato. **Avviso** in `build:poses` per ogni attore (`floorDips`), e
+**violazione** dove una fase dichiara `noPenetration`: li' il tatami e' l'altro corpo. Nell'ikkyo le fasi che
+sprofondano (irimi e caduta) non dichiarano `noPenetration`, quindi le 14 violazioni restano 14 e i cinque tai
+sabaki continuano a compilare: il difetto si vede nel log senza fermare niente.
+
+### L'equilibrio: una misura che non puo' ancora diventare una regola
+
+Per dire `stable` / `balance_lost` serve la base d'appoggio, e la base d'appoggio e' l'involucro dei GIUNTI che
+toccano terra. Lo scheletro non ha il calcagno: in piedi i punti sono le due caviglie e le due punte, la base
+finisce dove sta la caviglia e il tallone vero - cinque o sei centimetri piu' indietro - manca. Misurato: nel
+kihon tori risulta **fuori di 5,2 cm gia' nella guardia iniziale**, che non vuol dire sbilanciato.
+
+E a corpo disteso la misura non vuol dire niente lo stesso: la base e' presa fra i giunti entro 8 cm dal piu'
+basso, cioe' fra gli arti, mentre un corpo a faccia in giu' appoggia col bacino e col petto, che per lo
+spessore del corpo stanno piu' in alto e restano fuori dal conto (uke nell'osae misura -39 cm).
+
+Quindi `balanceMargin` resta una **misura** (`node scripts/audit-balance.mjs`, con i suoi limiti scritti in
+testa al file) e non diventa un controllo. Per farla diventare un controllo serve la sagoma del piede ricavata
+dal rig, come si e' fatto per gli assi della mano in `src/rig/handaxes.js`: la stessa famiglia di difetti della
+sezione 6, parametri ricavati dal corpo invece che assunti. Inventare la lunghezza del tallone per far tornare
+i numeri sarebbe il difetto, non la soluzione.

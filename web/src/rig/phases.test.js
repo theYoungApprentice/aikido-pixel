@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { checkInvariants, footYaw, limbTwistDeg, validatePhases } from './phases.js';
+import { balanceMargin, checkInvariants, floorDips, footYaw, limbTwistDeg, supportBase, validatePhases } from './phases.js';
 import { validateAnimation } from './schema.js';
 import { sample } from '../anim/player.js';
 import { restPoseAt } from './skeleton.js';
@@ -395,5 +395,35 @@ describe('limbTwistDeg', () => {
     const poses = [[[1, 0, 0], 0], [[0.71, 0.71, 0], 30], [[0, 1, 0], 60]].map(([pole, yaw]) => arm(pole, yaw));
     expect(limbTwistDeg(poses, 'r')).toBeGreaterThan(85);
     expect(limbTwistDeg(poses, 'r')).toBeLessThan(95);
+  });
+});
+
+// ------------------------------------------------------------------ tatami ed equilibrio
+describe('tatami ed equilibrio', () => {
+  it('un giunto sotto il pavimento viene trovato, e dove la fase dichiara noPenetration e\' una violazione', () => {
+    const a = base([ph('a', [0, 1], { noPenetration: true }), ph('b', [1, 3])]);
+    expect(floorDips(a, 'uke')).toEqual([]);
+    // Uke sprofondato di 20 cm nel tatami. Si abbassa tutta la posa, non un giunto solo: il player ri-risolve
+    // le gambe a ogni fotogramma, quindi un ginocchio spostato da solo verrebbe rimesso a posto (misurato).
+    for (const kf of a.keyframes) for (const j of Object.keys(kf.uke.joints)) kf.uke.joints[j][1] -= 0.2;
+    const dips = floorDips(a, 'uke');
+    expect(dips.map((d) => d.joint).sort()).toEqual(['lAnkle', 'lToe', 'rAnkle', 'rToe']);
+    expect(dips[0].depth).toBeCloseTo(0.192, 2); // la punta: 0,8 cm da terra meno 20
+    const msgs = checkInvariants(a).filter((v) => v.rule === 'noPenetration').map((v) => v.message);
+    expect(msgs.join('\n')).toContain('uke.lToe: 19.2 cm sotto il tatami');
+    // La fase 'b' non dichiara noPenetration: li' resta un avviso di build, non una violazione.
+    expect(checkInvariants(a).filter((v) => v.phase === 'b')).toEqual([]);
+  });
+
+  it('la base d\'appoggio in piedi sono caviglie e punte, e la verticale del bacino si misura da li\'', () => {
+    const j = base([]).keyframes[0].tori.joints;
+    // Quattro punti a terra: due caviglie e due punte. Il calcagno non c'e' (lo scheletro non ce l'ha).
+    expect(supportBase(j)).toHaveLength(4);
+    const near = balanceMargin(j);
+    // Il bacino spostato di mezzo metro di lato cade fuori di 30 cm (le caviglie stanno a +-19,5 cm): il
+    // segno e l'ordine di grandezza sono leggibili anche senza il calcagno, i centimetri vicini allo zero no.
+    const far = balanceMargin({ ...j, pelvis: [j.pelvis[0] + 0.5, j.pelvis[1], j.pelvis[2]] });
+    expect(far).toBeLessThan(-0.25);
+    expect(far).toBeLessThan(near);
   });
 });
