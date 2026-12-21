@@ -1,7 +1,8 @@
 # aikido-pixel – dojo Musubi
 
 Visualizzatore pixelart delle tecniche di aikido (tori + uke), in 3D → pixelart con Three.js.
-Ambito del primo prototipo: programma 6°–4° kyu di `../my-dojo/criteria.txt`.
+Il programma del dojo e' lungo: si e' partiti dall'inizio e si va avanti. **Ambito coperto finora**:
+programma 6°–4° kyu di `../my-dojo/criteria.txt` (vedi "Stato" in fondo per il dettaglio).
 
 ## Struttura
 
@@ -56,7 +57,7 @@ Una spec puo' avere **un attore solo** (`actors: ['tori']`): nel viewer compare 
 nascosto, nell'editor si corregge come una tecnica a due. Serve per i movimenti base, che si fanno da
 soli, e per costruire una posizione una volta e riusarla.
 
-I cinque tai sabaki del 6° kyu ci sono gia', generati da `web/scripts/authoring/tai-sabaki.mjs`
+I cinque tai sabaki finora coperti ci sono gia', generati da `web/scripts/authoring/tai-sabaki.mjs`
 (`npm run build:poses` per compilarli): **Tenkan, Kaiten, Tenshin, Irimi-tenkan, Ushiro-tenkan**. Irimi da
 solo non e' una voce del programma: e' il keyframe `irimi` dentro irimi-tenkan.
 
