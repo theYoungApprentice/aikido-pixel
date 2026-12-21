@@ -1,0 +1,143 @@
+// Il server di authoring sul sito pubblicato: le stesse rotte del plugin di Vite
+// (scripts/authoring-server.mjs), ma con R2 al posto del filesystem e la verifica del token di Access
+// davanti a chi scrive.
+//
+//   GET  /api/authoring/list                 -> { specs: [...] }  che cosa si puo' aprire o importare
+//   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, hasPoses }
+//   GET  /api/authoring/<tipo>/<id>/poses    -> { poses }   le pose compilate, quelle che il viewer mostra
+//   POST /api/authoring/<tipo>/<id>          <- crea una spec che non esiste (mai sovrascrive)
+//   POST /api/authoring/<tipo>/<id>/build    -> compila QUESTA voce, scrive le pose, torna il log
+//   PUT  /api/authoring/<tipo>/<id>/edits    <- scrive le correzioni (o le cancella, se vuote)
+//
+// Che cosa sta dove, e perche':
+//   - le SPEC generate viaggiano col deploy (specs.generated.json, vedi scripts/bundle-specs.mjs): sono
+//     codice generato e versionato, non dati che cambiano;
+//   - le CORREZIONI a mano e le POSE ricompilate stanno su R2, perche' sono proprio quello che cambia
+//     mentre si lavora;
+//   - una spec creata dall'editor finisce su R2 e si sovrappone a quelle del deploy. E' la stessa forma
+//     che hanno gia' le correzioni sopra la spec e le pose sopra il bundle: dove si corregge a mano, si
+//     sovrappone, non si sostituisce.
+//
+// Le GET sono aperte: spec e pose stanno in chiaro in un repository pubblico, proteggerle sarebbe teatro.
+// Le scritture no: vedi src/server/access.js.
+import specs from './specs.generated.json';
+import { buildSpec, buildLog } from '../../../src/rig/build.js';
+import { verifyAccess } from '../../../src/server/access.js';
+
+const KINDS = ['combo', 'move', 'attack'];
+const SAFE_ID = /^[a-z0-9][a-z0-9.-]*$/i;
+const json = (body, status = 200) => new Response(`${JSON.stringify(body)}\n`,
+  { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' } });
+
+const keyEdits = (kind, id) => `authoring/${kind}/${id}.edits.json`;
+const keySpec = (kind, id) => `authoring/${kind}/${id}.spec.json`;
+const keyPoses = (kind, id) => `poses/${kind}/${id}.json`;
+
+async function readJson(bucket, key) {
+  const obj = await bucket.get(key);
+  return obj ? obj.json() : null;
+}
+
+/** La spec di una voce: quella del deploy, oppure quella creata dall'editor (che sta su R2). */
+async function specOf(bucket, kind, id) {
+  return (await readJson(bucket, keySpec(kind, id))) ?? specs[`${kind}/${id}`] ?? null;
+}
+
+export async function onRequest({ request, env, params }) {
+  const bucket = env.AUTHORING;
+  if (!bucket) return json({ error: 'manca il binding R2 `AUTHORING` su questo progetto' }, 503);
+
+  const parts = Array.isArray(params.path) ? params.path : (params.path ? [params.path] : []);
+  const method = request.method;
+
+  // Elenco: serve al viewer per sapere se qui si puo' salvare, e all'editor per il menu "importa da".
+  if (method === 'GET' && parts.length === 1 && parts[0] === 'list') {
+    const created = await bucket.list({ prefix: 'authoring/' });
+    const fromR2 = new Set(created.objects
+      .filter((o) => o.key.endsWith('.spec.json'))
+      .map((o) => o.key.replace(/^authoring\//, '').replace(/\.spec\.json$/, '')));
+    const poses = await bucket.list({ prefix: 'poses/' });
+    const posed = new Set(poses.objects.map((o) => o.key.replace(/^poses\//, '').replace(/\.json$/, '')));
+    const keys = [...new Set([...Object.keys(specs), ...fromR2])].sort();
+    return json({
+      specs: keys.map((k) => {
+        const [kind, ...rest] = k.split('/');
+        const id = rest.join('/');
+        const spec = specs[k];
+        return {
+          kind,
+          id,
+          title: spec?.title ?? id,
+          actors: spec?.actors ?? null,
+          keyframes: spec?.keyframes?.length ?? null,
+          hasPoses: posed.has(k),
+        };
+      }),
+    });
+  }
+
+  const [kind, rawId, sub] = parts;
+  const id = rawId ? decodeURIComponent(rawId) : '';
+  if (!KINDS.includes(kind) || !SAFE_ID.test(id) || id.includes('..') || (sub && !['edits', 'poses', 'build'].includes(sub))) {
+    return json({ error: 'tipo o id non validi' }, 400);
+  }
+
+  // Da qui in giu' si scrive: prima si guarda chi e'.
+  if (method !== 'GET') {
+    const who = await verifyAccess(request, env);
+    if (!who.ok) return json({ error: who.reason }, who.status);
+  }
+
+  if (method === 'GET' && sub === 'poses') {
+    const poses = await readJson(bucket, keyPoses(kind, id));
+    // Nessuna posa su R2 non e' un errore del viewer: vuol dire che quella buona e' ancora quella del
+    // bundle, cioe' nessuno l'ha ancora ricompilata da qui.
+    if (!poses) return json({ error: `pose non compilate qui: ${kind}/${id}` }, 404);
+    return json({ kind, id, poses });
+  }
+
+  if (method === 'GET' && !sub) {
+    const spec = await specOf(bucket, kind, id);
+    if (!spec) return json({ error: `spec assente: ${kind}/${id}` }, 404);
+    const head = await bucket.head(keyPoses(kind, id));
+    return json({ kind, id, spec, edits: await readJson(bucket, keyEdits(kind, id)), hasPoses: !!head });
+  }
+
+  if (method === 'POST' && !sub) {
+    if (await specOf(bucket, kind, id)) return json({ error: `la spec esiste gia': ${kind}/${id}` }, 409);
+    const spec = await request.json();
+    if (spec.id !== id || spec.kind !== kind) {
+      return json({ error: `la spec dice ${spec.kind}/${spec.id}, l'indirizzo dice ${kind}/${id}` }, 400);
+    }
+    await bucket.put(keySpec(kind, id), `${JSON.stringify(spec, null, 2)}\n`);
+    return json({ created: true, file: keySpec(kind, id) }, 201);
+  }
+
+  if (method === 'PUT' && sub === 'edits') {
+    const edits = await request.json();
+    const empty = !Object.keys(edits.patch ?? {}).length
+      && !(edits.insert ?? []).length && !(edits.remove ?? []).length;
+    if (empty) {
+      await bucket.delete(keyEdits(kind, id));
+      return json({ saved: false, removed: true, file: keyEdits(kind, id) });
+    }
+    await bucket.put(keyEdits(kind, id), `${JSON.stringify(edits, null, 2)}\n`);
+    return json({ saved: true, file: keyEdits(kind, id) });
+  }
+
+  if (method === 'POST' && sub === 'build') {
+    const spec = await specOf(bucket, kind, id);
+    if (!spec) return json({ error: `spec assente: ${kind}/${id}` }, 404);
+    const out = buildSpec(spec, { edits: await readJson(bucket, keyEdits(kind, id)) });
+    const log = buildLog(spec.id, out, { forced: true });
+    if (out.anim) {
+      // Si scrive anche con le violazioni, come in sviluppo: altrimenti la correzione appena fatta non
+      // arriverebbe mai al viewer e si vedrebbe la versione vecchia senza capire perche'.
+      await bucket.put(keyPoses(kind, id), `${JSON.stringify(out.anim, null, 2)}\n`);
+      log.push(`OK ${spec.id} -> ${keyPoses(kind, id)}`);
+    }
+    return json({ ok: out.ok, code: out.ok ? 0 : 1, log: log.join('\n') });
+  }
+
+  return json({ error: 'metodo non ammesso' }, 405);
+}

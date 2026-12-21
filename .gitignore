@@ -1,5 +1,7 @@
 web/node_modules/
 web/dist/
+# spec messe dentro la Function al momento del build: si rigenerano con scripts/bundle-specs.mjs
+web/functions/api/authoring/specs.generated.json
 __pycache__/
 .venv/
 video/

@@ -508,7 +508,10 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
   trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 92 controlli in
   Chromium headless, tutti verdi.
-- `npm test`: 135 test su 141 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+- **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
+  correzioni e pose su R2. La Function sta in `web/functions/api/authoring/`, con le stesse rotte del server
+  di sviluppo e la verifica del token di Access davanti a chi scrive. Istruzioni: `docs/deploy.md`.
+- `npm test`: 146 test su 152 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
   tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
   `refs/problemi_e_soluzioni.md` sezione 4.

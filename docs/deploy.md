@@ -1,0 +1,93 @@
+# Pubblicare su Cloudflare Pages
+
+Il viewer è **pubblico e in sola lettura**; l'editor delle pose sta dietro Cloudflare Access. Chi non è
+autorizzato vede l'animazione e basta: non c'è un pannello che non risponde, c'è un viewer.
+
+## Com'è fatto
+
+| pezzo | dove sta | perché lì |
+|---|---|---|
+| viewer e porta dell'editor | file statici (`web/dist`) | il viewer funziona senza nessuna API: le pose sono nel bundle |
+| spec generate | dentro la Function (`specs.generated.json`) | sono codice generato e versionato: appartengono al deploy, non all'archivio |
+| correzioni a mano (`*.edits.json`) | R2 | è quello che cambia mentre si lavora |
+| pose ricompilate | R2 | idem, e il viewer se le fa mandare al posto di quelle del bundle |
+| spec cominciate dall'editor | R2 | si **sovrappongono** a quelle del deploy, non le sostituiscono |
+
+Tre volte la stessa forma: le correzioni sopra la spec generata, le pose di R2 sopra quelle del bundle, le
+spec nuove sopra quelle del deploy. Dove si corregge a mano, si sovrappone.
+
+## 1. Il progetto Pages
+
+Impostazioni del build:
+
+| campo | valore |
+|---|---|
+| Root directory | `web` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+| Variabile `NODE_VERSION` | `22` |
+
+Il build legge anche `../data`, cioè fuori da `web/`: funziona perché Pages fa il checkout di tutto il
+repository. Pubblicare solo la cartella `web` non funzionerebbe.
+
+## 2. Il bucket R2
+
+Bucket `aikido-pixel-authoring` (già creato). Nelle impostazioni del progetto Pages, R2 bucket binding:
+
+| Variable name | R2 bucket |
+|---|---|
+| `AUTHORING` | `aikido-pixel-authoring` |
+
+Senza il binding la Function risponde 503 dicendo che manca, invece di rompersi.
+
+## 3. Cloudflare Access
+
+In Zero Trust → Access → Applications, una applicazione **self-hosted** sul dominio del progetto, con
+**due percorsi**:
+
+- `edit*` — la porta dell'editor (la stella copre sia `/edit` sia `/edit.html`)
+- `api/authoring/*` — gli endpoint
+
+Criterio: *Allow*, selettore *Emails*, con il tuo indirizzo. Tutto il resto del sito resta pubblico.
+
+Poi, in Settings → Variables del progetto Pages, due variabili (non segrete, ma specifiche del progetto):
+
+| variabile | dove si legge |
+|---|---|
+| `ACCESS_TEAM` | il nome del team Zero Trust, quello di `<team>.cloudflareaccess.com` |
+| `ACCESS_AUD` | nell'applicazione Access, "Application Audience (AUD) Tag" |
+
+**Finché non ci sono, ogni scrittura viene rifiutata con 503.** È voluto: una Function che scrive e che
+funziona anche quando non sa chi la autorizza sembra protetta e non lo è. Le letture restano aperte — spec e
+pose stanno in chiaro in un repository pubblico, proteggerle sarebbe teatro.
+
+## 4. Provare prima di pubblicare
+
+```bash
+cd web
+npm run build
+npx wrangler pages dev dist          # serve dist + le Function, con un R2 locale
+```
+
+In locale Access non c'è, quindi `ACCESS_TEAM`/`ACCESS_AUD` non sono configurate e le scritture vengono
+rifiutate: è il comportamento giusto, e si vede dal messaggio. Per correggere le pose davvero si usa `npx
+vite`, che ha il server di authoring e scrive nei file del progetto.
+
+La logica della Function è coperta dai test (`web/src/server/authoring.test.js`, dentro `npm test`): bucket
+R2 finto e token di Access **firmati davvero**, con la verifica che un token di un'altra applicazione,
+scaduto, di un altro team o manomesso non passa.
+
+## Che cosa succede a chi arriva
+
+| chi | cosa vede |
+|---|---|
+| chiunque, su `/` | il viewer, con tutte le animazioni, in sola lettura |
+| chiunque, che clicca "Editor pose" | la schermata di login di Access |
+| tu, dopo il login | l'editor che salva su R2 e compila |
+| chiunque, se le Function non ci sono ancora | il viewer, e sulla porta «non c'è dove salvare le correzioni» |
+
+## Due copie pubblicate
+
+Il repository pubblica anche su GitHub Pages (`docs/app`, prodotto da `npm run build:site`). Se tieni tutte e
+due, ricordati che quella è ferma al suo ultimo build: una pagina vecchia che sembra viva è peggio di una
+pagina che non c'è.

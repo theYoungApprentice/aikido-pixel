@@ -1,0 +1,30 @@
+# Progetto Cloudflare Pages: il viewer come sito statico, l'editor come Function.
+#
+# Questo file serve per lavorare in locale con `npx wrangler pages dev dist` (dopo `npm run build`) e per
+# tenere scritto da qualche parte com'e' configurato il progetto. Le impostazioni che contano - comando di
+# build, variabili, binding - stanno nel pannello di Cloudflare: qui ci sono perche' un progetto la cui
+# configurazione esiste solo dentro una schermata e' un progetto che nessuno sa piu' com'e' fatto.
+#
+# Il nome del bucket c'e'; l'identificativo dell'account NO, e non serve: il binding lo risolve Cloudflare.
+
+name = "aikido-pixel"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-12-01"
+
+# Le correzioni fatte a mano e le pose ricompilate. Le spec generate NON stanno qui: viaggiano col deploy
+# (web/scripts/bundle-specs.mjs), perche' sono codice generato e versionato, non dati che cambiano.
+#   authoring/<tipo>/<id>.edits.json   le correzioni
+#   authoring/<tipo>/<id>.spec.json    solo le voci cominciate dall'editor
+#   poses/<tipo>/<id>.json             le pose compilate, quelle che il viewer mostra
+[[r2_buckets]]
+binding = "AUTHORING"
+bucket_name = "aikido-pixel-authoring"
+
+# Chi puo' scrivere. Senza queste due, la Function RIFIUTA ogni scrittura (vedi src/server/access.js):
+# un endpoint che scrive e che funziona anche quando non e' configurato sembra protetto e non lo e'.
+#   ACCESS_TEAM  il nome del team Zero Trust: <team>.cloudflareaccess.com
+#   ACCESS_AUD   l'"Application Audience (AUD) Tag" dell'applicazione Access
+# Vanno messe nel pannello (Settings -> Variables), non qui: non sono segreti, ma cambiano col progetto.
+[vars]
+# ACCESS_TEAM = "il-tuo-team"
+# ACCESS_AUD = "il-tag-aud-dell-applicazione"
