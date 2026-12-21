@@ -1,9 +1,20 @@
 # Licenze, file per file
 
-Questo repository non ha una licenza sola, perche' non contiene una cosa sola: c'e' del codice, dei dati
-generati dal codice, del materiale didattico di un dojo, due modelli 3D fatti con uno strumento di terzi e
-delle misure copiate da articoli scientifici. Ognuna di queste cose ha condizioni diverse, e metterle tutte
-sotto la stessa riga sarebbe comodo e falso.
+**La MIT in `LICENSE` copre il CODICE.** Dentro questo repository ci sono anche dati, testi e modelli 3D
+con condizioni diverse, elencati qui sotto. In breve:
+
+| cosa | licenza |
+|---|---|
+| codice (`web/`, `tools/`, `solver/`) | MIT, vedi `LICENSE` |
+| dati e documentazione prodotti qui (`data/`, `README.md`, `refs/*.md`) | CC BY 4.0 |
+| programma d'esame e glossario (`data/source/`) | materiale del dojo Musubi |
+| corpi 3D (`web/public/models/*.glb`) | MakeHuman/MPFB2, asset CC0 |
+| misure da articoli scientifici (`refs/*.csv`) | dati fattuali, con la citazione riga per riga |
+
+Non c'e' una licenza sola perche' non c'e' una cosa sola: c'e' del codice, dei dati generati dal codice,
+del materiale didattico di un dojo, due modelli 3D fatti con uno strumento di terzi e delle misure copiate
+da articoli scientifici. Ognuna di queste cose ha condizioni diverse, e metterle tutte sotto la stessa riga
+sarebbe comodo e falso.
 
 ## 1. Codice — MIT (vedi `LICENSE`)
 

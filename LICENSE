@@ -19,16 +19,3 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-
----------------------------------------------------------------------------
-
-La licenza MIT qui sopra copre il CODICE di questo repository. Dentro ci sono
-anche dati, testi e modelli 3D che hanno condizioni diverse: l'elenco completo,
-file per file, sta in LICENSES.md. In breve:
-
-  codice (web/, tools/, solver/, scripts/)      MIT, questo file
-  dati e documentazione prodotti qui            CC BY 4.0
-  programma d'esame e glossario del dojo        materiale del dojo Musubi
-  corpi 3D (web/public/models/*.glb)            MakeHuman/MPFB2, asset CC0
-  misure da articoli scientifici (refs/)        dati fattuali, con la citazione
-                                                della fonte riga per riga
