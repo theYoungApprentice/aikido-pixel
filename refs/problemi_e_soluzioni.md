@@ -346,3 +346,36 @@ chiude, node prende EPIPE alla prima stampa successiva e muore **senza passare d
 in giro un file di correzioni e una tecnica ricompilata. Il ripristino ora sta anche su `exit`, sui segnali e
 sulle eccezioni non gestite, ed e' idempotente. Regola pratica: uno script di verifica che tocca i file del
 progetto deve ripulire anche quando lo uccidono.
+
+## 8. Il rilascio della presa non lo verificava niente
+
+La regola 14 dell'istruttore («uke quando la mano si mette di taglio molla ovviamente la presa») era
+**implementata ma non dichiarata**: stava nei keyframe, come stato della mano di uke che da `katana` con
+`grip` diventa `open`, e si poteva vedere solo leggendo le pose una per una. Nessuna regola di fase diceva
+che a quel punto uke deve aver mollato, quindi una posa in cui uke continuava a tenere sarebbe passata, e il
+passaggio di consegne (uke molla, tori appoggia di taglio) — che e' proprio il punto in cui il contatto fra i
+polsi si rompeva — non aveva un controllo suo.
+
+Le tre dichiarazioni che c'erano (`holds` la presa, `rests` l'appoggio, `contact` la distanza) erano la
+stessa cosa vista da tre lati: chi tocca, come tocca, quanto dista. Adesso sono **una sola**, `contact` con
+uno **stato** (`approaching`, `engaged`, `released`, `sliding`, `ground_contact`), vocabolario preso dalla
+specifica UISP. Nel taglio la stessa coppia di polsi porta due voci: `released` per la mano di uke e
+`engaged` + `mode: edge` per quella di tori.
+
+Due cose imparate scrivendolo:
+
+- **Il giunto tenuto non va imposto con l'ordine di `a` e `b`.** Il primo tentativo diceva «`by` tiene `b`», e
+  per dichiarare la presa di uke bisognava scrivere la coppia dei polsi al contrario (`a: uke.rWrist`). Il
+  musubi e' una coppia geometrica, non ha un verso: scritta al rovescio ha fatto cadere il test che verifica
+  che ogni fase dalla presa in poi dichiari il contatto fra i due polsi. Ora il giunto tenuto si **ricava**
+  (e' l'estremo che non e' il polso della mano che tiene) e la validazione rifiuta una voce in cui nessuno
+  dei due estremi e' quel polso: la coppia resta sempre nello stesso ordine.
+- **Uno stato senza controllo e' peggio di nessuno stato.** `sliding` (il punto di appoggio che scorre lungo
+  l'arto) non e' rappresentabile: il contatto si dichiara su un giunto con un nome, non su una posizione che
+  scorre. Dichiararlo e' un **errore di validazione** con scritto perche', non un controllo che non verifica
+  niente.
+
+Controprova, prima di crederci: dichiarando `released` nell'uscita (dove uke tiene davvero), `engaged` nel
+taglio (dove ha gia' mollato), il modo di appoggio sbagliato e un giunto a terra che sta a 17,5 cm da terra,
+tutti e quattro i controlli falliscono con il messaggio giusto. Le 14 violazioni della tecnica restano le
+stesse di prima, nomi e numeri compresi: il passaggio da tre regole a una non ha cambiato nessuna misura.

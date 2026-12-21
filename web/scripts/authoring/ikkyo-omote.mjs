@@ -784,20 +784,26 @@ const idAt = (t, id) => { kfs.find((k) => k.t === t).id = id; };
 [[0, 'start'], [T0, 'grab'], [at_t(0.95), 'exit-end'], [T_MID, 'turn-mid'], [T_T1, 'turn-end'], [at_t(2.62), 'irimi-end'],
   [at_t(3.7), 'down'], [at_t(4.7), 'end']].forEach(([t, id]) => idAt(t, id));
 const kt = (id) => kfs.find((k) => k.id === id).t;
-const L_ELBOW = { actor: 'tori', side: 'l', on: 'uke.rElbow' };
+// Contatti, uno per coppia e per fase: chi tocca cosa, in che stato, e a che distanza (vedi "Stati di
+// contatto" in src/rig/phases.js). La presa di uke sul polso destro di tori e' lo stesso contatto che poi
+// viene MOLLATO (regola 14 dell'istruttore: «uke quando la mano si mette di taglio molla ovviamente la
+// presa»): prima era implicito nei keyframe e non lo verificava niente.
+// MUSUBI (indicazione dell'istruttore): dalla presa in poi i due polsi non si staccano mai, mollata o no.
+const MUSUBI = { min: 0.05, max: 0.13 };
+const MUSUBI_FLAT = { min: 0.05, max: 0.16 };
+const UKE_GRIP = (window) => ({ a: 'tori.rWrist', b: 'uke.rWrist', state: 'engaged', by: 'uke.r', grip: true, ...window });
+const UKE_RELEASED = (window) => ({ a: 'tori.rWrist', b: 'uke.rWrist', state: 'released', by: 'uke.r', ...window });
+const R_EDGE = { a: 'tori.rWrist', b: 'uke.rWrist', state: 'engaged', by: 'tori.r', mode: 'edge' };
+const R_FLAT = { a: 'tori.rWrist', b: 'uke.rWrist', state: 'engaged', by: 'tori.r', mode: 'flat' };
+const L_ELBOW = { a: 'tori.lWrist', b: 'uke.rElbow', state: 'engaged', by: 'tori.l', grip: true };
 // Braccio di gesso: la piega del gomito resta quella della guardia (GUARD_FLEX = 75), con +-10 gradi.
 const ARM_STRAIGHT = { actor: 'tori', limb: 'r', minDeg: GUARD_FLEX - 10, maxDeg: GUARD_FLEX + 10 };
 // Quando la mano accompagna il polso di uke il gomito SI APRE UN PO' e punta verso il basso (indicazione
 // dell'istruttore): la piega scende dai 75 gradi della guardia fino a ~45 (braccio piu' esteso, mai teso).
 const ARM_LANDING = { actor: 'tori', limb: 'r', minDeg: 45, maxDeg: GUARD_FLEX + 18 };
-const R_EDGE = { actor: 'tori', side: 'r', on: 'uke.rWrist', mode: 'edge' };
-// MUSUBI (indicazione dell'istruttore): dalla presa in poi i due polsi non si staccano mai.
-const MUSUBI = [{ a: 'tori.rWrist', b: 'uke.rWrist', min: 0.05, max: 0.13 }];
 // SAGOMA: le braccia di tori non escono lateralmente da tra le spalle (istruttore; Stenudd: «all through the
 // technique you keep your hands in front of you… to be able to use power from your center, tanden»). Margine 3 cm.
 const SAGOMA = [{ actor: 'tori', side: 'r', margin: 0.03 }, { actor: 'tori', side: 'l', margin: 0.03 }];
-const MUSUBI_FLAT = [{ a: 'tori.rWrist', b: 'uke.rWrist', min: 0.05, max: 0.16 }];
-const R_FLAT = { actor: 'tori', side: 'r', on: 'uke.rWrist', mode: 'flat' };
 // STRUTTURA DI UKE, due criteri presi dalle fonti e verificati fotogramma per fotogramma:
 //  - Yurusu (Nishio): «The uke's shoulder must end up LOWER than their own wrist… If the uke's shoulder slides up
 //    above the line of their wrist, the power transfer breaks instantly.»
@@ -830,11 +836,19 @@ const MANI_VELOCI = [{ actor: 'tori', joint: 'rWrist', max: 2.5 }, { actor: 'tor
 // l'orientamento chiesto alla mano non e' raggiungibile tenendolo basso.
 const GOMITI_GIU = [{ actor: 'tori', limb: 'r' }, { actor: 'tori', limb: 'l' }];
 const FONTI = 'Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md';
-phase('attacco', [kt('start'), kt('grab')], { actors: ['uke'], intent: 'uke entra con un passo lungo e afferra il polso destro di tori', source: 'inferred', evidence: VIDEO, noPenetration: true });
+phase('attacco', [kt('start'), kt('grab')], {
+  actors: ['uke'],
+  intent: 'uke entra con un passo lungo e afferra il polso destro di tori',
+  source: 'inferred',
+  evidence: VIDEO,
+  noPenetration: true,
+  // La presa non c'e' ancora e i due si avvicinano: la fase si chiude sul contatto.
+  contact: [{ a: 'tori.rWrist', b: 'uke.rWrist', state: 'approaching', by: 'uke.r' }],
+});
 phase('uscita', [kt('grab'), kt('exit-end')], {
   intent: 'taisabaki in avanti e di lato (il sinistro passa avanti) mentre la mano presa gira (uke nagashi) e sale: il braccio di uke viene portato in alto ed esteso',
   noPenetration: true,
-  contact: MUSUBI,
+  contact: [UKE_GRIP(MUSUBI)],
   jointLimits: GIUNTI,
   withinShoulders: SAGOMA,
   wristLimits: POLSI,
@@ -842,7 +856,6 @@ phase('uscita', [kt('grab'), kt('exit-end')], {
   legRotation: GAMBE,
   jointSpeed: MANI_VELOCI,
   source: 'authored', evidence: FONTI,
-  holds: [{ actor: 'uke', side: 'r', on: 'tori.rWrist' }],
   elbowBelow: GOMITI_GIU,
   elbowBend: [ARM_STRAIGHT],
   planted: ['uke.r', 'uke.l'], // uke non fa passi: e' solo sbilanciato
@@ -851,7 +864,6 @@ phase('uscita', [kt('grab'), kt('exit-end')], {
 phase('giro', [kt('exit-end'), kt('turn-mid')], {
   intent: 'il bacino di tori ruota di 90 gradi sul proprio asse, a piedi fermi che ruotano sul posto: il braccio di uke, tenuto esteso e parallelo ai fianchi, viene tagliato giu\' e uke perde l\'equilibrio fino a cercare terra con la mano libera',
   noPenetration: true,
-  contact: MUSUBI,
   jointLimits: GIUNTI,
   withinShoulders: SAGOMA,
   wristLimits: POLSI,
@@ -860,7 +872,8 @@ phase('giro', [kt('exit-end'), kt('turn-mid')], {
   jointSpeed: MANI_VELOCI,
   turnRate: [{ actor: 'tori', min: 15, max: 110 }], // il bacino non si ferma e riparte a ogni keyframe
   source: 'authored', evidence: FONTI, after: ['uscita'],
-  holds: [{ actor: 'uke', side: 'r', on: 'tori.rWrist' }], // la sinistra arriva al gomito solo nella fase dopo: prima era dichiarata e restava a 29 cm
+  // La sinistra arriva al gomito solo nella fase dopo: prima era dichiarata e restava a 29 cm.
+  contact: [UKE_GRIP(MUSUBI)],
   elbowBelow: GOMITI_GIU,
   elbowBend: [ARM_STRAIGHT],
   planted: ['tori.r', 'tori.l', 'uke.r', 'uke.l'], // nessuno fa passi: il bacino gira sul posto
@@ -870,7 +883,6 @@ phase('giro', [kt('exit-end'), kt('turn-mid')], {
 phase('taglio', [kt('turn-mid'), kt('turn-end')], {
   intent: 'uke ha perso la presa (Stenudd: a meta\' tecnica) e la destra di tori resta appoggiata di taglio sul suo polso, senza afferrare: il bacino finisce di ruotare e il braccio di uke scende, tenuto esteso e lontano dal corpo di tori',
   noPenetration: true,
-  contact: MUSUBI,
   jointLimits: GIUNTI,
   withinShoulders: SAGOMA,
   wristLimits: POLSI,
@@ -879,7 +891,9 @@ phase('taglio', [kt('turn-mid'), kt('turn-end')], {
   jointSpeed: MANI_VELOCI,
   turnRate: [{ actor: 'tori', min: 15, max: 110 }],
   source: 'authored', evidence: FONTI, after: ['giro'],
-  rests: [R_EDGE], holds: [L_ELBOW],
+  // Qui cambia chi tiene chi: uke ha mollato (regola 14) e la destra di tori appoggia di taglio sullo stesso
+  // polso. I due polsi restano uniti lo stesso: mollare non e' staccarsi.
+  contact: [UKE_RELEASED(MUSUBI), R_EDGE, L_ELBOW],
   elbowBelow: GOMITI_GIU,
   elbowBend: [ARM_LANDING],
   planted: ['tori.r', 'tori.l', 'uke.r', 'uke.l'],
@@ -890,27 +904,24 @@ phase('taglio', [kt('turn-mid'), kt('turn-end')], {
 });
 phase('irimi', [kt('turn-end'), kt('irimi-end')], {
   intent: 'solo dopo la torsione: entra il piede destro e tori avanza verso uke; uke ha mollato e la destra di tori si appoggia di palmo sul suo polso, senza afferrare',
-  contact: MUSUBI_FLAT,
+  contact: [UKE_RELEASED(MUSUBI_FLAT), R_FLAT, L_ELBOW],
   jointLimits: GIUNTI,
   jointAbove: UKE_STRUCTURE,
   source: 'authored', evidence: FONTI, after: ['taglio'],
-  rests: [R_FLAT], holds: [L_ELBOW],
   pelvisShift: [{ actor: 'tori', min: 0.3 }],
 });
 phase('caduta', [kt('irimi-end'), kt('down')], {
   intent: 'uke scende sulle ginocchia, poi sulle mani, poi a faccia in giu\'; tori ruota e lo segue, destra di palmo sul polso (senza afferrare), sinistra sopra il gomito',
-  contact: MUSUBI_FLAT,
+  contact: [UKE_RELEASED(MUSUBI_FLAT), R_FLAT, L_ELBOW],
   jointLimits: GIUNTI,
   jointAbove: UKE_STRUCTURE,
   source: 'inferred', evidence: VIDEO, after: ['irimi'],
-  rests: [R_FLAT], holds: [L_ELBOW],
 });
 phase('osae', [kt('down'), kt('end')], {
   intent: 'controllo a terra: ginocchio sinistro vicino all\'ascella, destro vicino al polso; la destra di palmo sul polso, senza afferrare',
-  contact: MUSUBI_FLAT,
+  contact: [UKE_RELEASED(MUSUBI_FLAT), R_FLAT, L_ELBOW],
   jointLimits: GIUNTI,
   source: 'inferred', evidence: VIDEO, after: ['caduta'],
-  rests: [R_FLAT], holds: [L_ELBOW],
 });
 
 writeSpec('tachi.katate-dori-ai-hanmi.ikkyo.spec.json', {

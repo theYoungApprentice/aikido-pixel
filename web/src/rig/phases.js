@@ -12,9 +12,9 @@
 //   "evidence": "indicazione dell'istruttore",   // da dove viene (video, istruttore, ipotesi)
 //   "after": ["salita"],                 // fasi che devono essere finite prima
 //   // vincoli verificati sul movimento compilato (tutti facoltativi):
-//   "holds":      [ { "actor": "tori", "side": "l", "on": "uke.rElbow" } ],  // presa (dita che avvolgono) presente nei keyframe della fase
-//   "rests":      [ { "actor": "tori", "side": "r", "on": "uke.rWrist", "mode": "edge" } ],  // mano APPOGGIATA senza afferrare:
-//                                           // mode edge = di taglio (bordo del mignolo), flat = di palmo (vedi grip.js)
+//   // contatto fra due corpi: CHI tocca COSA, in che STATO, e a che distanza. Un'unica dichiarazione per
+//   // coppia e per fase (vedi "Stati di contatto" sotto).
+//   "contact":    [ { "a": "tori.rWrist", "b": "uke.rWrist", "state": "engaged", "by": "uke.r", "grip": true, "min": 0.05, "max": 0.13 } ],
 //   "elbowBend":  [ { "actor": "tori", "limb": "r", "minDeg": 65, "maxDeg": 85 } ],   // "braccio di gesso": la piega del gomito resta in [minDeg, maxDeg] (0 = teso; minDeg facoltativo)
 //   "elbowBelow": [ { "actor": "tori", "limb": "r", "minDrop": 0.10 } ],               // il gomito resta VERSO IL BASSO: almeno minDrop metri sotto la spalla (default 0,10)
 //   "planted":    [ "tori.r" ],           // il piede non trasla (ruotare e' lecito)
@@ -30,8 +30,8 @@
 //   "turnRate":   [ { "actor": "tori", "min": 15, "max": 90 } ],   // rotazione del bacino in gradi/s: un minimo
 //                                         // impedisce che si fermi e riparta a ogni keyframe ("scatti")
 //   "jointSpeed": [ { "actor": "tori", "joint": "lWrist", "max": 2.5 } ],  // velocita' massima di un giunto (m/s)
-//   "contact":    [ { "a": "tori.rWrist", "b": "uke.rWrist", "min": 0.05, "max": 0.13 } ],  // musubi: i due giunti
-//                                         // restano a contatto per tutta la fase (distanza in metri, ogni 0,02 s)
+//   "contact":    [ { "a": "tori.rWrist", "b": "uke.rWrist", "state": "released", "by": "uke.r", "min": 0.05, "max": 0.13 } ],
+//                                         // (vedi sopra: una sola voce per coppia e per fase)
 //   "withinShoulders": [ { "actor": "tori", "side": "r", "margin": 0.05 } ],  // il polso non esce lateralmente dalla
 //                                         // sagoma tra le spalle (meta' larghezza delle spalle + margine, in metri):
 //                                         // per portare la mano a destra ruota il bacino, non esce il braccio
@@ -44,7 +44,35 @@
 // quella mano non afferra mai: nessun keyframe in cui ha una presa con le dita che avvolgono.
 //
 // Per i tempi: i confini di ogni fase coincidono con keyframe (cosi' "dentro la fase" non e' ambiguo);
-// un vincolo `holds` vale sui keyframe con inizio < t <= fine (il keyframe di inizio e' la fine della fase prima).
+// un vincolo sui keyframe vale su quelli con inizio < t <= fine (il keyframe di inizio e' la fine della fase prima).
+//
+// ---------------------------------------------------------------------------------------------------
+// Stati di contatto
+//
+// Un contatto non e' solo una distanza: ha uno stato, e lo stato cambia nel tempo. Che uke molli la presa
+// quando la mano di tori si mette di taglio (regola 14 dell'istruttore) prima era IMPLICITO nei keyframe -
+// si vedeva solo guardando lo stato della mano posa per posa - e quindi non era verificato da niente. Il
+// vocabolario viene dalla specifica UISP (`approaching`, `engaged`, `sliding`, `released`,
+// `ground_contact`); qui ogni stato e' un controllo.
+//
+//   approaching   i due giunti si avvicinano e la presa non c'e' ancora: la distanza a fine fase e' minore
+//                 che a inizio fase, e nei keyframe interni `by` non tiene ancora (la fase si CHIUDE sul
+//                 contatto, quindi il keyframe di chiusura puo' gia' averlo).
+//   engaged       contatto mantenuto: la distanza resta in [min, max] per tutta la fase e, se c'e' `by`,
+//                 quella mano tocca in ogni keyframe l'estremo che non e' il suo polso. Con `grip: true` le
+//                 dita avvolgono (presa vera); con `mode: edge|flat` la mano e' APPOGGIATA senza afferrare
+//                 (edge = di taglio, bordo del mignolo; flat = di palmo, vedi grip.js); senza nessuno dei
+//                 due basta che il contatto ci sia. Senza `by` si misura solo la distanza: e' il musubi fra
+//                 i polsi, che non dipende da chi tiene chi. E' lo stato per difetto.
+//   released      `by` NON tiene piu' in nessun keyframe della fase. La distanza, se dichiarata, vale
+//                 lo stesso: mollare la presa non vuol dire staccarsi (in ikkyo i polsi restano uniti).
+//   sliding       riconosciuto ma NON verificabile oggi: il punto di appoggio e' un giunto con un nome, non
+//                 una posizione che scorre lungo l'arto. Dichiararlo e' un errore, non un controllo muto.
+//   ground_contact  il giunto `a` resta a terra: altezza non oltre `max` (default 5 cm). Senza `b`.
+//
+// Una fase dichiara una voce per ogni contatto che le interessa. Due voci sulla stessa coppia sono normali
+// quando le mani in gioco sono due: nel taglio uke ha mollato (`released`, by uke.r) e insieme la destra di
+// tori appoggia di taglio sullo stesso polso (`engaged`, by tori.r, mode edge).
 
 import { JOINTS } from './skeleton.js';
 import { handSpec, WRAP_STATES } from './handposes.js';
@@ -57,7 +85,10 @@ import { framePenetrations, TOLERANCE } from './collision.js';
 import { sample } from '../anim/player.js';
 
 export const PHASE_SOURCES = ['observed', 'inferred', 'authored'];
-const PHASE_KEYS = ['id', 'actors', 'time', 'intent', 'source', 'evidence', 'after', 'holds', 'rests', 'elbowBend', 'elbowBelow', 'planted', 'pelvisShift', 'footTurn', 'limbRoll', 'contact', 'withinShoulders', 'jointAbove', 'jointLimits', 'wristLimits', 'handTwistRate', 'legRotation', 'turnRate', 'jointSpeed', 'noPenetration'];
+/** Stati di un contatto (vocabolario della specifica UISP). `sliding` non e' ancora verificabile: vedi sopra. */
+export const CONTACT_STATES = ['approaching', 'engaged', 'sliding', 'released', 'ground_contact'];
+const GROUND_MAX = 0.05; // m: oltre questo un giunto non e' piu' "a terra"
+const PHASE_KEYS = ['id', 'actors', 'time', 'intent', 'source', 'evidence', 'after', 'elbowBend', 'elbowBelow', 'planted', 'pelvisShift', 'footTurn', 'limbRoll', 'contact', 'withinShoulders', 'jointAbove', 'jointLimits', 'wristLimits', 'handTwistRate', 'legRotation', 'turnRate', 'jointSpeed', 'noPenetration'];
 const EPS = 1e-6;
 const PLANT_TOL = 0.03; // m: oltre, il piede "scivola"
 const SAMPLE_STEP = 0.05; // s
@@ -80,6 +111,72 @@ function parseRef(ref, actors) {
   const [actor, joint, extra] = ref.split('.');
   if (extra !== undefined || !actors.includes(actor) || !JOINTS.includes(joint)) return null;
   return { actor, joint };
+}
+
+/** 'uke.r' -> { actor: 'uke', side: 'r' }: la MANO che tiene, non il giunto che viene tenuto. */
+function parseHand(ref, actors) {
+  if (!isStr(ref)) return null;
+  const [actor, side, extra] = ref.split('.');
+  if (extra !== undefined || !actors.includes(actor) || !isFoot(side)) return null;
+  return { actor, side };
+}
+
+/**
+ * Il giunto tenuto da `by` in una voce di `contact`: l'estremo che NON e' il polso di quella mano.
+ * null se nessuno dei due lo e' (la voce non dice che cosa viene tenuto) o se lo sono tutti e due.
+ */
+function heldEnd(r, hand) {
+  const self = `${hand.actor}.${hand.side}Wrist`;
+  if (r.a === self && r.b !== self) return r.b;
+  if (r.b === self && r.a !== self) return r.a;
+  return null;
+}
+
+/**
+ * Errore di forma di una voce di `contact`, o null. Separata perche' e' l'unica regola con cinque forme
+ * diverse (una per stato) e scriverla in linea la rendeva illeggibile.
+ */
+function contactError(r, actors) {
+  if (!r || typeof r !== 'object') return 'voce non valida';
+  const state = r.state ?? 'engaged';
+  if (!CONTACT_STATES.includes(state)) return `state deve essere ${CONTACT_STATES.join(' | ')}`;
+  if (state === 'sliding') {
+    return "stato 'sliding' riconosciuto ma non ancora verificabile: il punto di appoggio e' un giunto con un "
+      + 'nome, non una posizione che scorre lungo l\'arto (needs_reference). Non dichiararlo finche\' non si misura';
+  }
+  if (!parseRef(r.a, actors)) return "a deve essere 'attore.giunto'";
+  for (const k of Object.keys(r)) {
+    if (!['a', 'b', 'state', 'by', 'grip', 'mode', 'min', 'max'].includes(k)) return `campo sconosciuto '${k}'`;
+  }
+  if (state === 'ground_contact') {
+    if (r.b !== undefined || r.by !== undefined || r.grip !== undefined || r.mode !== undefined || r.min !== undefined) {
+      return 'ground_contact vuole solo { a, max? }: il suolo non e\' un attore';
+    }
+    if (r.max !== undefined && !(isNum(r.max) && r.max >= 0)) return 'max deve essere un\'altezza in metri';
+    return null;
+  }
+  if (!parseRef(r.b, actors)) return "b deve essere 'attore.giunto'";
+  if (r.by !== undefined) {
+    const hand = parseHand(r.by, actors);
+    if (!hand) return "by deve essere la mano che tiene, 'attore.l|r'";
+    // Il giunto TENUTO si ricava, non si impone con l'ordine: e' l'estremo che non e' il polso della mano
+    // che tiene. Cosi' `a` e `b` restano la coppia geometrica (il musubi fra i due polsi si scrive sempre
+    // nello stesso ordine) e `by` dice solo chi tiene chi.
+    if (heldEnd(r, hand) === null) {
+      return `by: uno dei due estremi dev'essere il polso di ${r.by} (${hand.actor}.${hand.side}Wrist), altrimenti non si sa che cosa tiene`;
+    }
+  }
+  if (state === 'released' && r.by === undefined) return "released vuole `by`: dice CHI ha mollato";
+  if (r.grip !== undefined && typeof r.grip !== 'boolean') return 'grip deve essere true o false';
+  if (r.mode !== undefined && !CONTACT_MODES.includes(r.mode)) return `mode deve essere ${CONTACT_MODES.join(' | ')}`;
+  if (r.grip === true && r.mode !== undefined) return 'grip e mode si escludono: o le dita avvolgono, o la mano appoggia';
+  if ((r.grip !== undefined || r.mode !== undefined) && r.by === undefined) return 'grip e mode vogliono `by`';
+  if (state === 'engaged' && r.by === undefined && !isNum(r.max)) {
+    return 'engaged vuole `by` (chi tocca) oppure `max` (quanto possono distare i due giunti, in metri)';
+  }
+  if (r.max !== undefined && !isNum(r.max)) return 'max deve essere una distanza in metri';
+  if (r.min !== undefined && !(isNum(r.min) && (r.max === undefined || r.min <= r.max))) return 'min deve essere <= max';
+  return null;
 }
 
 // ------------------------------------------------------------------ struttura
@@ -134,16 +231,6 @@ export function validatePhases(anim) {
       else if (isNum(t0) && dep.time?.[1] > t0 + EPS) errors.push(`${p}.after: '${a}' non e' finita quando inizia questa fase`);
     }
 
-    for (const [j, h] of (ph.holds ?? []).entries()) {
-      if (!actors.includes(h?.actor) || !isFoot(h?.side) || !parseRef(h?.on, actors)) {
-        errors.push(`${p}.holds[${j}]: atteso { actor, side: l|r, on: 'attore.giunto' }`);
-      }
-    }
-    for (const [j, h] of (ph.rests ?? []).entries()) {
-      if (!actors.includes(h?.actor) || !isFoot(h?.side) || !parseRef(h?.on, actors) || !CONTACT_MODES.includes(h?.mode)) {
-        errors.push(`${p}.rests[${j}]: atteso { actor, side: l|r, on: 'attore.giunto', mode: ${CONTACT_MODES.join(' | ')} }`);
-      }
-    }
     for (const [j, f] of (ph.planted ?? []).entries()) {
       const [a, s, extra] = String(f).split('.');
       if (!actors.includes(a) || !isFoot(s) || extra !== undefined) errors.push(`${p}.planted[${j}]: atteso 'attore.l|r'`);
@@ -170,9 +257,8 @@ export function validatePhases(anim) {
       if (!actors.includes(r?.actor) || !isFoot(r?.limb) || !isNum(r?.minDeg)) errors.push(`${p}.limbRoll[${j}]: atteso { actor, limb: l|r, minDeg }`);
     }
     for (const [j, r] of (ph.contact ?? []).entries()) {
-      const bad = !parseRef(r?.a, actors) || !parseRef(r?.b, actors) || !isNum(r?.max)
-        || (r.min !== undefined && !(isNum(r.min) && r.min <= r.max));
-      if (bad) errors.push(`${p}.contact[${j}]: atteso { a: 'attore.giunto', b: 'attore.giunto', max, min? <= max }`);
+      const err = contactError(r, actors);
+      if (err) errors.push(`${p}.contact[${j}]: ${err}`);
     }
     for (const [j, r] of (ph.withinShoulders ?? []).entries()) {
       if (!actors.includes(r?.actor) || !isFoot(r?.side) || (r.margin !== undefined && !isNum(r.margin))) {
@@ -396,24 +482,6 @@ export function checkInvariants(anim) {
     const frames = phaseTimes(t0, t1).map((t) => ({ t, s: sample(anim, t) }));
     const first = frames[0].s;
     const last = frames.at(-1).s;
-
-    for (const h of ph.holds ?? []) {
-      const want = parseRef(h.on, anim.actors);
-      for (const kf of anim.keyframes.filter((k) => k.t > t0 + EPS && k.t <= t1 + EPS)) {
-        const g = handSpec(kf[h.actor].hands?.[h.side]);
-        const ok = g.grip && WRAP_STATES.has(g.state) && g.grip.actor === want.actor && g.grip.joint === want.joint;
-        if (!ok) fail(id, 'holds', `t=${kf.t}: ${h.actor}.${h.side} non afferra ${h.on}`);
-      }
-    }
-
-    for (const h of ph.rests ?? []) {
-      const want = parseRef(h.on, anim.actors);
-      for (const kf of anim.keyframes.filter((k) => k.t > t0 + EPS && k.t <= t1 + EPS)) {
-        const g = handSpec(kf[h.actor].hands?.[h.side]);
-        const ok = g.grip && g.grip.actor === want.actor && g.grip.joint === want.joint && g.grip.mode === h.mode && !WRAP_STATES.has(g.state);
-        if (!ok) fail(id, 'rests', `t=${kf.t}: ${h.actor}.${h.side} non appoggia ${h.on} in modo '${h.mode}' (senza afferrare)`);
-      }
-    }
 
     for (const f of ph.planted ?? []) {
       const [actor, foot] = f.split('.');
@@ -661,21 +729,83 @@ export function checkInvariants(anim) {
       }
     }
 
-    // Musubi: contatto mantenuto tra due giunti. Campionato fitto come le compenetrazioni: il contatto si rompe    // tra un keyframe e l'altro (i giunti sono interpolati in linea retta, le prese valgono sui keyframe).
+    // Contatto fra due corpi: lo stato dice che cosa verificare (vedi "Stati di contatto" in testa al file).
+    // La parte geometrica e' campionata fitta come le compenetrazioni, perche' il contatto si rompe TRA un
+    // keyframe e l'altro (i giunti sono interpolati in linea retta, le prese valgono sui keyframe); la parte
+    // sulle mani si legge sui keyframe, che sono gli unici istanti in cui una presa e' dichiarata.
     for (const r of ph.contact ?? []) {
+      const state = r.state ?? 'engaged';
       const [a1, j1] = r.a.split('.');
+
+      if (state === 'ground_contact') {
+        const max = r.max ?? GROUND_MAX;
+        let worst = { h: -Infinity, t: t0 };
+        for (let t = t0; t <= t1 + EPS; t += PEN_STEP) {
+          const tt = Math.round(t * 1000) / 1000;
+          const h = sample(anim, tt)[a1].joints[j1][1];
+          if (h > worst.h) worst = { h, t: tt };
+        }
+        if (worst.h > max) {
+          fail(id, 'contact', `${r.a}: a ${(worst.h * 100).toFixed(1)} cm da terra (t=${worst.t}), massimo ${(max * 100).toFixed(0)} cm: non e' appoggiato`);
+        }
+        continue;
+      }
+
       const [a2, j2] = r.b.split('.');
+      const dist = (tt) => {
+        const s = sample(anim, tt);
+        return len(sub(s[a1].joints[j1], s[a2].joints[j2]));
+      };
       let far = { d: -Infinity, t: t0 };
       let near = { d: Infinity, t: t0 };
       for (let t = t0; t <= t1 + EPS; t += PEN_STEP) {
         const tt = Math.round(t * 1000) / 1000;
-        const s = sample(anim, tt);
-        const dd = len(sub(s[a1].joints[j1], s[a2].joints[j2]));
+        const dd = dist(tt);
         if (dd > far.d) far = { d: dd, t: tt };
         if (dd < near.d) near = { d: dd, t: tt };
       }
-      if (far.d > r.max) fail(id, 'contact', `${r.a}-${r.b}: distanza ${(far.d * 100).toFixed(1)} cm (t=${far.t}), massimo ${(r.max * 100).toFixed(0)} cm: il contatto si e' rotto`);
-      if (r.min !== undefined && near.d < r.min) fail(id, 'contact', `${r.a}-${r.b}: distanza ${(near.d * 100).toFixed(1)} cm (t=${near.t}), minimo ${(r.min * 100).toFixed(0)} cm: compenetrazione`);
+      if (r.max !== undefined && far.d > r.max) {
+        fail(id, 'contact', `${r.a}-${r.b}: distanza ${(far.d * 100).toFixed(1)} cm (t=${far.t}), massimo ${(r.max * 100).toFixed(0)} cm: il contatto si e' rotto`);
+      }
+      if (r.min !== undefined && near.d < r.min) {
+        fail(id, 'contact', `${r.a}-${r.b}: distanza ${(near.d * 100).toFixed(1)} cm (t=${near.t}), minimo ${(r.min * 100).toFixed(0)} cm: compenetrazione`);
+      }
+
+      if (state === 'approaching') {
+        const d0 = dist(Math.round(t0 * 1000) / 1000);
+        const d1 = dist(Math.round(t1 * 1000) / 1000);
+        if (d1 >= d0) {
+          fail(id, 'contact', `${r.a}-${r.b}: non si avvicinano, da ${(d0 * 100).toFixed(1)} a ${(d1 * 100).toFixed(1)} cm`);
+        }
+      }
+
+      if (r.by === undefined) continue;
+      const hand = parseHand(r.by, anim.actors);
+      const held = heldEnd(r, hand); // 'attore.giunto' tenuto da `by`, ricavato dagli estremi
+      const [hActor, hJoint] = held.split('.');
+      // I keyframe su cui vale lo stato. `approaching` si CHIUDE sul contatto, quindi il keyframe finale
+      // (dove la presa c'e' gia') non si conta; gli altri stati valgono fino alla fine compresa.
+      const kfs = anim.keyframes.filter((k) => k.t > t0 + EPS && (state === 'approaching' ? k.t < t1 - EPS : k.t <= t1 + EPS));
+      for (const kf of kfs) {
+        const g = handSpec(kf[hand.actor].hands?.[hand.side]);
+        const touches = !!g.grip && g.grip.actor === hActor && g.grip.joint === hJoint;
+        const wraps = WRAP_STATES.has(g.state);
+        if (state === 'released') {
+          if (touches) fail(id, 'contact', `t=${kf.t}: ${r.by} tiene ancora ${held}, ma qui la presa e' gia' mollata`);
+          continue;
+        }
+        if (state === 'approaching') {
+          if (touches) fail(id, 'contact', `t=${kf.t}: ${r.by} tiene gia' ${held}, ma qui si sta ancora avvicinando`);
+          continue;
+        }
+        // engaged
+        if (!touches) { fail(id, 'contact', `t=${kf.t}: ${r.by} non tocca ${held}`); continue; }
+        if (r.grip === true && !wraps) fail(id, 'contact', `t=${kf.t}: ${r.by} appoggia su ${held} ma non afferra (le dita non avvolgono)`);
+        if (r.grip === false && wraps) fail(id, 'contact', `t=${kf.t}: ${r.by} afferra ${held}, ma qui deve solo appoggiare`);
+        if (r.mode !== undefined && (wraps || g.grip.mode !== r.mode)) {
+          fail(id, 'contact', `t=${kf.t}: ${r.by} non appoggia ${held} in modo '${r.mode}' (senza afferrare)`);
+        }
+      }
     }
 
     // Le braccia non escono dalla sagoma tra le spalle: a destra ci va il bacino, ruotando.

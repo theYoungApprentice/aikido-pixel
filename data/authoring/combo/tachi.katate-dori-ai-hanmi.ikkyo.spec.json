@@ -28,7 +28,15 @@
       "intent": "uke entra con un passo lungo e afferra il polso destro di tori",
       "source": "inferred",
       "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
-      "noPenetration": true
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "state": "approaching",
+          "by": "uke.r"
+        }
+      ]
     },
     {
       "id": "uscita",
@@ -46,6 +54,9 @@
         {
           "a": "tori.rWrist",
           "b": "uke.rWrist",
+          "state": "engaged",
+          "by": "uke.r",
+          "grip": true,
           "min": 0.05,
           "max": 0.13
         }
@@ -127,13 +138,6 @@
       ],
       "source": "authored",
       "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
-      "holds": [
-        {
-          "actor": "uke",
-          "side": "r",
-          "on": "tori.rWrist"
-        }
-      ],
       "elbowBelow": [
         {
           "actor": "tori",
@@ -175,14 +179,6 @@
       ],
       "intent": "il bacino di tori ruota di 90 gradi sul proprio asse, a piedi fermi che ruotano sul posto: il braccio di uke, tenuto esteso e parallelo ai fianchi, viene tagliato giu' e uke perde l'equilibrio fino a cercare terra con la mano libera",
       "noPenetration": true,
-      "contact": [
-        {
-          "a": "tori.rWrist",
-          "b": "uke.rWrist",
-          "min": 0.05,
-          "max": 0.13
-        }
-      ],
       "jointLimits": [
         {
           "actor": "tori",
@@ -270,11 +266,15 @@
       "after": [
         "uscita"
       ],
-      "holds": [
+      "contact": [
         {
-          "actor": "uke",
-          "side": "r",
-          "on": "tori.rWrist"
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "state": "engaged",
+          "by": "uke.r",
+          "grip": true,
+          "min": 0.05,
+          "max": 0.13
         }
       ],
       "elbowBelow": [
@@ -327,14 +327,6 @@
       ],
       "intent": "uke ha perso la presa (Stenudd: a meta' tecnica) e la destra di tori resta appoggiata di taglio sul suo polso, senza afferrare: il bacino finisce di ruotare e il braccio di uke scende, tenuto esteso e lontano dal corpo di tori",
       "noPenetration": true,
-      "contact": [
-        {
-          "a": "tori.rWrist",
-          "b": "uke.rWrist",
-          "min": 0.05,
-          "max": 0.13
-        }
-      ],
       "jointLimits": [
         {
           "actor": "tori",
@@ -422,19 +414,28 @@
       "after": [
         "giro"
       ],
-      "rests": [
+      "contact": [
         {
-          "actor": "tori",
-          "side": "r",
-          "on": "uke.rWrist",
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "state": "released",
+          "by": "uke.r",
+          "min": 0.05,
+          "max": 0.13
+        },
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "state": "engaged",
+          "by": "tori.r",
           "mode": "edge"
-        }
-      ],
-      "holds": [
+        },
         {
-          "actor": "tori",
-          "side": "l",
-          "on": "uke.rElbow"
+          "a": "tori.lWrist",
+          "b": "uke.rElbow",
+          "state": "engaged",
+          "by": "tori.l",
+          "grip": true
         }
       ],
       "elbowBelow": [
@@ -497,8 +498,24 @@
         {
           "a": "tori.rWrist",
           "b": "uke.rWrist",
+          "state": "released",
+          "by": "uke.r",
           "min": 0.05,
           "max": 0.16
+        },
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "state": "engaged",
+          "by": "tori.r",
+          "mode": "flat"
+        },
+        {
+          "a": "tori.lWrist",
+          "b": "uke.rElbow",
+          "state": "engaged",
+          "by": "tori.l",
+          "grip": true
         }
       ],
       "jointLimits": [
@@ -536,21 +553,6 @@
       "after": [
         "taglio"
       ],
-      "rests": [
-        {
-          "actor": "tori",
-          "side": "r",
-          "on": "uke.rWrist",
-          "mode": "flat"
-        }
-      ],
-      "holds": [
-        {
-          "actor": "tori",
-          "side": "l",
-          "on": "uke.rElbow"
-        }
-      ],
       "pelvisShift": [
         {
           "actor": "tori",
@@ -573,8 +575,24 @@
         {
           "a": "tori.rWrist",
           "b": "uke.rWrist",
+          "state": "released",
+          "by": "uke.r",
           "min": 0.05,
           "max": 0.16
+        },
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "state": "engaged",
+          "by": "tori.r",
+          "mode": "flat"
+        },
+        {
+          "a": "tori.lWrist",
+          "b": "uke.rElbow",
+          "state": "engaged",
+          "by": "tori.l",
+          "grip": true
         }
       ],
       "jointLimits": [
@@ -611,21 +629,6 @@
       "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
       "after": [
         "irimi"
-      ],
-      "rests": [
-        {
-          "actor": "tori",
-          "side": "r",
-          "on": "uke.rWrist",
-          "mode": "flat"
-        }
-      ],
-      "holds": [
-        {
-          "actor": "tori",
-          "side": "l",
-          "on": "uke.rElbow"
-        }
       ]
     },
     {
@@ -643,8 +646,24 @@
         {
           "a": "tori.rWrist",
           "b": "uke.rWrist",
+          "state": "released",
+          "by": "uke.r",
           "min": 0.05,
           "max": 0.16
+        },
+        {
+          "a": "tori.rWrist",
+          "b": "uke.rWrist",
+          "state": "engaged",
+          "by": "tori.r",
+          "mode": "flat"
+        },
+        {
+          "a": "tori.lWrist",
+          "b": "uke.rElbow",
+          "state": "engaged",
+          "by": "tori.l",
+          "grip": true
         }
       ],
       "jointLimits": [
@@ -669,21 +688,6 @@
       "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
       "after": [
         "caduta"
-      ],
-      "rests": [
-        {
-          "actor": "tori",
-          "side": "r",
-          "on": "uke.rWrist",
-          "mode": "flat"
-        }
-      ],
-      "holds": [
-        {
-          "actor": "tori",
-          "side": "l",
-          "on": "uke.rElbow"
-        }
       ]
     }
   ],

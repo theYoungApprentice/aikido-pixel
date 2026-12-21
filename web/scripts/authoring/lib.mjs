@@ -75,7 +75,7 @@ export function timeline() {
   };
   /**
    * Fase della tecnica (vedi src/rig/phases.js): `time` = [inizio, fine] su keyframe esistenti.
-   * Le regole (holds, planted, pelvisShift, footTurn, limbRoll) sono controllate da build:poses.
+   * Le regole (contact, planted, pelvisShift, footTurn, limbRoll) sono controllate da build:poses.
    */
   const phases = [];
   const phase = (id, time, props) => phases.push({ id, actors: ['tori', 'uke'], time, ...props });

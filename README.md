@@ -213,16 +213,34 @@ una tecnica che le viola:
 
 | regola | significato |
 |---|---|
-| `holds` | la presa indicata (es. tori.r su `uke.rWrist`) esiste in ogni keyframe della fase |
-| `rests` | la mano è APPOGGIATA sull'arto senza afferrare (stato non "wrap"): `mode` `edge` (di taglio, bordo del mignolo) o `flat` (di palmo) |
+| `contact` | un contatto fra due corpi: chi tocca cosa, in che **stato**, e a che distanza. Vedi "Stati di contatto" qui sotto |
 | `elbowBend` | "braccio di gesso": la piega del gomito resta tra `minDeg` (facoltativo) e `maxDeg` (0 = braccio teso) in ogni fotogramma della fase. Nel kihon: la piega della guardia (75° di flessione, cioè 100-110° di angolo interno) ±10° mentre la mano si libera |
 | `planted` | il piede non trasla oltre 3 cm (ruotare è lecito) |
 | `pelvisShift` | spostamento orizzontale del bacino inizio → fine, `min` / `max` in metri |
 | `footTurn` | il piede ruota nel mondo di almeno `minDeg` |
 | `limbRoll` | il braccio ruota attorno al proprio asse (direzione del gomito) di almeno `minDeg` |
-| `contact` | musubi: due giunti restano a contatto per tutta la fase (distanza entro `min`/`max`), campionato ogni 0,02 s |
 | `noPenetration` | nessuna parte del corpo dentro un'altra (stesso attore o tra attori) oltre 2 cm, ogni 0,02 s; vedi sotto |
 | `after` | ordine: la fase indicata deve essere finita (es. l'irimi dopo il taglio) |
+
+### Stati di contatto
+
+Un contatto non è solo una distanza: ha uno stato, e lo stato cambia nel tempo. Che uke molli la presa quando
+la mano di tori si mette di taglio (regola 14 dell'istruttore) prima era **implicito** nei keyframe — si vedeva
+solo leggendo lo stato della mano posa per posa — e quindi non lo verificava niente. Il vocabolario viene dalla
+specifica UISP (`refs/`); qui ogni stato è un controllo:
+
+| stato | che cosa verifica |
+|---|---|
+| `approaching` | i due giunti si avvicinano e la presa non c'è ancora: la distanza a fine fase è minore che a inizio fase, e nei keyframe interni `by` non tiene ancora (la fase si **chiude** sul contatto, quindi il keyframe di chiusura può già averlo) |
+| `engaged` | contatto mantenuto: la distanza resta entro `min`/`max` per tutta la fase e, se c'è `by`, quella mano tocca in ogni keyframe l'estremo che non è il suo polso. Con `grip: true` le dita avvolgono; con `mode` `edge` (di taglio, bordo del mignolo) o `flat` (di palmo) la mano è **appoggiata** senza afferrare. Senza `by` misura solo la distanza: è il musubi fra i polsi, che non dipende da chi tiene chi. È lo stato per difetto |
+| `released` | `by` non tiene più in nessun keyframe della fase. La distanza, se dichiarata, vale lo stesso: mollare la presa non vuol dire staccarsi |
+| `sliding` | riconosciuto ma **non verificabile oggi**: il punto di appoggio è un giunto con un nome, non una posizione che scorre lungo l'arto. Dichiararlo è un errore, non un controllo muto |
+| `ground_contact` | il giunto `a` resta a terra: altezza non oltre `max` (default 5 cm). Senza `b` |
+
+Una fase dichiara una voce per contatto. Due voci sulla stessa coppia sono normali quando le mani in gioco sono
+due: nel taglio uke ha mollato (`released`, `by: uke.r`) e insieme la destra di tori appoggia di taglio sullo
+stesso polso (`engaged`, `by: tori.r`, `mode: edge`). Il giunto **tenuto** non si scrive: è l'estremo che non è
+il polso della mano che tiene, così `a` e `b` restano la coppia geometrica, sempre nello stesso ordine.
 
 Valgono sempre, anche senza fasi: nessuna presa reciproca (due mani che si afferrano a vicenda) e, con
 `invariants.noGrip` (es. `["tori.r"]`), quella mano non afferra mai. Nell'ikkyo kihon la destra di tori non afferra:
@@ -233,7 +251,9 @@ Dalla presa in poi i due polsi non si staccano mai (musubi): lo verifica `contac
 `tori.rWrist` e `uke.rWrist`, che resta tra 5 e 13 cm (fino al taglio, con la mano di uke o la mano di tori di
 taglio in mezzo) e fino a 16 cm dall'irimi, dove la mano di tori sta di palmo e di traverso sul polso. Serve a
 sorvegliare i fotogrammi tra un keyframe e l'altro: il player riappoggia il palmo solo dove la presa è
-dichiarata, quindi è nei passaggi di consegne (uke molla, tori appoggia) che il contatto si rompeva.
+dichiarata, quindi è nei passaggi di consegne (uke molla, tori appoggia) che il contatto si rompeva. Quel
+passaggio di consegne adesso è dichiarato: `released` per la mano di uke e `engaged` per quella di tori, nella
+stessa fase e sulla stessa coppia di polsi.
 
 Le braccia di tori non escono lateralmente dalla sagoma tra le spalle (`withinShoulders`, margine 3 cm sulla metà
 della larghezza delle spalle): per portare il braccio di uke a destra ruota il bacino sull'asse verticale, e il

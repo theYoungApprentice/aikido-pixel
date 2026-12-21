@@ -17,7 +17,7 @@ const ph = (id, time, extra = {}) => ({ id, actors: ['tori', 'uke'], time, inten
 describe('fasi: struttura', () => {
   it('senza fasi o con fasi corrette l\'animazione e valida', () => {
     expect(validateAnimation(base(undefined))).toEqual([]);
-    expect(validateAnimation(base([ph('a', [0, 1]), ph('b', [1, 3], { after: ['a'], holds: [{ actor: 'tori', side: 'r', on: 'uke.rWrist' }], planted: ['tori.r'] })]))).toEqual([]);
+    expect(validateAnimation(base([ph('a', [0, 1]), ph('b', [1, 3], { after: ['a'], contact: [{ a: 'tori.rWrist', b: 'uke.rWrist', state: 'engaged', by: 'tori.r', grip: true }], planted: ['tori.r'] })]))).toEqual([]);
   });
 
   const bad = (phases, fragment) => {
@@ -40,15 +40,37 @@ describe('fasi: struttura', () => {
 
   it('rifiuta attori e giunti inesistenti nei vincoli', () => {
     bad([ph('a', [0, 1], { actors: ['sensei'] })], 'attori mancanti o sconosciuti');
-    bad([ph('a', [0, 1], { holds: [{ actor: 'tori', side: 'r', on: 'uke.rPollice' }] })], 'holds[0]');
-    bad([ph('a', [0, 1], { holds: [{ actor: 'tori', side: 'r', on: 'maestro.rWrist' }] })], 'holds[0]');
+    bad([ph('a', [0, 1], { contact: [{ a: 'tori.rWrist', b: 'uke.rPollice', state: 'engaged', max: 0.1 }] })], 'contact[0]');
+    bad([ph('a', [0, 1], { contact: [{ a: 'maestro.rWrist', b: 'uke.rWrist', state: 'engaged', max: 0.1 }] })], 'contact[0]');
     bad([ph('a', [0, 1], { planted: ['tori.x'] })], 'planted[0]');
     bad([ph('a', [0, 1], { pelvisShift: [{ actor: 'tori' }] })], 'pelvisShift[0]');
   });
 
-  it('rests e invariants.noGrip sono validati', () => {
-    bad([ph('a', [0, 1], { rests: [{ actor: 'tori', side: 'r', on: 'uke.rWrist', mode: 'a-mano-aperta' }] })], 'rests[0]');
-    bad([ph('a', [0, 1], { rests: [{ actor: 'tori', side: 'r', on: 'uke.rWrist' }] })], 'rests[0]');
+  it('stati di contatto e invariants.noGrip sono validati', () => {
+    const c = (extra) => [ph('a', [0, 1], { contact: [{ a: 'tori.rWrist', b: 'uke.rWrist', ...extra }] })];
+    const okc = (extra) => expect(validatePhases(base(c(extra)))).toEqual([]);
+    // Lo stato per difetto e' engaged, e senza `by` misura solo la distanza (il musubi fra i polsi).
+    okc({ min: 0.05, max: 0.13 });
+    okc({ state: 'engaged', by: 'uke.r', grip: true });
+    okc({ state: 'engaged', by: 'tori.r', mode: 'edge', min: 0.05, max: 0.13 });
+    okc({ state: 'released', by: 'uke.r', min: 0.05, max: 0.16 });
+    okc({ state: 'approaching', by: 'uke.r' });
+    expect(validatePhases(base([ph('a', [0, 1], { contact: [{ a: 'uke.lWrist', state: 'ground_contact', max: 0.03 }] })]))).toEqual([]);
+    bad(c({ state: 'engaged' }), 'engaged vuole `by`');
+    bad(c({ state: 'released' }), 'released vuole `by`');
+    bad(c({ state: 'sliding' }), 'needs_reference');
+    bad(c({ state: 'appoggiata', by: 'tori.r' }), 'state deve essere');
+    bad(c({ state: 'engaged', by: 'tori.destra', grip: true }), 'by deve essere la mano');
+    // Il giunto tenuto si ricava: uno dei due estremi dev'essere il polso della mano che tiene.
+    bad([ph('a', [0, 1], { contact: [{ a: 'tori.rElbow', b: 'uke.rElbow', state: 'engaged', by: 'tori.r', grip: true }] })], "dev'essere il polso di tori.r");
+    expect(validatePhases(base([ph('a', [0, 1], { contact: [{ a: 'tori.lWrist', b: 'uke.rElbow', state: 'engaged', by: 'tori.l', grip: true }] })]))).toEqual([]);
+    bad(c({ state: 'engaged', by: 'tori.r', grip: true, mode: 'flat' }), 'grip e mode si escludono');
+    bad(c({ state: 'engaged', mode: 'flat' }), 'grip e mode vogliono `by`');
+    bad(c({ state: 'engaged', by: 'tori.r', mode: 'a-mano-aperta' }), 'mode deve essere');
+    bad(c({ state: 'engaged', by: 'tori.r', grip: true, min: 0.2, max: 0.1 }), 'min deve essere <= max');
+    bad(c({ state: 'engaged', by: 'tori.r', grip: true, intensita: 3 }), "campo sconosciuto 'intensita'");
+    bad([ph('a', [0, 1], { contact: [{ a: 'uke.lWrist', b: 'tori.rWrist', state: 'ground_contact' }] })], 'il suolo non e\' un attore');
+    bad([ph('a', [0, 1], { contact: [{ b: 'tori.rWrist', state: 'engaged', max: 0.1 }] })], "a deve essere 'attore.giunto'");
     bad([ph('a', [0, 1], { elbowBend: [{ actor: 'tori', limb: 'r' }] })], 'elbowBend[0]');
     expect(validatePhases(base([ph('a', [0, 1], { elbowBend: [{ actor: 'tori', limb: 'r', maxDeg: 30 }] })]))).toEqual([]);
     expect(validatePhases(base([ph('a', [0, 1], { elbowBend: [{ actor: 'tori', limb: 'r', minDeg: 65, maxDeg: 85 }] })]))).toEqual([]);
@@ -64,7 +86,6 @@ describe('fasi: struttura', () => {
     expect(validatePhases(base([ph('a', [0, 1], { withinShoulders: [{ actor: 'tori', side: 'r', margin: 0.03 }] })]))).toEqual([]);
     expect(validatePhases(base([ph('a', [0, 1], { withinShoulders: [{ actor: 'tori', side: 'l' }] })]))).toEqual([]);
     bad([ph('a', [0, 1], { withinShoulders: [{ actor: 'tori', side: 'x' }] })], 'withinShoulders[0]');
-    expect(validatePhases(base([ph('a', [0, 1], { rests: [{ actor: 'tori', side: 'r', on: 'uke.rWrist', mode: 'edge' }] })]))).toEqual([]);
     const withInv = (invariants) => ({ ...base(undefined), invariants });
     expect(validatePhases(withInv({ noGrip: ['tori.r'] }))).toEqual([]);
     expect(validatePhases(withInv({ noGrip: ['sensei.r'] })).join()).toContain('invariants.noGrip[0]');
@@ -82,6 +103,8 @@ describe('fasi: struttura', () => {
 const load = () => JSON.parse(readFileSync(new URL('../../../data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.json', import.meta.url), 'utf8'));
 const idx = (a, id, which) => a.keyframes.findIndex((k) => k.t === a.phases.find((p) => p.id === id).time[which]);
 const rules = (a) => checkInvariants(a).map((v) => `${v.phase ?? 'globale'}/${v.rule}`);
+/** I messaggi di una fase, per distinguere i controlli che ora condividono il nome 'contact'. */
+const messages = (a, phase) => checkInvariants(a).filter((v) => v.phase === phase).map((v) => v.message.replace(/^t=[\d.]+: /, ''));
 
 // Ogni checkInvariants campiona tutta la tecnica (compenetrazioni ogni 0,02 s): i test che lo chiamano piu'
 // volte superano i 5 s di default.
@@ -153,7 +176,15 @@ describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
     const a = load();
     const k = a.keyframes[idx(a, 'taglio', 0) + 1];
     k.tori.hands.l = 'open';
-    expect(rules(a)).toContain('taglio/holds');
+    expect(rules(a)).toContain('taglio/contact');
+    expect(messages(a, 'taglio')).toContain('tori.l non tocca uke.rElbow');
+  });
+
+  it('segnala la presa di uke che non viene mollata quando la mano va di taglio', () => {
+    const a = load();
+    const k = a.keyframes[idx(a, 'taglio', 0) + 1];
+    k.uke.hands.r = { state: 'katana', grip: { actor: 'tori', joint: 'rWrist' } };
+    expect(messages(a, 'taglio')).toContain("uke.r tiene ancora tori.rWrist, ma qui la presa e' gia' mollata");
   });
 
   it('segnala due mani che si afferrano a vicenda', () => {
@@ -311,10 +342,10 @@ describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
     expect(modes('osae').every((m) => m === 'flat')).toBe(true);
     const b = load();
     b.keyframes[idx(b, 'taglio', 1)].tori.hands.r.grip.mode = 'flat';
-    expect(rules(b)).toContain('taglio/rests');
+    expect(messages(b, 'taglio')).toContain("tori.r non appoggia uke.rWrist in modo 'edge' (senza afferrare)");
     const c = load();
     c.keyframes[idx(c, 'irimi', 1)].tori.hands.r.grip.mode = 'edge';
-    expect(rules(c)).toContain('irimi/rests');
+    expect(messages(c, 'irimi')).toContain("tori.r non appoggia uke.rWrist in modo 'flat' (senza afferrare)");
   });
 
   it('la mano ruota nella presa di uke prima di liberarsi: uke afferra ancora durante la rotazione e poi molla', () => {
