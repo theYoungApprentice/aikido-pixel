@@ -5,7 +5,7 @@
   "variant": "omote",
   "status": "draft",
   "title": "Katate-dori ai-hanmi – Ikkyo (omote)",
-  "note": "Kihon, generato da web/scripts/authoring/ikkyo-omote.mjs (modificare li'). Tempi e altezze ricavati da un video di kihon del 6° kyu del dojo: la mano presa resta bassa al fianco di tori durante uscita e rotazione dei fianchi, poi il braccio di uke sale davanti al viso di tori; taglio a piedi fermi con il braccio di uke al fianco (il piede destro ruota verso l'esterno), solo dopo irimi. La destra di tori non afferra mai: si libera dalla presa per rotazione di bacino e polso e si appoggia sul polso di uke (di taglio fino al taglio, poi di palmo); la sinistra afferra il gomito di uke e lo ruota verso l'alto prima del taglio. Variante con resistenza: tachi.katate-dori-ai-hanmi.ikkyo.resistenza. Chiusura da rivedere.",
+  "note": "Kihon, generato da web/scripts/authoring/ikkyo-omote.mjs (modificare li'). Tempi e altezze ricavati da un video di kihon del 6° kyu del dojo (riferimento di lavoro, non incluso nel repository): la mano presa resta bassa al fianco di tori durante uscita e rotazione dei fianchi, poi il braccio di uke sale davanti al viso di tori; taglio a piedi fermi con il braccio di uke al fianco (il piede destro ruota verso l'esterno), solo dopo irimi. La destra di tori non afferra mai: si libera dalla presa per rotazione di bacino e polso e si appoggia sul polso di uke (di taglio fino al taglio, poi di palmo); la sinistra afferra il gomito di uke e lo ruota verso l'alto prima del taglio. Variante con resistenza: tachi.katate-dori-ai-hanmi.ikkyo.resistenza. Chiusura da rivedere.",
   "actors": [
     "tori",
     "uke"
@@ -27,7 +27,7 @@
       ],
       "intent": "uke entra con un passo lungo e afferra il polso destro di tori",
       "source": "inferred",
-      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
       "noPenetration": true
     },
     {
@@ -608,7 +608,7 @@
         }
       ],
       "source": "inferred",
-      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
       "after": [
         "irimi"
       ],
@@ -666,7 +666,7 @@
         }
       ],
       "source": "inferred",
-      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15",
+      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
       "after": [
         "caduta"
       ],

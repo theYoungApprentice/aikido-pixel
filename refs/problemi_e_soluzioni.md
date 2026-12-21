@@ -138,9 +138,11 @@ Del builder a keyframe (la via sostituita dal risolutore di traiettoria):
   piede dietro immobile, piega del gomito bloccata) e le regole che la tecnica oggi viola. **Falliscono
   tuttora** e sono l'unico rosso di `npm test` (6 su 134): dicono il contrario di quanto ha chiesto
   l'istruttore, quindi vanno riscritti, non "fatti passare".
-- `data/poses/combo/...ikkyo.json` e' **piu' vecchio della sua spec**: `build:poses` non riscrive il file
-  quando una regola e' violata, e le violazioni ci sono. Chi guarda il viewer senza compilare con
-  `--force` vede quindi una versione precedente della tecnica. Vedi la sezione 7.
+- `data/poses/combo/...ikkyo.json` **puo' restare indietro rispetto alla sua spec senza dirlo**:
+  `build:poses` non riscrive il file quando una regola e' violata, e le violazioni ci sono (14). Chi
+  guarda il viewer senza compilare con `--force` puo' quindi vedere una versione precedente della
+  tecnica. Controllato il 21 dicembre ricompilando con `--force`: la geometria era **identica**, l'unica
+  differenza era il testo della nota. Il rischio resta, il disallineamento in quel momento no.
 
 Del risolutore di traiettoria:
 

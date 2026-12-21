@@ -2,8 +2,10 @@
 // Genera data/authoring/combo/tachi.katate-dori-ai-hanmi.ikkyo.spec.json (poi: npm run build:poses).
 // Uso: node scripts/authoring/ikkyo-omote.mjs
 //
-// Tempi e altezze da un video di kihon del 6° kyu del dojo (analisi con
-// tools/video/*.py), con i tempi allungati di ~1,15 per la lettura. Tempi dalla presa:
+// Tempi e altezze da un video di kihon del 6° kyu del dojo (aikido, dojo Musubi), analizzato con
+// tools/video/*.py: riferimento di lavoro, non incluso nel repository e non ridistribuito. Nessuna
+// persona e' identificata: la fonte serve a dire da dove vengono i numeri, non chi li esegue.
+// I tempi sono allungati di ~1,15 per la lettura. Tempi dalla presa:
 //   -0,5 s  uke entra con un passo lungo (~1 m) e prende il polso destro di tori, mano bassa (~0,8 m);
 //   0 - 1,0 tori esce (passo ampio del piede sinistro) e arretra il bacino (~0,4 m): la mano presa resta bassa (~0,85 m) al suo fianco,
 //           uke NON fa passi: resta sui piedi dell'attacco ed e' sbilanciato un poco in avanti;
@@ -776,7 +778,7 @@ kf(at_t(4.7), 'Osae: controllo mantenuto',
 // ------------------------------------------------------------------ fasi e regole (verificate da build:poses)
 // source: observed = misurato sul video, inferred = ricavato dal video con ipotesi (tempi x1,15),
 // authored = indicazione dell'istruttore o scelta nostra. I confini coincidono con keyframe, trovati per istante.
-const VIDEO = 'video di kihon del 6° kyu del dojo, tempi x1,15';
+const VIDEO = 'video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)';
 const ISTRUTTORE = 'indicazione dell\'istruttore';
 const idAt = (t, id) => { kfs.find((k) => k.t === t).id = id; };
 [[0, 'start'], [T0, 'grab'], [at_t(0.95), 'exit-end'], [T_MID, 'turn-mid'], [T_T1, 'turn-end'], [at_t(2.62), 'irimi-end'],
@@ -918,7 +920,7 @@ writeSpec('tachi.katate-dori-ai-hanmi.ikkyo.spec.json', {
   variant: 'omote',
   status: 'draft',
   title: 'Katate-dori ai-hanmi – Ikkyo (omote)',
-  note: 'Kihon, generato da web/scripts/authoring/ikkyo-omote.mjs (modificare li\'). Tempi e altezze ricavati dal video di kihon del 6° kyu del dojo, 2:36 e 2:58: la mano presa resta bassa al fianco di tori durante uscita e rotazione dei fianchi, poi il braccio di uke sale davanti al viso di tori; taglio a piedi fermi con il braccio di uke al fianco (il piede destro ruota verso l\'esterno), solo dopo irimi. La destra di tori non afferra mai: si libera dalla presa per rotazione di bacino e polso e si appoggia sul polso di uke (di taglio fino al taglio, poi di palmo); la sinistra afferra il gomito di uke e lo ruota verso l\'alto prima del taglio. Variante con resistenza: tachi.katate-dori-ai-hanmi.ikkyo.resistenza. Chiusura da rivedere.',
+  note: 'Kihon, generato da web/scripts/authoring/ikkyo-omote.mjs (modificare li\'). Tempi e altezze ricavati da un video di kihon del 6° kyu del dojo (riferimento di lavoro, non incluso nel repository): la mano presa resta bassa al fianco di tori durante uscita e rotazione dei fianchi, poi il braccio di uke sale davanti al viso di tori; taglio a piedi fermi con il braccio di uke al fianco (il piede destro ruota verso l\'esterno), solo dopo irimi. La destra di tori non afferra mai: si libera dalla presa per rotazione di bacino e polso e si appoggia sul polso di uke (di taglio fino al taglio, poi di palmo); la sinistra afferra il gomito di uke e lo ruota verso l\'alto prima del taglio. Variante con resistenza: tachi.katate-dori-ai-hanmi.ikkyo.resistenza. Chiusura da rivedere.',
   actors: ['tori', 'uke'],
   invariants: { noGrip: ['tori.r'] }, // la destra di tori non afferra mai (indicazione dell'istruttore)
   phases,

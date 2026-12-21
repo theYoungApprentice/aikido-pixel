@@ -361,10 +361,26 @@ solver/.venv/bin/python solver/export_dense.py     # la traccia densa, per il vi
 Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso, front, side, top),
 `zoom=hands`, `z` (ingrandimento), `ui=0` (solo la scena), `edit=1` (editor manuale delle pose).
 
-## Licenze degli asset
+## Licenze
 
-- Corpi: MakeHuman/MPFB2, asset CC0. Blender e MPFB (GPL) sono strumenti usati per generarli, non inclusi nell'app.
-- Riferimento consultato: disegno "Aikido ikkyo omote ura" (Wikimedia Commons, CC BY-SA 3.0), solo come riferimento, non riprodotto.
+Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In breve:
+
+| cosa | licenza |
+|---|---|
+| codice (`web/`, `tools/`, `solver/`) | MIT, vedi [`LICENSE`](LICENSE) |
+| dati e documentazione prodotti qui (`data/`, `README.md`, `refs/*.md`) | CC BY 4.0 |
+| programma d'esame e glossario (`data/source/`) | materiale del dojo Musubi |
+| corpi 3D (`web/public/models/*.glb`) | MakeHuman/MPFB2, asset CC0 |
+| misure da articoli (`refs/*.csv`) | dati fattuali, con la citazione riga per riga |
+
+- Blender e MPFB (GPL) sono strumenti usati per generare i corpi, non inclusi nell'app.
+- Riferimento consultato: disegno "Aikido ikkyo omote ura" (Wikimedia Commons, CC BY-SA 3.0), solo come
+  riferimento, **non riprodotto**.
+- Tempi e altezze della tecnica vengono da un video di kihon del dojo, **non incluso nel repository, non
+  ridistribuito e che non identifica nessuno**: serve a dire da dove vengono i numeri. L'obiettivo e'
+  arrivare a non dipenderne.
+- Le animazioni sono **bozze**, con gli errori dichiarati qui e in `refs/problemi_e_soluzioni.md`: non
+  sono materiale didattico verificato.
 
 ## Stato
 

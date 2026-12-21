@@ -740,8 +740,13 @@ try {
   // aveva gia' prodotto, e le voci ancora da fare non erano apribili.
   for (const [anim, persone, attesi] of [['move/mae-shikko', ['tori'], 1], ['combo/tachi.katate-dori-ai-hanmi.iriminage', ['tori', 'uke'], 2]]) {
     await page.goto(`${server.resolvedUrls.local[0]}?edit=1&anim=${encodeURIComponent(anim)}`);
-    await page.waitForFunction(() => window.__app?.editor && (window.__app.editor.spec || window.__app.editor.missing),
-      null, { timeout: 60000 });
+    // Si aspetta che il PANNELLO sia disegnato, non solo che lo stato sia aggiornato: fra i due c'e' il
+    // caricamento dell'elenco "importa da", e aspettare lo stato faceva misurare un pannello vuoto.
+    await page.waitForFunction(
+      () => window.__app?.editor
+        && (window.__app.editor.spec || [...document.querySelectorAll('#editor button')].some((b) => b.textContent === 'una persona')),
+      null, { timeout: 60000 },
+    );
     const vuota = await page.evaluate(() => ({
       manca: !!window.__app.editor.missing,
       id: window.__app.editor.missing?.id ?? null,
