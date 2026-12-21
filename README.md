@@ -207,9 +207,9 @@ compila e controlla che la correzione sia nel file che legge il viewer — e rim
 ## Fasi e regole della tecnica
 
 Sopra i keyframe, la spec ha un blocco `phases` (`web/src/rig/phases.js`): intervalli di tempo che iniziano e
-finiscono su un keyframe, con intenzione, provenienza (`observed` | `inferred` | `authored`, più `evidence`)
-e regole che il movimento compilato deve rispettare. `npm run build:poses` **rifiuta** (non scrive il file)
-una tecnica che le viola:
+finiscono su un keyframe, con intenzione, **livello di evidenza** (`evidence`, vedi sotto) e regole che il
+movimento compilato deve rispettare. `npm run build:poses` **rifiuta** (non scrive il file) una tecnica che le
+viola:
 
 | regola | significato |
 |---|---|
@@ -221,6 +221,30 @@ una tecnica che le viola:
 | `limbRoll` | il braccio ruota attorno al proprio asse (direzione del gomito) di almeno `minDeg` |
 | `noPenetration` | nessuna parte del corpo dentro un'altra (stesso attore o tra attori) oltre 2 cm, ogni 0,02 s; vedi sotto |
 | `after` | ordine: la fase indicata deve essere finita (es. l'irimi dopo il taglio) |
+
+### Livello di evidenza: da dove viene quello che si vede
+
+Ogni fase dichiara `evidence: { level, note }`: il livello dice **quanto è attestato** quello che la fase
+mostra, la nota dice quale fonte (o che cosa manca). Prima i livelli erano tre (`observed` | `inferred` |
+`authored`) con la fonte in testo libero, e mancavano proprio i due che servono di più.
+
+| livello | significato |
+|---|---|
+| `source_explicit` | una fonte lo dice esplicitamente: istruttore o testo, citato in `note` |
+| `source_derived` | astrazione prudente da un principio di una fonte (il principio è suo, i numeri no) |
+| `video_observed` | misurato sul video di kihon del dojo |
+| `authored_demo` | **inventato** per far stare in piedi la scena: nessuna fonte, e va detto |
+| `needs_reference` | dichiarato ma **non ancora ricostruibile**: manca la fonte per una cinematica fedele |
+
+Una fase ha un livello solo, e dev'essere quello dell'anello più debole: se la sequenza viene dalle fonti ma i
+tempi dal video e qualche soglia è una nostra stima, il livello è `source_derived`. La `note` è obbligatoria
+tranne che per `authored_demo`, dove la risposta è già nel livello. Il vocabolario viene dalla specifica UISP
+(`refs/`), con i nomi adattati: non abbiamo un manuale unico, abbiamo l'istruttore, dei testi e un video.
+
+Nell'ikkyo: `attacco` è `video_observed`; `uscita`, `giro`, `taglio` e `irimi` sono `source_derived`; `caduta`
+e `osae` sono `needs_reference`, perché il passaggio del peso di uke a terra non è modellato e il contatto fra
+i polsi si rompe. Il viewer scrive la fase in corso sotto i comandi, con il livello accanto: `needs_reference`
+e `authored_demo` sono in arancione, così chi guarda sa quando non sta guardando una fonte.
 
 ### Stati di contatto
 

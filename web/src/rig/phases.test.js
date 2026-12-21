@@ -12,7 +12,7 @@ const base = (phases) => ({
   keyframes: [0, 1, 2, 3].map((t) => ({ t, label: `k${t}`, tori: pose(-0.5, 'tori'), uke: pose(0.5, 'uke'), contacts: [] })),
   phases,
 });
-const ph = (id, time, extra = {}) => ({ id, actors: ['tori', 'uke'], time, intent: 'x', source: 'authored', ...extra });
+const ph = (id, time, extra = {}) => ({ id, actors: ['tori', 'uke'], time, intent: 'x', evidence: { level: 'authored_demo' }, ...extra });
 
 describe('fasi: struttura', () => {
   it('senza fasi o con fasi corrette l\'animazione e valida', () => {
@@ -34,8 +34,12 @@ describe('fasi: struttura', () => {
   it('rifiuta id duplicati, campi sconosciuti e provenienza mancante', () => {
     bad([ph('a', [0, 1]), ph('a', [1, 2])], 'duplicato');
     bad([ph('a', [0, 1], { planteds: ['tori.r'] })], "campo sconosciuto 'planteds'");
-    bad([ph('a', [0, 1], { source: 'osservato' })], 'source deve essere');
-    bad([{ id: 'a', actors: ['tori'], time: [0, 1], source: 'authored' }], 'intent mancante');
+    bad([ph('a', [0, 1], { evidence: { level: 'osservato' } })], 'evidence.level deve essere');
+    bad([ph('a', [0, 1], { evidence: 'video del dojo' })], 'evidence: atteso');
+    bad([ph('a', [0, 1], { evidence: { level: 'video_observed' } })], 'evidence.note mancante');
+    bad([ph('a', [0, 1], { evidence: { level: 'authored_demo', fonte: 'x' } })], "evidence: campo sconosciuto 'fonte'");
+    expect(validatePhases(base([ph('a', [0, 1], { evidence: { level: 'needs_reference', note: 'manca il video' } })]))).toEqual([]);
+    bad([{ id: 'a', actors: ['tori'], time: [0, 1], evidence: { level: 'authored_demo' } }], 'intent mancante');
   });
 
   it('rifiuta attori e giunti inesistenti nei vincoli', () => {

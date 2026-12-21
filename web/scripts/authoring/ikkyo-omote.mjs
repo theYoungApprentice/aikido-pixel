@@ -778,7 +778,11 @@ kf(at_t(4.7), 'Osae: controllo mantenuto',
 // ------------------------------------------------------------------ fasi e regole (verificate da build:poses)
 // source: observed = misurato sul video, inferred = ricavato dal video con ipotesi (tempi x1,15),
 // authored = indicazione dell'istruttore o scelta nostra. I confini coincidono con keyframe, trovati per istante.
-const VIDEO = 'video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)';
+// Livelli di evidenza delle fasi (vedi EVIDENCE_LEVELS in src/rig/phases.js). Una fase ha UN livello, e deve
+// essere quello dell'anello piu' debole: se la sequenza viene dalle fonti ma i tempi dal video e qualche
+// soglia e' una nostra stima, il livello e' source_derived, non source_explicit.
+const DAL_VIDEO = { level: 'video_observed', note: 'video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)' };
+const VIDEO = DAL_VIDEO.note;
 const ISTRUTTORE = 'indicazione dell\'istruttore';
 const idAt = (t, id) => { kfs.find((k) => k.t === t).id = id; };
 [[0, 'start'], [T0, 'grab'], [at_t(0.95), 'exit-end'], [T_MID, 'turn-mid'], [T_T1, 'turn-end'], [at_t(2.62), 'irimi-end'],
@@ -836,11 +840,16 @@ const MANI_VELOCI = [{ actor: 'tori', joint: 'rWrist', max: 2.5 }, { actor: 'tor
 // l'orientamento chiesto alla mano non e' raggiungibile tenendolo basso.
 const GOMITI_GIU = [{ actor: 'tori', limb: 'r' }, { actor: 'tori', limb: 'l' }];
 const FONTI = 'Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md';
+// La sequenza viene dalle fonti e dall'istruttore, i tempi e le altezze dal video, qualche soglia e' nostra:
+// l'anello piu' debole e' l'astrazione, quindi source_derived.
+const DALLE_FONTI = { level: 'source_derived', note: `${FONTI}; tempi e altezze dal ${VIDEO}` };
+// L'ultimo terzo non e' ancora ricostruito: il contatto fra i polsi si rompe (18,7 e 24,8 cm) e il passaggio
+// del peso di uke a terra non e' modellato. I tempi vengono dal video, il movimento no.
+const DA_RICOSTRUIRE = (cosa) => ({ level: 'needs_reference', note: `${cosa}. Tempi dal ${VIDEO}` });
 phase('attacco', [kt('start'), kt('grab')], {
   actors: ['uke'],
   intent: 'uke entra con un passo lungo e afferra il polso destro di tori',
-  source: 'inferred',
-  evidence: VIDEO,
+  evidence: DAL_VIDEO,
   noPenetration: true,
   // La presa non c'e' ancora e i due si avvicinano: la fase si chiude sul contatto.
   contact: [{ a: 'tori.rWrist', b: 'uke.rWrist', state: 'approaching', by: 'uke.r' }],
@@ -855,7 +864,7 @@ phase('uscita', [kt('grab'), kt('exit-end')], {
   handTwistRate: [PRONO('tori', 'r')],
   legRotation: GAMBE,
   jointSpeed: MANI_VELOCI,
-  source: 'authored', evidence: FONTI,
+  evidence: DALLE_FONTI,
   elbowBelow: GOMITI_GIU,
   elbowBend: [ARM_STRAIGHT],
   planted: ['uke.r', 'uke.l'], // uke non fa passi: e' solo sbilanciato
@@ -871,7 +880,7 @@ phase('giro', [kt('exit-end'), kt('turn-mid')], {
   legRotation: GAMBE,
   jointSpeed: MANI_VELOCI,
   turnRate: [{ actor: 'tori', min: 15, max: 110 }], // il bacino non si ferma e riparte a ogni keyframe
-  source: 'authored', evidence: FONTI, after: ['uscita'],
+  evidence: DALLE_FONTI, after: ['uscita'],
   // La sinistra arriva al gomito solo nella fase dopo: prima era dichiarata e restava a 29 cm.
   contact: [UKE_GRIP(MUSUBI)],
   elbowBelow: GOMITI_GIU,
@@ -890,7 +899,7 @@ phase('taglio', [kt('turn-mid'), kt('turn-end')], {
   legRotation: GAMBE,
   jointSpeed: MANI_VELOCI,
   turnRate: [{ actor: 'tori', min: 15, max: 110 }],
-  source: 'authored', evidence: FONTI, after: ['giro'],
+  evidence: DALLE_FONTI, after: ['giro'],
   // Qui cambia chi tiene chi: uke ha mollato (regola 14) e la destra di tori appoggia di taglio sullo stesso
   // polso. I due polsi restano uniti lo stesso: mollare non e' staccarsi.
   contact: [UKE_RELEASED(MUSUBI), R_EDGE, L_ELBOW],
@@ -907,7 +916,7 @@ phase('irimi', [kt('turn-end'), kt('irimi-end')], {
   contact: [UKE_RELEASED(MUSUBI_FLAT), R_FLAT, L_ELBOW],
   jointLimits: GIUNTI,
   jointAbove: UKE_STRUCTURE,
-  source: 'authored', evidence: FONTI, after: ['taglio'],
+  evidence: DALLE_FONTI, after: ['taglio'],
   pelvisShift: [{ actor: 'tori', min: 0.3 }],
 });
 phase('caduta', [kt('irimi-end'), kt('down')], {
@@ -915,13 +924,13 @@ phase('caduta', [kt('irimi-end'), kt('down')], {
   contact: [UKE_RELEASED(MUSUBI_FLAT), R_FLAT, L_ELBOW],
   jointLimits: GIUNTI,
   jointAbove: UKE_STRUCTURE,
-  source: 'inferred', evidence: VIDEO, after: ['irimi'],
+  evidence: DA_RICOSTRUIRE('la caduta di uke non e\' ricostruita: il passaggio del peso a terra non e\' modellato e il contatto fra i polsi si rompe a 24,8 cm'), after: ['irimi'],
 });
 phase('osae', [kt('down'), kt('end')], {
   intent: 'controllo a terra: ginocchio sinistro vicino all\'ascella, destro vicino al polso; la destra di palmo sul polso, senza afferrare',
   contact: [UKE_RELEASED(MUSUBI_FLAT), R_FLAT, L_ELBOW],
   jointLimits: GIUNTI,
-  source: 'inferred', evidence: VIDEO, after: ['caduta'],
+  evidence: DA_RICOSTRUIRE('l\'immobilizzazione non e\' ricostruita: manca il riferimento per ginocchia, peso e angolo del braccio'), after: ['caduta'],
 });
 
 writeSpec('tachi.katate-dori-ai-hanmi.ikkyo.spec.json', {

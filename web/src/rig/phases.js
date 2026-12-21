@@ -8,8 +8,7 @@
 // "phases": [ {
 //   "id": "taglio", "actors": ["tori", "uke"], "time": [2.61, 3.13],
 //   "intent": "il braccio di uke scende al fianco di tori, a piedi fermi",
-//   "source": "authored",                // observed | inferred | authored
-//   "evidence": "indicazione dell'istruttore",   // da dove viene (video, istruttore, ipotesi)
+//   "evidence": { "level": "source_explicit", "note": "indicazione dell'istruttore" },  // vedi EVIDENCE_LEVELS
 //   "after": ["salita"],                 // fasi che devono essere finite prima
 //   // vincoli verificati sul movimento compilato (tutti facoltativi):
 //   // contatto fra due corpi: CHI tocca COSA, in che STATO, e a che distanza. Un'unica dichiarazione per
@@ -84,11 +83,25 @@ import { CONTACT_MODES } from './grip.js';
 import { framePenetrations, TOLERANCE } from './collision.js';
 import { sample } from '../anim/player.js';
 
-export const PHASE_SOURCES = ['observed', 'inferred', 'authored'];
+/**
+ * Livello di evidenza di una fase: da dove viene quello che la fase dichiara. Il vocabolario viene dalla
+ * specifica UISP, con i nomi adattati al progetto (non abbiamo un manuale unico: abbiamo l'istruttore, dei
+ * testi e un video di kihon del dojo).
+ *
+ *   source_explicit   una fonte lo dice esplicitamente: istruttore o testo, citato in `note`
+ *   source_derived    astrazione prudente da un principio di una fonte (il principio e' suo, i numeri no)
+ *   video_observed    misurato sul video di kihon del dojo
+ *   authored_demo     inventato per far stare in piedi la scena: nessuna fonte, e va detto
+ *   needs_reference   dichiarato ma non ancora ricostruibile: manca la fonte per una cinematica fedele
+ *
+ * Prima erano tre (`observed | inferred | authored`) con una `evidence` in testo libero, e i due livelli che
+ * servono di piu' non c'erano: "questo me lo sono inventato" e "questo non so ancora ricostruirlo".
+ */
+export const EVIDENCE_LEVELS = ['source_explicit', 'source_derived', 'video_observed', 'authored_demo', 'needs_reference'];
 /** Stati di un contatto (vocabolario della specifica UISP). `sliding` non e' ancora verificabile: vedi sopra. */
 export const CONTACT_STATES = ['approaching', 'engaged', 'sliding', 'released', 'ground_contact'];
 const GROUND_MAX = 0.05; // m: oltre questo un giunto non e' piu' "a terra"
-const PHASE_KEYS = ['id', 'actors', 'time', 'intent', 'source', 'evidence', 'after', 'elbowBend', 'elbowBelow', 'planted', 'pelvisShift', 'footTurn', 'limbRoll', 'contact', 'withinShoulders', 'jointAbove', 'jointLimits', 'wristLimits', 'handTwistRate', 'legRotation', 'turnRate', 'jointSpeed', 'noPenetration'];
+const PHASE_KEYS = ['id', 'actors', 'time', 'intent', 'evidence', 'after', 'elbowBend', 'elbowBelow', 'planted', 'pelvisShift', 'footTurn', 'limbRoll', 'contact', 'withinShoulders', 'jointAbove', 'jointLimits', 'wristLimits', 'handTwistRate', 'legRotation', 'turnRate', 'jointSpeed', 'noPenetration'];
 const EPS = 1e-6;
 const PLANT_TOL = 0.03; // m: oltre, il piede "scivola"
 const SAMPLE_STEP = 0.05; // s
@@ -208,8 +221,17 @@ export function validatePhases(anim) {
     if (!isStr(ph.id)) errors.push(`${p}.id mancante`);
     else if (seen.has(ph.id)) errors.push(`${p}.id duplicato`);
     if (!isStr(ph.intent)) errors.push(`${p}.intent mancante`);
-    if (!PHASE_SOURCES.includes(ph.source)) errors.push(`${p}.source deve essere ${PHASE_SOURCES.join(' | ')}`);
-    if (ph.evidence !== undefined && !isStr(ph.evidence)) errors.push(`${p}.evidence deve essere testo`);
+    const ev = ph.evidence;
+    if (!ev || typeof ev !== 'object' || Array.isArray(ev)) {
+      errors.push(`${p}.evidence: atteso { level: ${EVIDENCE_LEVELS.join(' | ')}, note? }`);
+    } else {
+      for (const k of Object.keys(ev)) if (!['level', 'note'].includes(k)) errors.push(`${p}.evidence: campo sconosciuto '${k}'`);
+      if (!EVIDENCE_LEVELS.includes(ev.level)) errors.push(`${p}.evidence.level deve essere ${EVIDENCE_LEVELS.join(' | ')}`);
+      // Chi dichiara una fonte deve dire quale, e chi dichiara che manca deve dire che cosa manca. Solo
+      // authored_demo puo' tacere: li' la risposta e' gia' nel livello (nessuna fonte, l'ho inventato io).
+      if (ev.note !== undefined && !isStr(ev.note)) errors.push(`${p}.evidence.note deve essere testo`);
+      else if (ev.level !== 'authored_demo' && !isStr(ev.note)) errors.push(`${p}.evidence.note mancante: con '${ev.level}' va detto quale fonte (o che cosa manca)`);
+    }
     if (!Array.isArray(ph.actors) || !ph.actors.length || !ph.actors.every((a) => actors.includes(a))) {
       errors.push(`${p}.actors: attori mancanti o sconosciuti (attesi: ${actors.join(', ')})`);
     }

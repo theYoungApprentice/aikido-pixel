@@ -26,8 +26,10 @@
         0.6
       ],
       "intent": "uke entra con un passo lungo e afferra il polso destro di tori",
-      "source": "inferred",
-      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
+      "evidence": {
+        "level": "video_observed",
+        "note": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)"
+      },
       "noPenetration": true,
       "contact": [
         {
@@ -136,8 +138,10 @@
           "max": 2.5
         }
       ],
-      "source": "authored",
-      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "evidence": {
+        "level": "source_derived",
+        "note": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md; tempi e altezze dal video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)"
+      },
       "elbowBelow": [
         {
           "actor": "tori",
@@ -261,8 +265,10 @@
           "max": 110
         }
       ],
-      "source": "authored",
-      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "evidence": {
+        "level": "source_derived",
+        "note": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md; tempi e altezze dal video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)"
+      },
       "after": [
         "uscita"
       ],
@@ -409,8 +415,10 @@
           "max": 110
         }
       ],
-      "source": "authored",
-      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "evidence": {
+        "level": "source_derived",
+        "note": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md; tempi e altezze dal video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)"
+      },
       "after": [
         "giro"
       ],
@@ -548,8 +556,10 @@
           "below": "rElbow"
         }
       ],
-      "source": "authored",
-      "evidence": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md",
+      "evidence": {
+        "level": "source_derived",
+        "note": "Stenudd ikkyo-aihanmi/gyakuhanmi, PDF shomenuchi ikkyo omote (nage initiates), Yurusu Aikido (Nishio); vedi refs/ikkyo_descrizioni.md; tempi e altezze dal video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)"
+      },
       "after": [
         "taglio"
       ],
@@ -625,8 +635,10 @@
           "below": "rElbow"
         }
       ],
-      "source": "inferred",
-      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
+      "evidence": {
+        "level": "needs_reference",
+        "note": "la caduta di uke non e' ricostruita: il passaggio del peso a terra non e' modellato e il contatto fra i polsi si rompe a 24,8 cm. Tempi dal video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)"
+      },
       "after": [
         "irimi"
       ]
@@ -684,8 +696,10 @@
           "limb": "l"
         }
       ],
-      "source": "inferred",
-      "evidence": "video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)",
+      "evidence": {
+        "level": "needs_reference",
+        "note": "l'immobilizzazione non e' ricostruita: manca il riferimento per ginocchia, peso e angolo del braccio. Tempi dal video di kihon del 6° kyu del dojo, tempi x1,15 (riferimento di lavoro, non incluso)"
+      },
       "after": [
         "caduta"
       ]

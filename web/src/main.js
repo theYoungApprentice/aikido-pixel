@@ -179,7 +179,10 @@ const loopLabel = el('label', {}, el('input', { type: 'checkbox', id: 'loop' }),
 transport.append(btnPrev, btnPlay, btnNext, timeline, timeLabel, speedSel, loopLabel);
 
 const chips = el('div', { id: 'chips' });
-$('options').append(chips);
+// Fase in corso e da dove viene quello che mostra: `needs_reference` e `authored_demo` sono i due casi in
+// cui chi guarda deve sapere che non sta guardando una fonte (vedi EVIDENCE_LEVELS in rig/phases.js).
+const phaseLabel = el('div', { id: 'phase' });
+$('options').append(chips, phaseLabel);
 
 btnPlay.addEventListener('click', () => player.toggle());
 btnPrev.addEventListener('click', () => player.step(-1));
@@ -207,6 +210,26 @@ function updateTransportUi(s) {
   const multi = player.anim.keyframes.length > 1;
   for (const b of [btnPrev, btnPlay, btnNext, timeline, speedSel]) b.disabled = !multi;
   [...chips.children].forEach((c) => c.classList.toggle('on', Number(c.dataset.index) === s.keyframe));
+  updatePhaseLabel();
+}
+
+/** Che cosa si sta guardando e quanto e' attestato: `evidence.level` della fase in corso. */
+const EVIDENCE_TEXT = {
+  source_explicit: ['fonte diretta', 'ok'],
+  source_derived: ['ricavata da una fonte', 'ok'],
+  video_observed: ['misurata sul video del dojo', 'ok'],
+  authored_demo: ['inventata: nessuna fonte', 'warn'],
+  needs_reference: ['non ricostruita: manca la fonte', 'warn'],
+};
+function updatePhaseLabel() {
+  const ph = (player.anim.phases ?? []).find((p) => player.time >= p.time[0] - 1e-6 && player.time <= p.time[1] + 1e-6);
+  if (!ph) { phaseLabel.replaceChildren(); return; }
+  const [text, kind] = EVIDENCE_TEXT[ph.evidence?.level] ?? ['provenienza non dichiarata', 'warn'];
+  phaseLabel.replaceChildren(
+    el('b', { textContent: ph.id }),
+    el('span', { textContent: ` ${ph.intent}` }),
+    el('span', { className: `badge ${kind}`, textContent: text, title: ph.evidence?.note ?? '' }),
+  );
 }
 
 function buildChips() {
