@@ -96,10 +96,23 @@ rinomina gli attori citati negli appoggi, cosi' una mano appoggiata non finisce 
 
 ## Editor manuale delle pose (dal browser)
 
-`npx vite` e poi `?edit=1` (o il bottone **Editor pose** nella riga delle opzioni del viewer, che porta li'
-tenendo tecnica e istante che si stanno guardando): si apre un pannello a destra per correggere le pose
-**guardandole**, invece di indovinare numeri in un generatore. Serve il server di sviluppo, perche' il
-browser da solo non scrive in `data/` (`web/scripts/authoring-server.mjs`).
+`npx vite` e poi il bottone **Editor pose** nella riga delle opzioni del viewer, che porta alla **porta**
+`edit.html` tenendo tecnica e istante che si stanno guardando; `?edit=1` continua a funzionare. Si apre un
+pannello a destra per correggere le pose **guardandole**, invece di indovinare numeri in un generatore. Serve
+il server di authoring, perché il browser da solo non scrive in `data/` (`web/scripts/authoring-server.mjs`).
+
+### Due porte: pubblica in sola lettura, editor su autorizzazione
+
+- `index.html` è il viewer: **pubblico e in sola lettura**. Le pose stanno nel bundle, quindi funziona senza
+  nessuna API. Se l'API c'è, le pose compilate dopo il build prendono il posto di quelle del bundle
+  (`refreshAnimation`): dopo "Compila" la correzione si vede **senza ricaricare la pagina**.
+- `edit.html` è la porta dell'editor: una pagina di tre righe il cui unico lavoro è **farsi autenticare** e
+  poi passare la mano al viewer con `edit=1`. Non è una seconda copia del viewer, che divergerebbe.
+  Su Cloudflare ci va davanti Access: chi passa prende il cookie, e da lì le chiamate a `/api/authoring/*`
+  (protette anche loro) arrivano a destinazione.
+- Dove non c'è dove salvare — versione statica senza Function, oppure Access che non ti fa passare — l'editor
+  **non si apre e lo dice**: il viewer resta in sola lettura. Verificato in `npm run check:editor`
+  bloccando l'API con il browser.
 
 Che cosa modifica: la **spec di authoring**, non i giunti compilati. Siccome le spec sono generate da
 `scripts/authoring/*.mjs`, le correzioni non vanno dentro quel file (sparirebbero alla prima
@@ -487,7 +500,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 87 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 91 controlli in
   Chromium headless, tutti verdi.
 - `npm test`: 131 test su 137 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la

@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Editor pose – dojo Musubi</title>
+    <!--
+      La porta dell'editor. Non e' una seconda copia del viewer: e' una pagina di tre righe il cui unico
+      lavoro e' FARSI AUTENTICARE, e poi passare la mano al viewer vero con `edit=1`.
+
+      Perche' serve una porta a parte: su Cloudflare, Access protegge per percorso. Gli endpoint che
+      scrivono (`/api/authoring/*`) sono protetti, ma un visitatore che arriva sulla pagina pubblica non ha
+      nessun cookie di Access, quindi una chiamata all'API verrebbe dirottata sul login e il viewer la
+      leggerebbe come "qui non si salva" (che per il pubblico e' la risposta giusta: sola lettura).
+      Chi ha l'autorizzazione passa di qui, Access gli chiede chi e', e da quel momento il cookie vale per
+      tutto il sito: le chiamate all'API arrivano a destinazione e l'editor funziona.
+
+      Una copia dell'HTML del viewer, invece, sarebbe destinata a divergere dall'originale.
+    -->
+    <style>
+      html, body { margin: 0; height: 100%; background: #14161c; color: #9aa0b4;
+        font-family: system-ui, sans-serif; font-size: 14px; }
+      p { padding: 24px; }
+    </style>
+  </head>
+  <body>
+    <p>Apro l'editor…</p>
+    <script type="module">
+      // I parametri si portano dietro (tecnica e istante che si stavano guardando), e `replace` evita di
+      // lasciare la porta nella cronologia: il tasto indietro torna al viewer, non qui.
+      const q = new URLSearchParams(location.search);
+      q.set('edit', '1');
+      location.replace(`./?${q}`);
+    </script>
+  </body>
+</html>

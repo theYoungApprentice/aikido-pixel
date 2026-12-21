@@ -803,6 +803,39 @@ try {
     'le voci create dall\'editor arrivano in data/poses con build:poses',
     (compilate ?? '').split('\n').filter((l) => l.startsWith('OK')).length + ' animazioni compilate');
 
+  // 15. le due porte. `edit.html` e' la porta che su Cloudflare si fa autenticare da Access e poi passa la
+  // mano al viewer con `edit=1`; il viewer senza un server a cui salvare resta in SOLA LETTURA e lo dice.
+  await page.goto(`${server.resolvedUrls.local[0]}edit.html?anim=${encodeURIComponent(ANIM)}&t=2.08`);
+  await ready();
+  const porta = await page.evaluate(() => ({
+    path: location.pathname,
+    edit: new URLSearchParams(location.search).get('edit'),
+    anim: new URLSearchParams(location.search).get('anim'),
+    editor: !!window.__app.editor,
+    t: window.__app.editor?.spec?.keyframes[window.__app.editor.kf]?.t,
+  }));
+  check(porta.editor && porta.edit === '1' && porta.path === '/' && near(porta.t, 2.08, 0.001),
+    'la porta edit.html passa la mano al viewer in editing, tenendo tecnica e istante',
+    `${porta.path}?anim=${porta.anim}&edit=${porta.edit}, t=${porta.t}`);
+
+  // Senza API: e' la versione pubblica, dove le Function non ci sono o Access non ti ha fatto passare.
+  await page.route('**/api/authoring/**', (route) => route.abort());
+  await page.goto(`${server.resolvedUrls.local[0]}?edit=1&anim=${encodeURIComponent(ANIM)}`);
+  await page.waitForFunction(() => !!window.__app?.player, null, { timeout: 60000 });
+  const sola = await page.evaluate(() => ({
+    editor: !!window.__app.editor,
+    avviso: document.getElementById('notice').textContent,
+    keyframes: window.__app.player.anim.keyframes.length,
+  }));
+  check(!sola.editor && /sola lettura/.test(sola.avviso), 'senza un server a cui salvare l\'editor non si apre e lo dice',
+    sola.avviso.slice(0, 70));
+  check(sola.keyframes > 1, 'e il viewer continua a funzionare in sola lettura, con le pose del bundle',
+    `${sola.keyframes} keyframe`);
+  await page.unroute('**/api/authoring/**');
+  // Si rientra in editing: lo scatto finale (--shot) vuole il pannello aperto.
+  await page.goto(`${server.resolvedUrls.local[0]}?edit=1&anim=${encodeURIComponent(ANIM)}`);
+  await ready();
+
   if (shot) {
     await page.evaluate(() => { window.__app.editor.selectKeyframe(12); });
     await page.waitForTimeout(500);

@@ -18,5 +18,16 @@ export default defineConfig({
     watch: { ignored: ['**/data/poses/**'] },
   },
   resolve: { alias: { '@data': dataDir } },
+  // Due porte: `index.html` e' il viewer, pubblico e in sola lettura; `edit.html` e' la porta dell'editor,
+  // che su Cloudflare sta dietro Access (vedi il commento dentro quel file). Senza dichiararla qui il build
+  // di produzione non la includerebbe, e il bottone "Editor pose" porterebbe a un 404.
+  build: {
+    rollupOptions: {
+      input: {
+        index: fileURLToPath(new URL('./index.html', import.meta.url)),
+        edit: fileURLToPath(new URL('./edit.html', import.meta.url)),
+      },
+    },
+  },
   test: { environment: 'node', include: ['src/**/*.test.js'] },
 });

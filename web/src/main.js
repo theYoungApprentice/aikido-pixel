@@ -106,6 +106,8 @@ const idleAnimation = {
 };
 const player = new Player(idleAnimation);
 let current = null; // voce di catalogo selezionata
+/** Avviso che resta anche cambiando tecnica (es. "qui non si può salvare"), vedi la riga `notice`. */
+let startupNotice = '';
 
 function render() {
   const s = player.sample();
@@ -298,7 +300,7 @@ function select(entry) {
   stage.setDefaultView(anim?.camera ?? null);
   if (!followOn) stage.setView('iso');
   $('notice').textContent = entry && !anim
-    ? 'Animazione non ancora disponibile (verrà prodotta nel Task 8).' : '';
+    ? 'Animazione non ancora disponibile (verrà prodotta nel Task 8).' : startupNotice;
   renderInfo(entry, anim);
   render();
   editor?.open(entry);
@@ -337,13 +339,15 @@ const zoomBtn = el('button', { textContent: 'Zoom mani', title: 'Segue le mani c
 // porta senza doversi ricordare il parametro, tenendo la tecnica e l'istante che si stanno guardando.
 const editBtn = el('button', {
   textContent: 'Editor pose',
-  title: 'Correggi le pose di questa tecnica a mano (serve il server di sviluppo)',
+  title: 'Correggi le pose di questa tecnica a mano (serve l\'autorizzazione)',
   onclick: () => {
     const q = new URLSearchParams(location.search);
-    q.set('edit', '1');
+    q.delete('edit');
     if (current) q.set('anim', current.key);
     q.set('t', player.time.toFixed(2));
-    location.search = q.toString();
+    // Si passa dalla porta (edit.html), non si aggiunge `edit=1` qui: su Cloudflare e' quella a farsi
+    // autenticare da Access. In sviluppo e' la stessa cosa, un redirect in piu'.
+    location.href = `${import.meta.env.BASE_URL}edit.html?${q}`;
   },
 });
 const contactsCheck = el('input', { type: 'checkbox', checked: false });
@@ -351,9 +355,10 @@ contacts.setVisible(false);
 contactsCheck.addEventListener('change', () => contacts.setVisible(contactsCheck.checked));
 options.append(el('label', {}, pixelCheck, ' Pixelart'), resSel, el('span', { className: 'sep' }), ...viewButtons, zoomBtn,
   el('label', {}, contactsCheck, ' Linee di contatto'), el('span', { className: 'sep' }));
-// Il bottone c'e' solo se c'e' davvero dove salvare: altrimenti porterebbe a un editor che non puo' fare
-// niente (ed e' quello che faceva sulla versione pubblicata).
-if (params.get('edit') !== '1' && authoring) options.append(editBtn);
+// Il bottone c'e' sempre, perche' la porta dell'editor (edit.html) esiste sempre: e' Access a decidere chi
+// la passa. Dove non c'e' dove salvare, l'editor non si apre e lo dice (vedi il controllo qui sotto):
+// prima, sulla versione pubblicata, portava a un pannello vuoto e muto.
+if (params.get('edit') !== '1') options.append(editBtn);
 options.append(chips);
 
 // ---------------------------------------------------------------- avvio
@@ -386,11 +391,13 @@ if (params.get('view')) stage.setView(params.get('view'));
 if (params.get('zoom') === 'hands') setFollow(true);
 if (pixelCheck.checked) pixel.enable();
 // Chi arriva con ?edit=1 dove l'editor non puo' funzionare deve sapere perche', invece di trovarsi un
-// pannello che non risponde.
+// pannello che non risponde. L'avviso sta in `startupNotice` e non direttamente nella riga, perche'
+// altrimenti sparirebbe al primo cambio di tecnica.
 if (params.get('edit') === '1' && !authoring) {
-  $('notice').textContent = 'L\'editor delle pose non e\' disponibile qui: salva passando dal server di '
-    + 'sviluppo (npx vite nel progetto), e questa versione e\' fatta di soli file statici. '
-    + 'Il visualizzatore funziona.';
+  startupNotice = 'L\'editor delle pose non e\' disponibile qui: non c\'e\' dove salvare le correzioni. '
+    + 'Serve il server di authoring - `npx vite` nel progetto, oppure l\'autorizzazione sulla versione '
+    + 'pubblicata. Il visualizzatore funziona, in sola lettura.';
+  $('notice').textContent = startupNotice;
 }
 stage.start();
 
