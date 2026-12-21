@@ -21,9 +21,13 @@ const option = (value, text, extra = {}) => el('option', { value, textContent: t
 
 // ---------------------------------------------------------------- scena
 const stage = new Stage($('view'));
+// I modelli stanno in public/: il percorso deve passare per il base di Vite, se no un'app servita in una
+// sottocartella (GitHub Pages: /aikido-pixel/app/) li cerca nella radice del dominio e prende 404.
+// In sviluppo BASE_URL e' "/", quindi non cambia niente.
+const MODELLI = `${import.meta.env.BASE_URL}models/`;
 const [tori, uke] = await Promise.all([
-  RiggedActor.load('/models/tori.glb', { gi: 0xf1f2f6, name: 'tori' }), // gi bianco
-  RiggedActor.load('/models/uke.glb', { gi: 0x3a5a9a, name: 'uke' }), // gi blu per distinguere
+  RiggedActor.load(`${MODELLI}tori.glb`, { gi: 0xf1f2f6, name: 'tori' }), // gi bianco
+  RiggedActor.load(`${MODELLI}uke.glb`, { gi: 0x3a5a9a, name: 'uke' }), // gi blu per distinguere
 ]);
 const contacts = new ContactLines({ tori, uke });
 stage.add(tori.group);

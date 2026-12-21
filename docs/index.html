@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>aikido-pixel — visualizzatore delle tecniche di aikido (dojo Musubi)</title>
+    <meta name="description" content="Le tecniche di aikido in 3D su corpi riggati, rese in pixelart, con le regole del movimento verificate dal codice e un editor delle pose dal browser." />
+    <style>
+      :root { --bg: #14161c; --panel: #1d2029; --btn: #2c3040; --line: #3b4155; --fg: #e8e8ee;
+        --dim: #9aa0b4; --accent: #ffd23f; --ok: #7ddc8a; --warn: #ffb347; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; background: var(--bg); color: var(--fg);
+        font-family: system-ui, -apple-system, sans-serif; font-size: 16px; line-height: 1.55; }
+      main { max-width: 980px; margin: 0 auto; padding: 0 20px 80px; }
+      h1 { font-size: 2rem; margin: 0 0 6px; }
+      h1 .kanji { color: var(--accent); font-weight: 400; margin-left: 8px; }
+      h2 { font-size: 1.35rem; margin: 44px 0 10px; padding-top: 14px; border-top: 1px solid var(--line); }
+      h3 { font-size: 1.05rem; margin: 22px 0 6px; color: var(--accent); font-weight: 600; }
+      p { margin: 10px 0; }
+      a { color: #6ec6ff; }
+      .guida { color: var(--dim); font-size: 1.05rem; margin: 0 0 18px; }
+      header { padding: 40px 0 0; }
+      figure { margin: 18px 0 6px; }
+      figure img { width: 100%; display: block; border: 1px solid var(--line); border-radius: 8px;
+        background: var(--panel); }
+      figcaption { color: var(--dim); font-size: 0.88rem; margin-top: 8px; }
+      .eroe { display: flex; gap: 24px; align-items: center; flex-wrap: wrap; margin: 22px 0 8px; }
+      .eroe img { width: 290px; image-rendering: pixelated; border: 1px solid var(--line);
+        border-radius: 8px; }
+      .eroe div { flex: 1; min-width: 260px; }
+      .bottoni { display: flex; gap: 10px; flex-wrap: wrap; margin: 18px 0 6px; }
+      .bottoni a { display: inline-block; padding: 9px 18px; border-radius: 8px; text-decoration: none;
+        border: 1px solid var(--line); background: var(--btn); color: var(--fg); }
+      .bottoni a.primo { border-color: var(--accent); color: var(--accent); }
+      .bottoni a:hover { background: #3a4058; }
+      ul { margin: 10px 0; padding-left: 22px; }
+      li { margin: 5px 0; }
+      .dato { color: var(--ok); font-variant-numeric: tabular-nums; }
+      .nota { background: var(--panel); border: 1px solid var(--line); border-left: 3px solid var(--warn);
+        border-radius: 6px; padding: 12px 16px; margin: 20px 0; color: var(--dim); }
+      .nota strong { color: var(--fg); }
+      table { border-collapse: collapse; width: 100%; margin: 12px 0; font-size: 0.93rem; }
+      th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+      th { color: var(--dim); font-weight: 600; }
+      code { background: var(--panel); padding: 1px 6px; border-radius: 4px; font-size: 0.88em; }
+      footer { color: var(--dim); font-size: 0.88rem; margin-top: 50px; padding-top: 16px;
+        border-top: 1px solid var(--line); }
+      @media (max-width: 560px) { .eroe img { width: 100%; } h1 { font-size: 1.6rem; } }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>aikido-pixel <span class="kanji">合気道</span></h1>
+        <p class="guida">
+          Le tecniche di aikido del programma 6°–4° kyu del dojo Musubi, costruite in 3D su corpi
+          riggati e rese in pixelart. Il movimento non e' animato a mano: e' descritto come posizioni
+          dichiarate e <strong>regole che il codice verifica</strong>, e si corregge dal browser.
+        </p>
+      </header>
+
+      <div class="eroe">
+        <img src="img/pixelart.png" alt="Due figure in pixelart: tori in blu tiene il polso di uke in bianco, al termine della rotazione del bacino" />
+        <div>
+          <p>
+            Katate-dori ai-hanmi, ikkyo omote: tori ha finito di ruotare il bacino, la sua destra resta
+            appoggiata sul polso di uke senza afferrarlo. La figura e' alta 80 pixel, la palette e' fissa,
+            il contorno viene dalle differenze di profondita'.
+          </p>
+          <div class="bottoni">
+            <a class="primo" href="app/">Apri il visualizzatore</a>
+            <a href="https://github.com/theYoungApprentice/aikido-pixel">Codice su GitHub</a>
+          </div>
+        </div>
+      </div>
+
+      <h2>Il visualizzatore</h2>
+      <p>
+        Si sceglie attacco e tecnica dal programma d'esame, si scorre il movimento keyframe per keyframe
+        o lo si riproduce, si gira la camera, si accende e si spegne la pixelart. Ogni passaggio ha la sua
+        etichetta: cosa fa tori, cosa fa uke, in che ordine.
+      </p>
+      <figure>
+        <img loading="lazy" src="img/viewer.png" alt="Il visualizzatore: i due corpi a fine uscita, i comandi di riproduzione, i nove passaggi della tecnica e la scheda con kanji e descrizione" />
+        <figcaption>
+          Fine dell'uscita (t = 1,69 s): il braccio di uke e' alto ed esteso. Sotto, i nove passaggi
+          principali e la scheda della tecnica con il kanji dal glossario del dojo.
+        </figcaption>
+      </figure>
+
+      <h2>L'editor delle pose, dal browser</h2>
+      <p>
+        Il punto dolente di un lavoro cosi' e' la distanza fra quello che si chiede e quello che si vede.
+        L'editor serve a chiuderla: si corregge <strong>guardando</strong>, con quattordici maniglie per
+        attore — bacino, testa, spalle, ginocchia, piedi, polsi, versi di gomito e palmo, lato
+        dell'appoggio della mano — e quello che compare a schermo e' la stessa compilazione che usa la
+        pipeline, non un'anteprima.
+      </p>
+      <figure>
+        <img loading="lazy" src="img/editor.png" alt="L'editor: le maniglie colorate sui due corpi, il gizmo sul verso del palmo destro, il pannello con i campi della spec" />
+        <figcaption>
+          Il gizmo e' sul verso del palmo destro di tori. I fili colorati legano ogni direzione alla sua
+          ancora: spalla per il gomito, polso per il palmo, arto afferrato per l'appoggio.
+        </figcaption>
+      </figure>
+      <ul>
+        <li>Si aggiungono, tolgono e ritemporizzano gli <strong>step</strong>, e si porta avanti una
+          correzione al keyframe successivo (una gamba che resta piantata per otto passaggi).</li>
+        <li>Si <strong>crea da zero</strong> una tecnica o un movimento che ancora non esiste, a una o due
+          persone, partendo dalla guardia.</li>
+        <li>Si copia la posa fra tori e uke, in <strong>ai-hanmi</strong> (stesso piede avanti) o
+          <strong>gyaku-hanmi</strong> (piede opposto), e si importa una posa da un altro file.</li>
+        <li>Le correzioni stanno in un file a parte: rigenerare la tecnica dal suo generatore
+          <strong>non le cancella</strong>.</li>
+      </ul>
+      <figure>
+        <img loading="lazy" src="img/editor-controlli.png" alt="Il pannello dei controlli: stato delle mani, tasti di rotazione, copia della posa, e i controlli con lo scarto del palmo" />
+        <figcaption>
+          I controlli dicono quello che di solito un editor tace: <span class="dato">«palmo tori.r:
+          ottenuto a 2° da quello chiesto»</span> e <span class="dato">«palmo tori.l: ottenuto a 34°
+          (il braccio non ci arriva: il palmo e' una preferenza, non un obbligo)»</span>. Misurato sulle
+          ossa del rig, non sul valore scritto nella spec.
+        </figcaption>
+      </figure>
+
+      <h2>I movimenti base</h2>
+      <p>
+        I cinque tai sabaki del 6° kyu — tenkan, kaiten, tenshin, irimi-tenkan, ushiro-tenkan — si
+        lavorano con un soggetto solo e si riusano dentro le tecniche a due.
+      </p>
+      <figure>
+        <img loading="lazy" src="img/tai-sabaki.png" alt="Un solo corpo sul tatami a meta' di un tenkan, con i passaggi del movimento elencati sotto" />
+        <figcaption>Tenkan, a meta' del giro: il destro resta piantato e il bacino ruota attorno a lui.</figcaption>
+      </figure>
+
+      <h2>Come si verifica che una posa sia possibile</h2>
+      <p>
+        Sopra i keyframe ci sono le <strong>fasi</strong>, con l'intenzione del movimento e le regole che
+        deve rispettare. Chi compila le animazioni rifiuta quelle che le violano.
+      </p>
+      <table>
+        <tr><th>regola</th><th>che cosa impone</th></tr>
+        <tr><td><code>holds</code> / <code>rests</code></td><td>la presa, o l'appoggio senza presa, esiste in ogni keyframe della fase</td></tr>
+        <tr><td><code>contact</code></td><td>musubi: due giunti restano a contatto per tutta la fase, campionato ogni 0,02 s</td></tr>
+        <tr><td><code>elbowBelow</code></td><td>il gomito di tori resta verso il basso — la regola numero uno</td></tr>
+        <tr><td><code>noPenetration</code></td><td>nessuna parte del corpo dentro un'altra oltre 2 cm, capsule misurate sulla mesh</td></tr>
+        <tr><td><code>withinShoulders</code></td><td>le braccia non escono dalla sagoma fra le spalle: a destra ci va il bacino, ruotando</td></tr>
+        <tr><td><code>jointLimits</code> / <code>wristLimits</code></td><td>i gradi di liberta' restano nei limiti, con la provenienza dichiarata di ogni soglia</td></tr>
+      </table>
+      <p>
+        Le soglie non misurate sono <strong>dichiarate come nostre</strong>, non spacciate per anatomia: i
+        limiti delle gambe vengono da Roaas &amp; Andersson 1982 e danno un avviso, non un errore, perche'
+        sono massimi di un campione piccolo. Dove una fonte manca, il progetto lo scrive.
+      </p>
+      <p>
+        Verifiche automatiche: <span class="dato">87 controlli</span> dell'editor in Chromium headless
+        (carica, trascina una maniglia col mouse, aggiunge uno step, salva, compila e controlla che la
+        correzione sia nel file che legge il viewer) e <span class="dato">128 test unitari</span>.
+      </p>
+
+      <div class="nota">
+        <strong>Che cosa non e'.</strong> Le animazioni sono <strong>bozze</strong>. Sono la tecnica come
+        e' stata ricostruita qui, con gli errori che il progetto dichiara apertamente: sei test rossi
+        riflettono indicazioni superate, l'ultimo terzo della tecnica e' da rifare, i tai sabaki non
+        vengono da un video ne' da una lezione. Non sono materiale didattico verificato e non servono per
+        imparare o insegnare una tecnica: per quello c'e' il tatami, e un insegnante.
+      </div>
+
+      <h2>Come e' fatto</h2>
+      <ul>
+        <li><strong>Corpi</strong>: due modelli MakeHuman/MPFB2 con rig a 53 ossa, 15 per mano; il gi e'
+          colorato per vertice dai pesi di skinning.</li>
+        <li><strong>Pose</strong>: dai 18 giunti del formato il viewer orienta ogni osso — torsione del
+          busto sulle vertebre, cerniere di gomito e ginocchio, palmo orientato o appoggiato sull'arto.</li>
+        <li><strong>Pixelart</strong>: render a bassa risoluzione, palette fissa, contorno dalle
+          differenze di profondita', ingrandimento a scala intera.</li>
+        <li><strong>Risolutore di traiettoria</strong> (Drake): la fase di raccolta e' risolta come un
+          unico problema vincolato invece che un fotogramma per volta. Il salto massimo di un angolo fra
+          due fotogrammi scende da <span class="dato">64°</span> a <span class="dato">9°</span>.</li>
+      </ul>
+
+      <footer>
+        <p>
+          Codice sotto licenza MIT; dati e documentazione CC BY 4.0; programma d'esame e glossario sono
+          materiale del dojo Musubi; i corpi vengono da asset CC0 di MakeHuman. Il dettaglio, file per
+          file, sta in
+          <a href="https://github.com/theYoungApprentice/aikido-pixel/blob/master/LICENSES.md">LICENSES.md</a>.
+        </p>
+        <p>
+          Tempi e altezze della tecnica vengono da un video di kihon del dojo, usato come riferimento di
+          lavoro: non e' incluso nel repository e non identifica nessuno.
+          Le immagini di questa pagina sono generate dal browser con
+          <code>node scripts/site-shots.mjs</code>: se l'app cambia, si rifanno da li'.
+        </p>
+      </footer>
+    </main>
+  </body>
+</html>

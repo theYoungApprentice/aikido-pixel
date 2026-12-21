@@ -361,6 +361,22 @@ solver/.venv/bin/python solver/export_dense.py     # la traccia densa, per il vi
 Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso, front, side, top),
 `zoom=hands`, `z` (ingrandimento), `ui=0` (solo la scena), `edit=1` (editor manuale delle pose).
 
+## Pagina di presentazione
+
+`docs/` e' la pagina pubblicata con GitHub Pages: <https://theyoungapprentice.github.io/aikido-pixel/>.
+Contiene la presentazione del progetto, le immagini del viewer e dell'editor, e in `docs/app/` il
+**viewer vero** compilato (l'editor li' non funziona: scrive in `data/` e quindi gli serve il server di
+sviluppo).
+
+```bash
+(cd web && npm run build:site)   # ricompila docs/app e rifa' le immagini di docs/img
+```
+
+Le immagini le genera il browser (`web/scripts/site-shots.mjs`), non sono montaggi: ogni scatto dichiara
+che cosa mostra e con quali parametri dell'URL, e l'immagine di apertura viene ritagliata attorno ai
+corpi calcolando il riquadro dai giunti proiettati, perche' zoomare la camera toglierebbe la grana dei
+pixel. Se l'app cambia, le immagini si rifanno da li' invece di ritoccarle.
+
 ## Licenze
 
 Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In breve:
