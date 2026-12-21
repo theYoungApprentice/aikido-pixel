@@ -632,19 +632,20 @@ export class PoseEditor {
   }
 
   async build() {
-    this.draw('Compilo (build:poses, una ventina di secondi)…');
-    const res = await fetch(`${API}/build`, {
+    if (!this.entry) return;
+    this.draw('Compilo…');
+    // Si compila QUESTA voce, non tutte: e' quella che hai corretto. Il server scrive anche se ci sono
+    // violazioni (altrimenti la correzione non arriverebbe mai al viewer e si continuerebbe a vedere la
+    // versione vecchia senza capire perche'); le violazioni restano scritte nel log qui sotto.
+    const res = await fetch(`${API}/${this.entry.kind}/${encodeURIComponent(this.entry.id)}/build`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
-      // `force`: build:poses, davanti a una violazione delle regole, NON riscrive il file delle pose.
-      // Senza forzare, una correzione salvata non arriverebbe mai al viewer e si continuerebbe a vedere
-      // la versione vecchia senza capire perche'. Le violazioni restano scritte nel log qui sotto.
-      body: JSON.stringify({ force: true }),
+      body: '{}',
     });
     const data = await res.json();
     this.buildLog = data.log;
     await this.onBuilt(this.entry?.key);
-    this.draw(data.ok ? 'build:poses: OK' : `build:poses: uscita ${data.code} (violazioni nel log)`);
+    this.draw(data.ok ? 'Compilato: nessuna regola violata' : `Compilato, ma ${data.code ? 'con violazioni' : 'con avvisi'} (vedi il log)`);
   }
 
   verifyRules() {
@@ -804,7 +805,7 @@ export class PoseEditor {
 
     p.append(el('div', { className: 'ed-row' },
       el('button', { textContent: 'Salva', title: 'Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json', onclick: () => this.save() }),
-      el('button', { textContent: 'Compila', title: 'Esegue build:poses e riscrive data/poses (una ventina di secondi)', onclick: () => this.build() }),
+      el('button', { textContent: 'Compila', title: 'Compila questa voce e riscrive le sue pose, quelle che il viewer mostra', onclick: () => this.build() }),
       el('button', { textContent: 'Annulla', disabled: !this.undo.length, onclick: () => this.undoLast() }),
       el('button', { textContent: 'Verifica regole', disabled: !!this.pending, onclick: () => this.verifyRules() })));
     if (this.pending) {

@@ -608,7 +608,7 @@ try {
     return { log: window.__app.editor.buildLog, msg: window.__app.editor.message };
   });
   const posesNow = JSON.parse(readFileSync(join(posesDir, `${ID}.json`), 'utf8'));
-  check(/OK tachi\.katate-dori-ai-hanmi\.ikkyo/.test(built.log ?? ''), 'build:poses riscrive le pose',
+  check(/OK tachi\.katate-dori-ai-hanmi\.ikkyo ->/.test(built.log ?? ''), '"Compila" riscrive le pose della voce corretta',
     (built.msg ?? '').slice(0, 60));
   check(posesNow.keyframes.length === 28 && near(posesNow.keyframes[0].tori.joints.pelvis[1], 0.78, 0.02),
     'il file che legge il viewer contiene la correzione e lo step aggiunto',
@@ -792,16 +792,16 @@ try {
       `${creata.keyframes} keyframe, bacino spostato a ${creata.radice[0]}`);
     check(creata.visibili[1] === (attesi === 2), `in scena ci sono le persone dichiarate (${anim})`,
       `tori ${creata.visibili[0]}, uke ${creata.visibili[1]}`);
-  }
 
-  // La compilazione le porta fino a data/poses, cioe' le rende visibili nel viewer.
-  const compilate = await page.evaluate(async () => {
-    await window.__app.editor.build();
-    return window.__app.editor.buildLog;
-  });
-  check(/OK mae-shikko/.test(compilate ?? '') && /OK tachi\.katate-dori-ai-hanmi\.iriminage/.test(compilate ?? ''),
-    'le voci create dall\'editor arrivano in data/poses con build:poses',
-    (compilate ?? '').split('\n').filter((l) => l.startsWith('OK')).length + ' animazioni compilate');
+    // E la compilazione la porta fino a data/poses, cioe' la rende visibile nel viewer. Si compila la voce
+    // che si sta correggendo, una per volta: e' quello che fa il bottone.
+    const compilata = await page.evaluate(async () => {
+      await window.__app.editor.build();
+      return window.__app.editor.buildLog;
+    });
+    check(new RegExp(`OK ${anim.split('/')[1].replace(/\./g, '\\.')} ->`).test(compilata ?? ''),
+      `la voce creata arriva in data/poses (${anim})`, (compilata ?? '').split('\n').at(-1));
+  }
 
   // 15. le due porte. `edit.html` e' la porta che su Cloudflare si fa autenticare da Access e poi passa la
   // mano al viewer con `edit=1`; il viewer senza un server a cui salvare resta in SOLA LETTURA e lo dice.

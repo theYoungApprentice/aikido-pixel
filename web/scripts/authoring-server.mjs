@@ -5,17 +5,17 @@
 //   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, hasPoses }  spec generata + correzioni
 //   GET  /api/authoring/<tipo>/<id>/poses    -> { poses }   le pose compilate, quelle che il viewer mostra
 //   POST /api/authoring/<tipo>/<id>          <- corpo JSON, crea una spec che non esiste (mai sovrascrive)
+//   POST /api/authoring/<tipo>/<id>/build    -> compila QUESTA voce e scrive le sue pose, con il log
 //   PUT  /api/authoring/<tipo>/<id>/edits    <- corpo JSON, scrive <id>.edits.json (o lo cancella se vuoto)
-//   POST /api/authoring/build                -> esegue build-poses.mjs e restituisce il log
 //
 // `<id>` e' ripulito (niente `/`, `..`, estensioni) prima di finire in un percorso: il server di
 // sviluppo ascolta solo in locale, ma un percorso costruito con dati della richiesta e' comunque il
 // posto sbagliato per fidarsi.
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
-import { execFile } from 'node:child_process';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyEdits } from '../src/rig/edits.js';
+import { buildSpec, buildLog } from '../src/rig/build.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webDir = join(here, '..');
@@ -57,12 +57,28 @@ function paths(kind, id) {
 
 const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
 
-function runBuild({ force = false } = {}) {
-  const args = [join(webDir, 'scripts', 'build-poses.mjs'), ...(force ? ['--force'] : [])];
-  return new Promise((resolve) => {
-    execFile(process.execPath, args, { cwd: webDir, timeout: 180000 },
-      (err, stdout, stderr) => resolve({ ok: !err, code: err?.code ?? 0, log: `${stdout}${stderr}`.trim() }));
-  });
+/**
+ * Compila UNA voce e scrive le sue pose, con lo stesso motore della riga di comando (src/rig/build.js).
+ *
+ * Una sola, non tutte: hai corretto una tecnica, ricompilarne nove e' piu' lento e mescola nel log avvisi
+ * che non c'entrano. La riga di comando (`npm run build:poses`) continua a farle tutte, perche' li' serve.
+ *
+ * Scrive sempre, anche con le violazioni (il `--force` della riga di comando): altrimenti una correzione
+ * non arriverebbe mai al viewer e si continuerebbe a vedere la versione vecchia senza capire perche'. Le
+ * violazioni restano scritte nel log.
+ */
+function buildOne(p) {
+  const spec = readJson(p.spec);
+  if (!spec) return { ok: false, code: 404, log: `ERRORE: spec assente ${p.kind}/${p.id}` };
+  const out = buildSpec(spec, { edits: readJson(p.edits) });
+  const log = buildLog(spec.id, out, { forced: true });
+  if (out.anim) {
+    const dir = dirname(p.poses);
+    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+    writeFileSync(p.poses, `${JSON.stringify(out.anim, null, 2)}\n`);
+    log.push(`OK ${spec.id} -> ${p.poses}`);
+  }
+  return { ok: out.ok, code: out.ok ? 0 : 1, log: log.join('\n') };
 }
 
 export function authoringServer() {
@@ -74,11 +90,6 @@ export function authoringServer() {
         const url = new URL(req.url, 'http://localhost');
         if (!url.pathname.startsWith('/api/authoring')) return next();
         try {
-          if (req.method === 'POST' && url.pathname === '/api/authoring/build') {
-            const body = await readBody(req);
-            const opts = body ? JSON.parse(body) : {};
-            return send(res, 200, await runBuild({ force: !!opts.force }));
-          }
           // Elenco di tutto quello che si puo' aprire o da cui si puo' pescare una posa: serve
           // all'editor per il menu "importa da", che e' il modo in cui un movimento base (tai sabaki,
           // un attore solo) finisce dentro una tecnica a due.
@@ -105,7 +116,7 @@ export function authoringServer() {
             }
             return send(res, 200, { specs: out });
           }
-          const m = /^\/api\/authoring\/([^/]+)\/([^/]+)(\/edits|\/poses)?$/.exec(url.pathname);
+          const m = /^\/api\/authoring\/([^/]+)\/([^/]+)(\/edits|\/poses|\/build)?$/.exec(url.pathname);
           const p = m && paths(m[1], decodeURIComponent(m[2]));
           if (!p) return send(res, 400, { error: 'tipo o id non validi' });
 
@@ -138,6 +149,9 @@ export function authoringServer() {
           if (req.method === 'GET' && m[3] === '/poses') {
             if (!existsSync(p.poses)) return send(res, 404, { error: `pose non compilate: ${p.kind}/${p.id}` });
             return send(res, 200, { kind: p.kind, id: p.id, poses: readJson(p.poses) });
+          }
+          if (req.method === 'POST' && m[3] === '/build') {
+            return send(res, 200, buildOne(p));
           }
           if (req.method === 'PUT' && m[3] === '/edits') {
             const edits = JSON.parse(await readBody(req));

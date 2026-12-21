@@ -1,0 +1,157 @@
+// Compilare una spec e dire che cosa non va: la pipeline, senza toccare file.
+//
+// Lo stesso lavoro serve in tre posti diversi - la riga di comando (scripts/build-poses.mjs), il server di
+// sviluppo e, sul sito pubblicato, la Function che riceve "Compila" dall'editor - e in due di quei tre non
+// c'e' un filesystem. Finche' la pipeline stava dentro lo script, portarla sul terzo voleva dire
+// riscriverla: due copie della stessa cosa, che e' il difetto che questo progetto si e' gia' visto fare
+// (refs/problemi_e_soluzioni.md, "due misure della stessa cosa sono un difetto in attesa").
+//
+// Qui dentro non si legge e non si scrive niente: entra una spec (piu' le correzioni), esce l'animazione
+// compilata e un elenco di avvisi e violazioni gia' scritti in italiano. Chi chiama decide dove prendere la
+// spec, dove mettere l'animazione e come mostrare il log.
+import { buildActorPose, compileAnimation, reachError } from './builder.js';
+import { applyEdits } from './edits.js';
+import { validateAnimation } from './schema.js';
+import { checkInvariants, floorDips } from './phases.js';
+import { handSpec, CONTACT_STATES } from './handposes.js';
+import { resolveGrip, gripGap } from './grip.js';
+import { animationPenetrations } from './collision.js';
+import { sample } from '../anim/player.js';
+
+const REACH_WARN = 0.03; // m: oltre, il polso non arriva al bersaglio
+const GRIP_WARN = 0.03; // m: oltre, il palmo non appoggia sull'arto afferrato
+const STANCE_MIN = 0.06; // m: sotto, le caviglie sono in linea o incrociate
+
+const norm2 = (v) => {
+  const l = Math.hypot(v[0], v[1]) || 1;
+  return [v[0] / l, v[1] / l];
+};
+
+/**
+ * Compila una spec e la mette alla prova.
+ *
+ * @param {object} spec        spec di authoring (generata da scripts/authoring/*.mjs)
+ * @param {object} [options]
+ * @param {object} [options.edits]  correzioni manuali (<id>.edits.json), applicate sopra la spec
+ * @returns {{
+ *   anim: object|null,        l'animazione compilata (null se la spec non e' valida)
+ *   errors: string[],         errori di schema: senza animazione non si va avanti
+ *   warnings: string[],       cose storte che non fermano niente (portata, prese, gambe, tatami, capsule)
+ *   violations: object[],     regole delle fasi violate, da checkInvariants
+ *   notes: string[],          come sono andate le correzioni ("3 keyframe corretti, 1 aggiunto")
+ *   orphans: string[],        correzioni il cui keyframe non esiste piu': NON applicate
+ *   ok: boolean,              nessun errore, nessuna violazione, nessuna correzione orfana
+ * }}
+ */
+export function buildSpec(spec, { edits = null } = {}) {
+  const warnings = [];
+  const notes = [];
+  let orphans = [];
+  let s = spec;
+
+  if (edits) {
+    const applied = applyEdits(spec, edits);
+    s = applied.spec;
+    const { patched, inserted, removed } = applied.stats;
+    notes.push(`correzioni ${s.id}: ${patched} keyframe corretti, ${inserted} aggiunti, ${removed} tolti`);
+    orphans = applied.orphans;
+  }
+
+  let anim;
+  try {
+    anim = compileAnimation(s);
+  } catch (e) {
+    return { anim: null, errors: [`${s.id}: ${e?.message ?? e}`], warnings, violations: [], notes, orphans, ok: false };
+  }
+  const errors = validateAnimation(anim);
+  if (errors.length) return { anim: null, errors, warnings, violations: [], notes, orphans, ok: false };
+
+  // Portata delle braccia: il polso arriva dove la spec lo manda?
+  s.keyframes.forEach((kf, i) => {
+    for (const actor of s.actors) {
+      const pose = buildActorPose(kf[actor], actor);
+      for (const side of ['l', 'r']) {
+        const err = reachError(kf[actor], pose, side);
+        if (err > REACH_WARN) warnings.push(`avviso ${s.id} kf${i} ${actor}.${side}: polso a ${(err * 100).toFixed(1)} cm dal bersaglio`);
+      }
+    }
+  });
+
+  // Prese: il palmo appoggia davvero sull'arto afferrato?
+  anim.keyframes.forEach((kf, i) => {
+    for (const actor of anim.actors) {
+      for (const side of ['l', 'r']) {
+        const hand = handSpec(kf[actor].hands?.[side]);
+        if (!CONTACT_STATES.has(hand.state) || !hand.grip) continue;
+        const grip = resolveGrip(hand.grip, kf);
+        const gap = gripGap(kf[actor].joints, side, grip, actor, hand.grip.side ?? null);
+        if (gap > GRIP_WARN) {
+          warnings.push(`presa kf${i} ${actor}.${side} -> ${hand.grip.actor}.${hand.grip.joint}: `
+            + `palmo a ${(gap * 100).toFixed(1)} cm dal punto di presa (braccio corto?)`);
+        }
+      }
+    }
+  });
+
+  // Gambe incrociate, anche fra un keyframe e l'altro: nel riferimento del bacino il piede sinistro deve
+  // stare a sinistra del destro.
+  const crossed = new Set();
+  for (let t = 0; t <= anim.keyframes.at(-1).t + 1e-9; t += 0.05) {
+    const frame = sample(anim, t);
+    for (const actor of anim.actors) {
+      const j = frame[actor].joints;
+      const lat = norm2([j.lHip[0] - j.rHip[0], j.lHip[2] - j.rHip[2]]);
+      const w = (j.lAnkle[0] - j.rAnkle[0]) * lat[0] + (j.lAnkle[2] - j.rAnkle[2]) * lat[1];
+      const kneeling = j.lKnee[1] < 0.15 || j.rKnee[1] < 0.15 || j.pelvis[1] < 0.35;
+      const key = `${actor}@${frame.segment}`;
+      if (!kneeling && w < STANCE_MIN && !crossed.has(key)) {
+        crossed.add(key);
+        warnings.push(`gambe ${s.id} ${actor} t=${t.toFixed(2)} (kf${frame.segment}->kf${frame.segment + 1}): `
+          + `caviglie a ${(w * 100).toFixed(1)} cm sul lato (incrociate o in linea)`);
+      }
+    }
+  }
+
+  // Giunti sotto il tatami: avviso qui, violazione dove una fase dichiara noPenetration (vedi phases.js).
+  for (const actor of anim.actors) {
+    const dips = floorDips(anim, actor);
+    if (dips.length) {
+      const worst = dips.slice(0, 3).map((d) => `${d.joint} ${(d.depth * 100).toFixed(1)} cm a t=${d.t}`).join('; ');
+      warnings.push(`sotto il tatami ${s.id} ${actor}: ${dips.length} giunti; i peggiori: ${worst}`);
+    }
+  }
+
+  // Compenetrazioni fra parti del corpo: riassunto. Il dettaglio sta in scripts/audit-collisions.mjs.
+  const pens = animationPenetrations(anim, sample, { step: 0.04 });
+  if (pens.length) {
+    const worst = [...pens].sort((x, y) => y.worst - x.worst).slice(0, 3)
+      .map((g) => `${g.a} dentro ${g.b} ${(g.worst * 100).toFixed(1)} cm a t=${g.at}`).join('; ');
+    warnings.push(`compenetrazioni ${s.id}: ${pens.length} (da t=${pens[0].from}); le peggiori: ${worst}`);
+  }
+
+  const violations = checkInvariants(anim);
+  return { anim, errors: [], warnings, violations, notes, orphans, ok: !violations.length && !orphans.length };
+}
+
+/**
+ * Il log di una compilazione, una riga per cosa, nello stesso ordine e con le stesse parole ovunque: la
+ * riga di comando lo stampa, i due server lo mandano all'editor. Una compilazione che parla con due voci
+ * diverse a seconda di chi l'ha chiesta e' un modo per non accorgersi di niente.
+ */
+export function buildLog(id, out, { forced = false } = {}) {
+  const lines = [];
+  for (const n of out.notes) lines.push(`  ${n}`);
+  for (const key of out.orphans) {
+    lines.push(`  AVVISO correzione orfana ${id} '${key}': il keyframe non esiste piu' nella spec, la correzione NON e' stata applicata`);
+  }
+  if (out.errors.length) {
+    lines.push(`ERRORE ${id}: ${out.errors.join('; ')}`);
+    return lines;
+  }
+  for (const w of out.warnings) lines.push(`  ${w}`);
+  for (const v of out.violations) lines.push(`  VIOLAZIONE ${id} ${v.phase ?? 'globale'}/${v.rule}: ${v.message}`);
+  if (out.violations.length && forced) {
+    lines.push(`  --force: scrivo lo stesso ${id}, le ${out.violations.length} violazioni restano`);
+  }
+  return lines;
+}

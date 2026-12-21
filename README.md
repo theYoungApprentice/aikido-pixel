@@ -22,7 +22,10 @@ programma 6°–4° kyu di `../my-dojo/criteria.txt` (vedi "Stato" in fondo per 
 - `solver/` – risolutore di traiettoria (Drake): la tecnica come un unico problema vincolato invece che un
   fotogramma per volta, con la continuita' fra fotogrammi come vincolo. Vedi `solver/README.md`.
 - `web/` – Vite + Three.js: viewer (retargeting sul rig, mani, pass pixelart, player, UI) e
-  `web/src/editor/` (editor manuale delle pose, `?edit=1`).
+  `web/src/editor/` (editor manuale delle pose, `?edit=1`). `web/src/rig/build.js` è la pipeline di
+  compilazione **senza file**: compila una spec e dice che cosa non va. La usano tutt'e tre i posti in cui
+  serve — `npm run build:poses`, il server di sviluppo e la Function del sito pubblicato — perché due di
+  quei tre un filesystem non ce l'hanno, e riscriverla sarebbero due copie della stessa cosa.
 - `web/public/models/<tori|uke>.glb` – corpi MakeHuman/MPFB2 (asset CC0) con rig "game_engine" (53 ossa, 15 per mano).
 
 ## Pipeline dei corpi
@@ -179,8 +182,10 @@ Nel pannello:
   preferenza che il solutore del braccio pesa insieme ai limiti di polso, gomito e spalla, e dove non ci
   sta la mano resta dov'e' (misurato sull'ikkyo: fino a 84 gradi). Senza quel numero si trascina la
   maniglia del palmo, la mano non si gira, e non si capisce perche'.
-- **Salva** scrive il file delle correzioni; **Compila** esegue `build:poses` e riscrive `data/poses`,
-  cioe' quello che il viewer normale legge, e ne mostra il log.
+- **Salva** scrive il file delle correzioni; **Compila** compila *questa* voce e riscrive le sue pose, cioe'
+  quello che il viewer legge, e ne mostra il log. Una voce sola, non tutte: e' quella che hai corretto, e
+  ricompilarne nove mescolerebbe nel log avvisi che non c'entrano (`npm run build:poses` continua a farle
+  tutte, perche' li' serve).
 
 ### Cominciare una voce che non esiste ancora
 
@@ -201,13 +206,14 @@ Dettagli che contano:
   cinque secondi, si ricompila un keyframe alla volta a partire da quello corretto, restituendo il
   controllo al browser fra uno e l'altro (`compileKeyframes`, in `builder.js`). Il pannello dice quante
   pose mancano.
-- **Compila** usa `--force`: davanti a una violazione delle regole `build:poses` non riscriverebbe il
-  file delle pose, e la correzione appena fatta non arriverebbe mai al viewer. Le violazioni restano
-  scritte nel log.
+- **Compila** scrive anche con le violazioni: altrimenti la correzione appena fatta non arriverebbe mai al
+  viewer e si continuerebbe a vedere la versione vecchia senza capire perche'. Le violazioni restano scritte
+  nel log. (Dalla riga di comando lo stesso comportamento si chiede con `--force`.)
 - In editing la pixelart resta spenta: con il pass pixelart il canvas e' l'ingrandimento intero di un
   render target piu' piccolo, e il punto cliccato non corrisponderebbe piu' alla pallina.
-- Dopo una compilazione, per vedere il risultato nel viewer normale si ricarica a mano: Vite non guarda
-  `data/poses`, altrimenti ogni compilazione ricaricherebbe la pagina in mezzo al lavoro.
+- Dopo una compilazione il viewer si rifà mandare le pose e la correzione si vede **senza ricaricare**.
+  Vite continua a non guardare `data/poses` (ricaricherebbe la pagina in mezzo al lavoro): a rimettere in
+  pari il viewer è `refreshAnimation`, non un ricaricamento.
 - Non si modificano da qui: fasi, regole e invarianti (stanno nel generatore, sono dichiarazioni sulla
   tecnica, non posizioni) e le tracce senza spec (`.solved`, `.cleanup`).
 - Cambiare tecnica dal menu con correzioni non salvate le salva da se' (non cambia quello che si vede: al
@@ -500,9 +506,9 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 91 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 92 controlli in
   Chromium headless, tutti verdi.
-- `npm test`: 131 test su 137 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+- `npm test`: 135 test su 141 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
   tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
   `refs/problemi_e_soluzioni.md` sezione 4.
