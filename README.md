@@ -373,7 +373,7 @@ python3 tools/build_taxonomy.py          # rigenera data/taxonomy.json dalla cop
 # Per riallinearla al dojo (e poi ricopiare i due file in data/source/ e committarli):
 python3 tools/build_taxonomy.py --criteria ../my-dojo/criteria.txt \
                                 --glossary ../my-dojo/docs/glossario_aikido.json
-python3 tools/validate.py [--strict]     # validazione + coverage report
+python3 tools/validate.py [--strict]     # validazione + i due conteggi di copertura (catalogo / animazioni)
 python3 -m unittest discover -s tools
 
 # Corpi (solo se si cambiano i fisici)
@@ -446,9 +446,13 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
 ## Stato
 
 - Task 1–4 completati; corpo e mani rifatti su modello riggato (MPFB) dopo la revisione dell'istruttore.
+- **Copertura**, due conteggi separati (`python3 tools/validate.py`): 34 voci del programma d'esame (kyu 6-4)
+  trascritte nel catalogo, 6 su 19 animabili hanno un file di pose, 0 riviste dall'istruttore. Un catalogo
+  pieno non è un repertorio animato, e un file di pose non è un movimento corretto.
 - Cinque movimenti base (tai sabaki del 6° kyu) a soggetto singolo, bozze da rivedere: vedi "Movimenti base".
-- Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 19 keyframe, con fasi e regole)
-  e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni dell'istruttore, da rivedere.
+- Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 27 keyframe, di cui 9
+  principali, con fasi e regole) e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni
+  dell'istruttore, da rivedere.
 - **Risolutore di traiettoria** (`solver/`, Drake): la fase di raccolta (1,69–2,72 s) e' risolta come un
   unico problema vincolato invece che un fotogramma per volta. Il salto massimo di un angolo fra due
   fotogrammi scende da 64 gradi (1928 gradi/s) a 9, e il palmo – che prima andava dove capitava, 99 gradi

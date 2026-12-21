@@ -106,15 +106,25 @@ def pose_status(poses_dir: Path, kind: str, entry_id: str) -> str:
 
 
 def coverage(t: dict, poses_dir: Path) -> dict:
+    """Due conteggi diversi, tenuti separati di proposito.
+
+    Una voce **catalogata** e' trascritta dal programma d'esame del dojo: nome, grado, glossario. Non si sa
+    ancora animarla. Una voce **animata** ha un file di pose. Sommarle fa sembrare il progetto molto piu'
+    avanti di quanto sia: le tecniche catalogate sono molte, quelle animate una. La distinzione (catalogue
+    coverage / animation coverage) viene dalla specifica UISP, vedi refs/registro_fonti.csv.
+
+    Gli attacchi non hanno un movimento proprio: entrano nel catalogo, non nel conteggio delle animazioni
+    (quello che si anima e' la combinazione posizione.attacco.tecnica).
+    """
     groups = {
-        "combo": ("combinazioni", t["combinations"]),
-        "move": ("movimenti base", t["moves"]),
-        "attack": ("attacchi", t["attacks"]),
+        "combo": ("combinazioni", t["combinations"], True),
+        "move": ("movimenti base", t["moves"], True),
+        "attack": ("attacchi", t["attacks"], False),
     }
     report = {}
-    for kind, (label, items) in groups.items():
+    for kind, (label, items, animable) in groups.items():
         counts = Counter(pose_status(poses_dir, kind, i["id"]) for i in items)
-        report[kind] = {"label": label, "total": len(items),
+        report[kind] = {"label": label, "total": len(items), "animable": animable,
                         **{s: counts.get(s, 0) for s in STATUSES}}
     return report
 
@@ -145,6 +155,11 @@ def main(argv=None) -> int:
     rep = coverage(t, args.poses)
     incomplete = False
     for r in rep.values():
+        if not r["animable"]:
+            # Gli attacchi non si animano da soli: contarne le pose "mancanti" faceva sembrare che ne
+            # servissero otto, mentre quello che si anima e' la combinazione che li usa.
+            print(f"  {r['label']:<16} {r['total']} in catalogo (non si animano da soli)")
+            continue
         done = r["reviewed"]
         print(f"  {r['label']:<16} {done}/{r['total']} riviste  "
               f"({r['draft']} draft, {r['missing']} mancanti)")
@@ -153,6 +168,18 @@ def main(argv=None) -> int:
     print(f"  glossario        {linked}/{total} voci collegate")
     if missing:
         print(f"    senza glossario: {', '.join(missing)}")
+
+    # I due conteggi, separati: un catalogo pieno non vuol dire un repertorio animato.
+    catalogued = sum(len(t[k]) for k in ("moves", "attacks", "techniques", "combinations"))
+    animable = [r for r in rep.values() if r["animable"]]
+    animable_total = sum(r["total"] for r in animable)
+    animated = sum(r["total"] - r["missing"] for r in animable)
+    reviewed = sum(r["reviewed"] for r in animable)
+    print(f"  copertura del catalogo:     {catalogued} voci trascritte dal programma")
+    print(f"  copertura delle animazioni: {animated}/{animable_total} hanno un file di pose, "
+          f"{reviewed} riviste dall'istruttore")
+    print("  Un file di pose non e' un movimento corretto: le regole le verifica "
+          "`npm run build:poses`, la correttezza l'istruttore.")
     if args.strict and incomplete:
         print("STRICT: ci sono voci mancanti o ancora in draft", file=sys.stderr)
         return 1
