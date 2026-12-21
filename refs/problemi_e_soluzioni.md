@@ -134,10 +134,13 @@ Del builder a keyframe (la via sostituita dal risolutore di traiettoria):
 - Ultimo terzo della tecnica (irimi, caduta, osae) con la geometria precedente e ora disallineato dal nuovo
   orientamento: il contatto fra i polsi si rompe (18,7 cm) e la coscia di tori entra nel petto di uke.
 - Compenetrazioni dall'appoggio in poi: tori sta in piedi dove uke atterra.
-- `src/rig/phases.test.js`: quattro test riflettono indicazioni superate (braccio che si alza nell'uscita,
-  piede dietro immobile, piega del gomito bloccata) e vanno riscritti sulle regole attuali. **Falliscono
-  tuttora** e sono l'unico rosso di `npm test` (4 su 107): dicono il contrario di quanto ha chiesto
+- `src/rig/phases.test.js`: sei test riflettono indicazioni superate (braccio che si alza nell'uscita,
+  piede dietro immobile, piega del gomito bloccata) e le regole che la tecnica oggi viola. **Falliscono
+  tuttora** e sono l'unico rosso di `npm test` (6 su 134): dicono il contrario di quanto ha chiesto
   l'istruttore, quindi vanno riscritti, non "fatti passare".
+- `data/poses/combo/...ikkyo.json` e' **piu' vecchio della sua spec**: `build:poses` non riscrive il file
+  quando una regola e' violata, e le violazioni ci sono. Chi guarda il viewer senza compilare con
+  `--force` vede quindi una versione precedente della tecnica. Vedi la sezione 7.
 
 Del risolutore di traiettoria:
 
@@ -276,3 +279,68 @@ ogni fotogramma aveva imposto insieme i limiti del polso, del gomito e della spa
 esatti (u = 0, nessuna interpolazione di mezzo): il gomito si spostava fino a 8,7 cm e il polso fino a
 14,5 cm. L'orientamento della mano arrivava al rig giusto ma montato su un avambraccio diverso da quello
 per cui era stato calcolato.
+
+## 7. Difetti trovati costruendo l'editor manuale (dicembre, `web/src/editor/`)
+
+L'editor dal browser (`?edit=1`) ha fatto emergere una seconda famiglia di difetti: non errori di posa, ma
+**cose che il sistema faceva senza dirlo**. Chi correggeva a vista si trovava davanti un risultato che non
+corrispondeva a quello che aveva chiesto e non aveva modo di sapere perche'. Sono le stesse che rendevano
+sterile la correzione a distanza: l'istruttore chiedeva una cosa, ne vedeva un'altra, e nessuno dei due
+numeri era davanti agli occhi.
+
+| difetto | misura | causa | come si e' chiuso |
+|---|---|---|---|
+| **il palmo chiesto non e' il palmo ottenuto** | scarti di **2, 12, 27, 61 e 84 gradi** su tre direzioni in due keyframe, misurati sulle ossa del rig | `palm` nella spec e' una PREFERENZA che `solveArm` pesa insieme ai limiti di polso, gomito e spalla: dove non ci sta, la mano resta dov'e' | il pannello misura lo scarto a ogni modifica e lo dichiara (`palmGaps`), invece di lasciar credere che il palmo sia un obbligo |
+| fermarsi su un keyframe non mostra quel keyframe | strutturale: `easedTime` addolcisce il tempo sui tratti fra keyframe MAGGIORI | sul tempo di un keyframe `minor` si vede la posa addolcita del tratto, non la posa del keyframe | `player.seekKeyframe` + `sample(..., { eased: false })`: finche' si resta fermi li', niente addolcimento |
+| correggere e non vedere niente cambiare | `build:poses` **non riscrive** `data/poses` quando una regola e' violata, e le violazioni ci sono | il file delle pose resta indietro rispetto alla spec, in silenzio | il tasto "Compila" dell'editor usa `--force` e mostra il log con le violazioni: la correzione arriva al viewer, le violazioni restano scritte |
+| ricompilare blocca il lavoro | **4,5 s** per le 27 pose dell'ikkyo; profilato: 1010 ms in `collision.sub`, 767 in `arm.len`, 358 in `segSegDist` | `solveArm` valuta le capsule del corpo per ogni gomito candidato | `compileKeyframes({from, count, state})`: **0,12 s** per una posa, risultato identico al completo (test in `grip.test.js`) |
+| palline che comparivano e sparivano | — | le maniglie esistevano solo dove la spec aveva gia' quel campo scritto | ci sono sempre tutte: la pallina parte da dov'e' il corpo e la prima trascinata scrive il campo |
+| la scena copriva i comandi | canvas 1280 px dentro una colonna da 920 | Three scrive la misura nello stile del canvas e la aggiorna solo sul resize della finestra | `Stage` segue il contenitore con un `ResizeObserver` |
+| la pagina si ricaricava a meta' lavoro | — | Vite osserva `data/poses`, che `build:poses` riscrive: ricarica interrompeva la richiesta di compilazione e il log non arrivava mai | `server.watch.ignored` su `data/poses`; dopo una compilazione si ricarica a mano |
+| il pannello mostrava la spec di una voce e il nome di un'altra | — | all'avvio il viewer chiama `select()` due volte (primo elemento della lista, poi la voce dell'URL) e le due aperture si accavallavano: vinceva quella che rispondeva per ultima | numero d'ordine sull'apertura, come gia' sulle compilazioni |
+
+**Pose impossibili che le maniglie nuove possono produrre.** Spalla e testa non hanno limiti misurati nelle
+fonti del progetto (c'e' solo la colonna cervicale, cioe' il collo): trascinando una spalla si arriva a
+**66 gradi** di torsione fra spalle e bacino, che nessuno fa. Non vengono bloccate di nascosto: il pannello
+le segnala dichiarando che le soglie (45 gradi per il busto, 60 per la testa) sono **nostre**, non misurate.
+La stessa onesta' delle soglie delle gambe in `build:poses`.
+
+### La testa non aveva un grado di liberta'
+
+La direzione della testa era scritta dentro il builder (`up` piu' un quarto di avanti) e nessun campo della
+spec la governava: una maniglia li' sarebbe stata una pallina morta. Ora `head` e' un campo facoltativo,
+direzione dal collo alla testa come lo sono gia' `elbow`, `knee` e `palm`. **Senza il campo la posa e'
+identica al byte**: verificato compilando la tecnica con il builder di prima e con quello di dopo.
+
+### Sui tai sabaki: due errori di geometria, trovati dai controlli e non a occhio
+
+I cinque movimenti base (`scripts/authoring/tai-sabaki.mjs`) sono bozze, ma i due errori che contenevano
+valgono per qualunque pedana si scriva:
+
+- **piedi legati al ruolo invece che al lato.** Scrivendo "il piede davanti" e "il piede dietro" invece di
+  "destro" e "sinistro", appena un piede passa davanti all'altro le gambe si incrociano: misurato, caviglie
+  a **-31 cm** sul lato, cioe' la sinistra a destra della destra.
+- **polo del ginocchio fisso nel mondo.** `knee` e' una direzione nel mondo: con un valore fisso, dopo mezzo
+  giro il ginocchio si piega all'indietro. Va girato insieme al bacino.
+
+E un terzo che e' una smentita, non un difetto: una **rotazione rigida attorno al piede piantato lascia
+davanti lo stesso piede**, perche' la guardia gira tutta insieme al corpo. Le note che avevo scritto dicevano
+il contrario; le ho corrette sulla misura delle caviglie, non viceversa. Il piede davanti cambia solo dove un
+piede fa davvero un passo (ushiro-tenkan), e per ottenerlo il bacino va ricavato DAL piede fermo (`place`)
+invece che da un arretramento a occhio.
+
+### Il corollario della sezione 6, ancora una volta
+
+"Due misure della stessa cosa sono un difetto in attesa": la guardia di partenza era definita due volte, nel
+generatore dei tai sabaki e (implicitamente) nella posa iniziale dell'ikkyo. Ora sta in `src/rig/stance.js`,
+una sola, usata dai generatori e dall'editor quando crea una spec nuova. Verificato che lo spostamento non
+muove niente: ikkyo, resistenza e i cinque tai sabaki si rigenerano identici al byte.
+
+### Il controllo che sporcava il progetto
+
+`npm run check:editor` scrive davvero nei file del progetto (e' il suo scopo: verificare che la correzione
+arrivi fino a `data/poses`) e li rimette a posto alla fine. Leggendone l'output con `| head` la pipe si
+chiude, node prende EPIPE alla prima stampa successiva e muore **senza passare dal `finally`**: ha lasciato
+in giro un file di correzioni e una tecnica ricompilata. Il ripristino ora sta anche su `exit`, sui segnali e
+sulle eccezioni non gestite, ed e' idempotente. Regola pratica: uno script di verifica che tocca i file del
+progetto deve ripulire anche quando lo uccidono.

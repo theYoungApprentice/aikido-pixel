@@ -27,3 +27,9 @@ Le medie non sono soglie di impossibilità. Gli estremi osservati nel campione n
   Rajagopal-Lai-Uhlrich 2023, letti dal file `.osim` fissato a un commit del repository `opensim-org/opensim-models`.
   I file `.osim` non sono salvati qui (licenza non verificata). Sono limiti prescritti dal modello per simulare
   cammino e corsa, non range anatomici: spalla e colonna a +-90 sono il valore predefinito, non un dato.
+
+## Documenti del progetto che vivono qui, ma non fanno parte della ricerca ROM
+- `ikkyo_descrizioni.md`: la tecnica e le regole dell'istruttore (sezione E). E' il capitolato: vale per
+  qualunque implementazione e non si cambia per far passare il codice.
+- `problemi_e_soluzioni.md`: i problemi trovati nel builder e nell'editor, con la misura, la causa e come
+  sono stati chiusi. Documento di riciclo, da leggere prima di riscrivere qualcosa.
