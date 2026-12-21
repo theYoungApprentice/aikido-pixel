@@ -2,7 +2,9 @@
 // scrivere in `data/`, quindi lo fa il server di sviluppo. Attivo SOLO con `vite` (sviluppo), mai nel
 // build di produzione: `apply: 'serve'`.
 //
-//   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, poses }   spec generata + correzioni
+//   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, hasPoses }  spec generata + correzioni
+//   GET  /api/authoring/<tipo>/<id>/poses    -> { poses }   le pose compilate, quelle che il viewer mostra
+//   POST /api/authoring/<tipo>/<id>          <- corpo JSON, crea una spec che non esiste (mai sovrascrive)
 //   PUT  /api/authoring/<tipo>/<id>/edits    <- corpo JSON, scrive <id>.edits.json (o lo cancella se vuoto)
 //   POST /api/authoring/build                -> esegue build-poses.mjs e restituisce il log
 //
@@ -103,7 +105,7 @@ export function authoringServer() {
             }
             return send(res, 200, { specs: out });
           }
-          const m = /^\/api\/authoring\/([^/]+)\/([^/]+)(\/edits)?$/.exec(url.pathname);
+          const m = /^\/api\/authoring\/([^/]+)\/([^/]+)(\/edits|\/poses)?$/.exec(url.pathname);
           const p = m && paths(m[1], decodeURIComponent(m[2]));
           if (!p) return send(res, 400, { error: 'tipo o id non validi' });
 
@@ -130,7 +132,14 @@ export function authoringServer() {
               hasPoses: existsSync(p.poses),
             });
           }
-          if (req.method === 'PUT' && m[3]) {
+          // Le pose compilate, cioe' quello che il viewer mostra. Stanno a parte perche' sono grosse (129 kB
+          // per l'ikkyo) e all'editor non servono: lui ricompila da se'. Le chiede il VIEWER, che le sue le
+          // ha prese dal bundle e dopo una compilazione sarebbero vecchie (vedi refreshAnimation in main.js).
+          if (req.method === 'GET' && m[3] === '/poses') {
+            if (!existsSync(p.poses)) return send(res, 404, { error: `pose non compilate: ${p.kind}/${p.id}` });
+            return send(res, 200, { kind: p.kind, id: p.id, poses: readJson(p.poses) });
+          }
+          if (req.method === 'PUT' && m[3] === '/edits') {
             const edits = JSON.parse(await readBody(req));
             const empty = !Object.keys(edits.patch ?? {}).length
               && !(edits.insert ?? []).length && !(edits.remove ?? []).length;

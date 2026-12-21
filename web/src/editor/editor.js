@@ -49,12 +49,14 @@ const option = (value, text, extra = {}) => el('option', { value, textContent: t
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 
 export class PoseEditor {
-  constructor({ stage, player, pixel, pixelCheck, actors }) {
+  constructor({ stage, player, pixel, pixelCheck, actors, onBuilt }) {
     this.stage = stage;
     this.player = player;
     this.pixel = pixel;
     this.pixelCheck = pixelCheck;
     this.actors = actors ?? {};
+    // Chiamata dopo "Compila": il viewer si rifa' mandare le pose, che nel bundle sono quelle vecchie.
+    this.onBuilt = onBuilt ?? (() => {});
     this.entry = null;
     this.baseSpec = null;
     this.edits = null;
@@ -641,6 +643,7 @@ export class PoseEditor {
     });
     const data = await res.json();
     this.buildLog = data.log;
+    await this.onBuilt(this.entry?.key);
     this.draw(data.ok ? 'build:poses: OK' : `build:poses: uscita ${data.code} (violazioni nel log)`);
   }
 

@@ -614,6 +614,17 @@ try {
     'il file che legge il viewer contiene la correzione e lo step aggiunto',
     `${posesNow.keyframes.length} keyframe, bacino a ${posesNow.keyframes[0].tori.joints.pelvis[1]} m`);
 
+  // 7c. e il viewer, SENZA ricaricare la pagina, ha le pose nuove. Le pose del viewer stanno nel bundle
+  // (import.meta.glob, inchiodate al build), quindi senza questo giro mostrerebbe la versione vecchia
+  // finche' qualcuno non ricarica: e' lo stesso difetto per cui "correggo e non vedo niente cambiare".
+  const inViewer = await page.evaluate(() => {
+    const anim = window.__app.catalog.animations.get(window.__app.current?.key);
+    return { keyframes: anim?.keyframes?.length ?? 0, hip: anim?.keyframes?.[0]?.tori?.joints?.pelvis?.[1] ?? null };
+  });
+  check(inViewer.keyframes === 28 && near(inViewer.hip, 0.78, 0.02),
+    'dopo "Compila" il viewer ha le pose nuove senza ricaricare la pagina',
+    `${inViewer.keyframes} keyframe, bacino a ${inViewer.hip} m`);
+
   // 8. rimozione dello step aggiunto e annullamento
   const removed = await page.evaluate(async () => {
     const ed = window.__app.editor;

@@ -5,11 +5,13 @@ import { PixelPass, RESOLUTIONS } from './pixel/pixelpass.js';
 import { restPoseAt } from './rig/skeleton.js';
 import { Player, SPEEDS } from './anim/player.js';
 import {
-  animations, attackList, attacksWithTechniques, combos, extras, grades, moves,
+  animations, attackList, attacksWithTechniques, combos, extras, grades, moves, setAnimation,
 } from './catalog.js';
 
 const params = new URLSearchParams(location.search);
 if (params.get('ui') === '0') document.body.classList.add('bare');
+/** Il server di authoring: plugin di Vite in sviluppo, Pages Function nella versione con l'editor. */
+const API = `${import.meta.env.BASE_URL}api/authoring`;
 const $ = (id) => document.getElementById(id);
 
 function el(tag, props = {}, ...children) {
@@ -44,7 +46,7 @@ const pixel = new PixelPass(stage, { figurePx: Number(params.get('fig')) || 80 }
  */
 async function authoringDisponibile() {
   try {
-    const res = await fetch(`${import.meta.env.BASE_URL}api/authoring/list`, { headers: { accept: 'application/json' } });
+    const res = await fetch(`${API}/list`, { headers: { accept: 'application/json' } });
     if (!res.ok) return false;
     const data = await res.json();
     return Array.isArray(data.specs);
@@ -53,6 +55,44 @@ async function authoringDisponibile() {
   }
 }
 const authoring = await authoringDisponibile();
+
+/**
+ * Le pose che il viewer mostra vengono dal bundle (vedi `animations` in catalog.js), quindi una correzione
+ * compilata dopo il build non si vedrebbe. Dove il server di authoring c'e', si richiede quella voce e la si
+ * sostituisce: dopo "Compila" la correzione si vede senza ricaricare la pagina, e sulla versione pubblicata
+ * con l'editor autorizzato il viewer non resta indietro rispetto a quello che e' stato corretto.
+ *
+ * Il sito pubblico, che l'API non ce l'ha, continua a mostrare le pose del bundle: resta autosufficiente.
+ */
+async function refreshAnimation(key) {
+  if (!authoring || !key || !animations.has(key)) return false;
+  try {
+    const res = await fetch(`${API}/${key}/poses`, { headers: { accept: 'application/json' } });
+    if (!res.ok) return false;
+    const { poses } = await res.json();
+    if (!poses?.keyframes?.length) return false;
+    if (JSON.stringify(poses) === JSON.stringify(animations.get(key))) return false;
+    setAnimation(key, poses);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Rimette nel player la voce appena riscaricata, tenendo l'istante che si sta guardando. In editing no: li'
+ * il player mostra la compilazione dell'editor, che e' gia' la versione corretta, e sovrascriverla farebbe
+ * saltare il lavoro in corso.
+ */
+async function syncAnimation(entry) {
+  const changed = await refreshAnimation(entry?.key);
+  if (!changed || current !== entry || editor?.spec) return;
+  const t = player.time;
+  player.setAnimation(animations.get(entry.key));
+  player.seek(Math.min(t, player.duration));
+  buildChips();
+  render();
+}
 
 /** Animazione vuota: i due attori a riposo, di fronte. Usata quando la voce non e' ancora disponibile. */
 const idleAnimation = {
@@ -262,6 +302,7 @@ function select(entry) {
   renderInfo(entry, anim);
   render();
   editor?.open(entry);
+  if (entry) void syncAnimation(entry);
 }
 
 function renderInfo(entry, anim) {
@@ -321,7 +362,11 @@ fillAttacks();
 // passando dal server di sviluppo (scripts/authoring-server.mjs), quindi funziona solo con `npx vite`.
 if (params.get('edit') === '1' && authoring) {
   const { PoseEditor } = await import('./editor/editor.js');
-  editor = new PoseEditor({ stage, player, pixel, pixelCheck, actors: { tori, uke } });
+  // `onBuilt`: dopo "Compila" le pose sul disco sono cambiate, e quelle del bundle no. Il viewer se le
+  // rifa' mandare, cosi' uscendo dall'editor non si vede la versione vecchia.
+  editor = new PoseEditor({
+    stage, player, pixel, pixelCheck, actors: { tori, uke }, onBuilt: (key) => refreshAnimation(key),
+  });
 }
 const wanted = params.get('anim'); // es. ?anim=combo/tachi.katate-dori-ai-hanmi.ikkyo&t=2.4
 const all = [...combos, ...moves, ...attackList, ...extras];
@@ -366,6 +411,9 @@ window.__app = {
     return { w, h, b64: btoa(bin) };
   },
   pixel, player, stage, tori, uke,
+  // Il catalogo serve ai controlli headless per vedere che cosa il viewer ha davvero in mano dopo una
+  // compilazione (le pose del bundle vengono sostituite da quelle del server: vedi refreshAnimation).
+  catalog: { animations },
   get current() { return current; },
   get editor() { return editor; },
 };

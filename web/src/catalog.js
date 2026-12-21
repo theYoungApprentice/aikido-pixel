@@ -3,11 +3,24 @@ import taxonomy from '../../data/taxonomy.json';
 
 const poseModules = import.meta.glob('../../data/poses/**/*.json', { eager: true, import: 'default' });
 
-/** Mappa "<tipo>/<id>" -> animazione (solo quelle presenti). */
+/**
+ * Mappa "<tipo>/<id>" -> animazione (solo quelle presenti).
+ *
+ * Le pose arrivano dal BUNDLE: `import.meta.glob` le inchioda nel JavaScript al momento del build. Va bene
+ * per il sito pubblicato, che cosi' e' autosufficiente e funziona senza nessuna API, ma vuol dire che una
+ * correzione compilata DOPO il build non si vedrebbe mai. Dove c'e' il server di authoring (sviluppo, o la
+ * versione con l'editor autorizzato) il viewer se la fa mandare e la sostituisce con `setAnimation`: la
+ * stessa simmetria delle correzioni, che si sovrappongono a una spec generata invece di sostituirla.
+ */
 export const animations = new Map();
 for (const [path, anim] of Object.entries(poseModules)) {
   const m = /poses\/(combo|move|attack)\/(.+)\.json$/.exec(path);
   if (m) animations.set(`${m[1]}/${m[2]}`, anim);
+}
+
+/** Sostituisce un'animazione del bundle con quella arrivata dal server di authoring. */
+export function setAnimation(key, anim) {
+  if (animations.has(key)) animations.set(key, anim);
 }
 
 const byId = (list) => new Map(list.map((e) => [e.id, e]));
