@@ -32,6 +32,8 @@ const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (co
 // Indirizzo del server di authoring, relativo al base dell'app: servita da una sottocartella (es.
 // /aikido-pixel/app/) un percorso assoluto cercherebbe nella radice del dominio.
 const API = `${import.meta.env.BASE_URL}api/authoring`;
+/** Dove il browser tiene la parola d'ordine dell'editor, quando il sito non ha Cloudflare Access davanti. */
+const TOKEN_KEY = 'aikido.editToken';
 const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chiesto
 // Soglie NOSTRE, non misurate: nelle fonti del progetto (refs/) non c'e' un'ampiezza validata per la
 // torsione fra spalle e bacino (c'e' solo la colonna cervicale, cioe' il collo) ne' per quanto la testa
@@ -57,6 +59,12 @@ export class PoseEditor {
     this.actors = actors ?? {};
     // Chiamata dopo "Compila": il viewer si rifa' mandare le pose, che nel bundle sono quelle vecchie.
     this.onBuilt = onBuilt ?? (() => {});
+    // Parola d'ordine per scrivere, dove il sito non ha Access davanti (vedi `write`). Vuota = non serve,
+    // o non la si e' ancora data: lo dira' il primo salvataggio.
+    this.editToken = (() => {
+      try { return localStorage.getItem(TOKEN_KEY) ?? ''; } catch { return ''; }
+    })();
+    this.authNeeded = false;
     this.entry = null;
     this.baseSpec = null;
     this.edits = null;
@@ -502,13 +510,8 @@ export class PoseEditor {
     if (!e) return;
     const spec = blankSpec({ id: e.id, kind: e.kind, actors, title: e.name ?? e.id });
     this.draw('Creo la spec…');
-    const res = await fetch(`${API}/${e.kind}/${encodeURIComponent(e.id)}`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(spec),
-    });
-    const data = await res.json();
-    if (!res.ok) return this.draw(`Non creata: ${data.error}`);
+    const { ok, data } = await this.apiWrite(`${e.kind}/${encodeURIComponent(e.id)}`, { method: 'POST', body: spec });
+    if (!ok) return this.draw(`Non creata: ${data.error}`);
     this.missing = null;
     await this.open(e);
     return this.draw(`Creata ${data.file}. Un keyframe in guardia: aggiungi gli step e correggi le pose.`);
@@ -617,16 +620,40 @@ export class PoseEditor {
   }
 
   // ------------------------------------------------------------------ salvataggio
+  /**
+   * Una richiesta che SCRIVE. Il server la rifiuta se non sa chi sei (src/server/access.js): dietro Access
+   * ci pensa il cookie, senza Access serve la parola d'ordine, che viaggia in un'intestazione e sta nel
+   * browser di chi la usa. La si chiede quando serve, non prima: in sviluppo non serve affatto.
+   */
+  async apiWrite(path, { method = 'PUT', body } = {}) {
+    const headers = { 'content-type': 'application/json' };
+    if (this.editToken) headers['x-edit-token'] = this.editToken;
+    const res = await fetch(`${API}/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
+    const data = await res.json().catch(() => ({}));
+    // 401/403: o la parola d'ordine non c'e', o e' sbagliata. Il pannello la chiede e si riprova a mano:
+    // riprovare da soli con lo stesso segreto sbagliato non serve a niente.
+    this.authNeeded = res.status === 401 || res.status === 403;
+    return { ok: res.ok, status: res.status, data };
+  }
+
+  /** La parola d'ordine, dal pannello: resta nel browser finche' non la si cambia. */
+  setEditToken(value) {
+    this.editToken = value.trim();
+    try {
+      if (this.editToken) localStorage.setItem(TOKEN_KEY, this.editToken);
+      else localStorage.removeItem(TOKEN_KEY);
+    } catch { /* storage negato (finestra privata): la parola d'ordine vale per questa sessione */ }
+    this.authNeeded = false;
+    this.draw(this.editToken ? 'Parola d\'ordine presa: riprova a salvare.' : 'Parola d\'ordine dimenticata.');
+  }
+
   async save() {
     this.draw('Salvo…');
-    const res = await fetch(`${API}/${this.entry.kind}/${encodeURIComponent(this.entry.id)}/edits`, {
-      method: 'PUT',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(this.edits),
+    const { ok, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/edits`, {
+      method: 'PUT', body: this.edits,
     });
-    const data = await res.json();
-    this.saved = res.ok;
-    this.draw(res.ok
+    this.saved = ok;
+    this.draw(ok
       ? (data.removed ? 'Nessuna correzione: file rimosso.' : `Salvato in ${data.file}`)
       : `Salvataggio fallito: ${data.error}`);
   }
@@ -637,15 +664,13 @@ export class PoseEditor {
     // Si compila QUESTA voce, non tutte: e' quella che hai corretto. Il server scrive anche se ci sono
     // violazioni (altrimenti la correzione non arriverebbe mai al viewer e si continuerebbe a vedere la
     // versione vecchia senza capire perche'); le violazioni restano scritte nel log qui sotto.
-    const res = await fetch(`${API}/${this.entry.kind}/${encodeURIComponent(this.entry.id)}/build`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: '{}',
+    const { ok, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/build`, {
+      method: 'POST', body: {},
     });
-    const data = await res.json();
+    if (!ok) return this.draw(`Non compilato: ${data.error}`);
     this.buildLog = data.log;
     await this.onBuilt(this.entry?.key);
-    this.draw(data.ok ? 'Compilato: nessuna regola violata' : `Compilato, ma ${data.code ? 'con violazioni' : 'con avvisi'} (vedi il log)`);
+    this.draw(data.ok ? 'Compilato: nessuna regola violata' : 'Compilato, ma con violazioni (vedi il log)');
   }
 
   verifyRules() {
@@ -808,6 +833,16 @@ export class PoseEditor {
       el('button', { textContent: 'Compila', title: 'Compila questa voce e riscrive le sue pose, quelle che il viewer mostra', onclick: () => this.build() }),
       el('button', { textContent: 'Annulla', disabled: !this.undo.length, onclick: () => this.undoLast() }),
       el('button', { textContent: 'Verifica regole', disabled: !!this.pending, onclick: () => this.verifyRules() })));
+    // La parola d'ordine si chiede quando il server l'ha chiesta, non prima: in sviluppo non serve, e
+    // dietro Access non serve mai. Compare dopo il primo rifiuto, con dentro quella che c'e' gia'.
+    if (this.authNeeded || this.editToken) {
+      const input = el('input', { type: 'password', value: this.editToken, placeholder: 'parola d\'ordine per salvare' });
+      input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.setEditToken(input.value); });
+      p.append(el('div', { className: 'ed-row' },
+        input,
+        el('button', { textContent: 'Usa', onclick: () => this.setEditToken(input.value) }),
+        el('button', { textContent: 'Dimentica', disabled: !this.editToken, onclick: () => this.setEditToken('') })));
+    }
     if (this.pending) {
       p.append(el('div', { className: 'ed-row ed-sub' },
         el('span', { textContent: `ricompilo le pose: ne mancano ${this.pending}` })));

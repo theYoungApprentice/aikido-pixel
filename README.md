@@ -509,9 +509,10 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 92 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
-  correzioni e pose su R2. La Function sta in `web/functions/api/authoring/`, con le stesse rotte del server
+  correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in
+  `web/functions/api/authoring/`, con le stesse rotte del server
   di sviluppo e la verifica del token di Access davanti a chi scrive. Istruzioni: `docs/deploy.md`.
-- `npm test`: 146 test su 152 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+- `npm test`: 148 test su 154 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
   tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
   `refs/problemi_e_soluzioni.md` sezione 4.

@@ -61,6 +61,33 @@ Poi, in Settings → Variables del progetto Pages, due variabili (non segrete, m
 funziona anche quando non sa chi la autorizza sembra protetta e non lo è. Le letture restano aperte — spec e
 pose stanno in chiaro in un repository pubblico, proteggerle sarebbe teatro.
 
+## 3-bis. Senza Zero Trust: una parola d'ordine
+
+Zero Trust ha un piano gratuito e Access ci sta dentro, ma va comunque **attivato** sull'account, con un
+nome di team e una procedura di iscrizione. Se non vuoi passarci, c'è una strada che non richiede nessuna
+schermata nuova: un secret sul progetto Pages.
+
+| variabile | valore |
+|---|---|
+| `EDIT_TOKEN` | una parola d'ordine lunga, come secret (non come variabile in chiaro) |
+
+L'editor la chiede **dopo il primo rifiuto** (compare una casella accanto a "Salva") e la tiene nel browser.
+La precedenza nella Function è: Access se è configurato, altrimenti la parola d'ordine, altrimenti si
+rifiuta. Quindi il giorno che attivi Zero Trust e aggiungi `ACCESS_TEAM` e `ACCESS_AUD`, la parola d'ordine
+**smette di contare da sola**, senza toccare una riga.
+
+Che cosa è, e che cosa non è. È una serratura: tiene fuori chi passa, e per uno strumento che usa una persona
+sola su animazioni già pubbliche basta. Non è autenticazione:
+
+- è **una sola per tutti**: darla a un secondo istruttore e poi togliergliela vuol dire cambiarla a tutti;
+- **sta nel browser** di chi la usa e viaggia a ogni scrittura, mentre con Access nel browser c'è un cookie
+  di sessione che scade;
+- **non lascia traccia** di chi ha fatto cosa;
+- la porta `/edit` resta **aperta**: chi ci arriva vede il pannello, e si prende un 401 al primo salvataggio.
+
+Il confronto nella Function è sui digest, non sulle stringhe: una `===` esce al primo carattere diverso, e il
+tempo che ci mette racconta qualcosa.
+
 ## 4. Provare prima di pubblicare
 
 ```bash
@@ -69,8 +96,9 @@ npm run build
 npx wrangler pages dev dist          # serve dist + le Function, con un R2 locale
 ```
 
-In locale Access non c'è, quindi `ACCESS_TEAM`/`ACCESS_AUD` non sono configurate e le scritture vengono
-rifiutate: è il comportamento giusto, e si vede dal messaggio. Per correggere le pose davvero si usa `npx
+In locale Access non c'è: se non configuri né `ACCESS_*` né `EDIT_TOKEN`, le scritture vengono rifiutate, ed
+è il comportamento giusto (il messaggio lo dice).  Per provare la parola d'ordine: `npx wrangler pages dev
+dist --binding EDIT_TOKEN=prova`. Per correggere le pose davvero si usa `npx
 vite`, che ha il server di authoring e scrive nei file del progetto.
 
 La logica della Function è coperta dai test (`web/src/server/authoring.test.js`, dentro `npm test`): bucket
@@ -82,8 +110,8 @@ scaduto, di un altro team o manomesso non passa.
 | chi | cosa vede |
 |---|---|
 | chiunque, su `/` | il viewer, con tutte le animazioni, in sola lettura |
-| chiunque, che clicca "Editor pose" | la schermata di login di Access |
-| tu, dopo il login | l'editor che salva su R2 e compila |
+| chiunque, che clicca "Editor pose" | con Access, la schermata di login; con la parola d'ordine, l'editor, che pero' al primo salvataggio da' 401 |
+| tu, dopo il login (o con la parola d'ordine) | l'editor che salva su R2 e compila |
 | chiunque, se le Function non ci sono ancora | il viewer, e sulla porta «non c'è dove salvare le correzioni» |
 
 ## Due copie pubblicate

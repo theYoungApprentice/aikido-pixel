@@ -73,6 +73,16 @@ const call = async (path, { method = 'GET', body, jwt, e = env() } = {}) => {
   return { status: res.status, body: await res.json(), bucket: e.AUTHORING };
 };
 
+/** Come `call`, ma con la parola d'ordine al posto del token di Access. */
+const callWithToken = async (path, { method = 'GET', body, e = env() } = {}, editToken) => {
+  const headers = new Headers({ 'x-edit-token': editToken });
+  if (body) headers.set('content-type', 'application/json');
+  const request = new Request(`https://esempio/api/authoring/${path.join('/')}`,
+    { method, headers, body: body ? JSON.stringify(body) : undefined });
+  const res = await onRequest({ request, env: e, params: { path } });
+  return { status: res.status, body: await res.json(), bucket: e.AUTHORING };
+};
+
 describe('Function di authoring: leggere e' + ' scrivere su R2', () => {
   it('l\'elenco dice che cosa si puo\' aprire, con le spec che viaggiano col deploy', async () => {
     const { status, body } = await call(['list']);
@@ -107,16 +117,44 @@ describe('Function di authoring: leggere e' + ' scrivere su R2', () => {
     const { status, body } = await call(['move', 'tenkan', 'edits'],
       { method: 'PUT', body: { patch: { start: { tori: { hip: 0.7 } } } }, jwt: await token(), e });
     expect(status).toBe(503);
-    expect(body.error).toMatch(/non configurate/);
+    expect(body.error).toMatch(/manca sia Access/);
     expect(e.AUTHORING.store.size).toBe(0);
+  });
+
+  // ---------------------------------------------------------------- la serratura, per chi Access non ce l'ha
+  it('con EDIT_TOKEN si scrive con la parola d\'ordine, e solo con quella giusta', async () => {
+    const e = { AUTHORING: fakeBucket(), EDIT_TOKEN: 'parola-giusta' };
+    const corpo = { method: 'PUT', body: { patch: { start: { tori: { hip: 0.78 } } } }, e };
+    const senza = await call(['move', 'tenkan', 'edits'], corpo);
+    expect(senza.status).toBe(401);
+    expect(senza.body.error).toMatch(/serve la parola d'ordine/);
+
+    const sbagliata = await callWithToken(['move', 'tenkan', 'edits'], corpo, 'parola-sbagliata');
+    expect(sbagliata.status).toBe(403);
+    expect(e.AUTHORING.store.size).toBe(0);
+
+    const giusta = await callWithToken(['move', 'tenkan', 'edits'], corpo, 'parola-giusta');
+    expect(giusta.status).toBe(200);
+    expect(e.AUTHORING.store.has('authoring/move/tenkan.edits.json')).toBe(true);
+  });
+
+  it('con Access configurato la parola d\'ordine non conta piu\': vale solo il token', async () => {
+    const e = { AUTHORING: fakeBucket(), ACCESS_TEAM: TEAM, ACCESS_AUD: AUD, EDIT_TOKEN: 'parola-giusta' };
+    const corpo = { method: 'PUT', body: { patch: { start: { tori: { hip: 0.78 } } } }, e };
+    expect((await callWithToken(['move', 'tenkan', 'edits'], corpo, 'parola-giusta')).status).toBe(401);
+    expect((await call(['move', 'tenkan', 'edits'], { ...corpo, jwt: await token() })).status).toBe(200);
   });
 
   it('un token di un\'altra applicazione, scaduto o manomesso non passa', async () => {
     expect((await call(['move', 'tenkan', 'edits'], { method: 'PUT', body: { patch: { a: 1 } }, jwt: await token({ aud: 'un-altra-app' }) })).status).toBe(403);
     expect((await call(['move', 'tenkan', 'edits'], { method: 'PUT', body: { patch: { a: 1 } }, jwt: await token({ exp: Math.floor(Date.now() / 1000) - 10 }) })).status).toBe(401);
     expect((await call(['move', 'tenkan', 'edits'], { method: 'PUT', body: { patch: { a: 1 } }, jwt: await token({ iss: 'https://un-altro-team.cloudflareaccess.com' }) })).status).toBe(401);
-    const manomesso = (await token()).replace(/.$/, (c) => (c === 'A' ? 'B' : 'A'));
-    expect((await call(['move', 'tenkan', 'edits'], { method: 'PUT', body: { patch: { a: 1 } }, jwt: manomesso })).status).toBe(401);
+    const manomesso = (await token({ email: 'uno@dojo' })).split('.');
+    const altro = (await token({ email: 'due@dojo' })).split('.');
+    // Firma di un payload con quella di un altro: cambiare l'ULTIMO carattere della firma non basta, in
+    // base64url codifica due bit e spesso decodifica negli stessi byte (il test passava a giorni alterni).
+    const falso = `${altro[0]}.${altro[1]}.${manomesso[2]}`;
+    expect((await call(['move', 'tenkan', 'edits'], { method: 'PUT', body: { patch: { a: 1 } }, jwt: falso })).status).toBe(401);
   });
 
   it('con un token valido le correzioni si salvano, e svuotandole si cancellano', async () => {

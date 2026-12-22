@@ -19,10 +19,10 @@
 //     sovrappone, non si sostituisce.
 //
 // Le GET sono aperte: spec e pose stanno in chiaro in un repository pubblico, proteggerle sarebbe teatro.
-// Le scritture no: vedi src/server/access.js.
+// Le scritture no: vedi `verifyWriter` in src/server/access.js.
 import specs from './specs.generated.json';
 import { buildSpec, buildLog } from '../../../src/rig/build.js';
-import { verifyAccess } from '../../../src/server/access.js';
+import { verifyWriter } from '../../../src/server/access.js';
 
 const KINDS = ['combo', 'move', 'attack'];
 const SAFE_ID = /^[a-z0-9][a-z0-9.-]*$/i;
@@ -82,9 +82,9 @@ export async function onRequest({ request, env, params }) {
     return json({ error: 'tipo o id non validi' }, 400);
   }
 
-  // Da qui in giu' si scrive: prima si guarda chi e'.
+  // Da qui in giu' si scrive: prima si guarda chi e' (Access, o la parola d'ordine; vedi access.js).
   if (method !== 'GET') {
-    const who = await verifyAccess(request, env);
+    const who = await verifyWriter(request, env);
     if (!who.ok) return json({ error: who.reason }, who.status);
   }
 

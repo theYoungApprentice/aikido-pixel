@@ -20,11 +20,16 @@ compatibility_date = "2026-12-01"
 binding = "AUTHORING"
 bucket_name = "aikido-pixel-authoring"
 
-# Chi puo' scrivere. Senza queste due, la Function RIFIUTA ogni scrittura (vedi src/server/access.js):
-# un endpoint che scrive e che funziona anche quando non e' configurato sembra protetto e non lo e'.
+# Chi puo' scrivere. Senza nessuna delle due strade, la Function RIFIUTA ogni scrittura
+# (vedi `verifyWriter` in src/server/access.js): un endpoint che scrive e che funziona anche quando non e'
+# configurato sembra protetto e non lo e'.
+#
 #   ACCESS_TEAM  il nome del team Zero Trust: <team>.cloudflareaccess.com
 #   ACCESS_AUD   l'"Application Audience (AUD) Tag" dell'applicazione Access
-# Vanno messe nel pannello (Settings -> Variables), non qui: non sono segreti, ma cambiano col progetto.
+#   EDIT_TOKEN   in alternativa, per chi Zero Trust non ce l'ha: una parola d'ordine condivisa, da mettere
+#                come SECRET (non come variabile in chiaro). Vale solo se ACCESS_* non ci sono.
+#
+# Vanno messe nel pannello (Settings -> Variables and Secrets), non qui.
 [vars]
 # ACCESS_TEAM = "il-tuo-team"
 # ACCESS_AUD = "il-tag-aud-dell-applicazione"
