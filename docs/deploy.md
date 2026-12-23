@@ -96,6 +96,21 @@ npm run build
 npx wrangler pages dev dist          # serve dist + le Function, con un R2 locale
 ```
 
+**Prima di spingere una modifica alla Function, ricompilala con il bundler vero:**
+
+```bash
+npx wrangler@3.114.17 pages functions build --outfile /tmp/worker.js
+```
+
+Pages compila le Functions con il bundler di wrangler, che **non è quello del sito**: è un esbuild più
+vecchio, e non conosce tutto quello che Vite digerisce. Il deploy del 23 dicembre è fallito proprio lì, sugli
+*import attributes* di `skeleton.js` (`with { type: 'json' }`), e la versione precedente è rimasta pubblicata
+senza che il sito desse il minimo segno. Per questo la pipeline arriva alla Function **già impacchettata da
+Vite** (`npm run generate` → `pipeline.generated.js`): così il secondo bundler non deve negoziare niente.
+
+Una regola che vale oltre questo caso: *un deploy fallito lascia in piedi quello di prima, e il sito non te lo
+dice*. Se dopo un push non vedi la modifica, il primo posto da guardare è il log del deploy, non il codice.
+
 In locale Access non c'è: se non configuri né `ACCESS_*` né `EDIT_TOKEN`, le scritture vengono rifiutate, ed
 è il comportamento giusto (il messaggio lo dice).  Per provare la parola d'ordine: `npx wrangler pages dev
 dist --binding EDIT_TOKEN=prova`. Per correggere le pose davvero si usa `npx

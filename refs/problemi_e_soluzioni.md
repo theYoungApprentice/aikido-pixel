@@ -417,3 +417,40 @@ testa al file) e non diventa un controllo. Per farla diventare un controllo serv
 dal rig, come si e' fatto per gli assi della mano in `src/rig/handaxes.js`: la stessa famiglia di difetti della
 sezione 6, parametri ricavati dal corpo invece che assunti. Inventare la lunghezza del tallone per far tornare
 i numeri sarebbe il difetto, non la soluzione.
+
+## 10. Il deploy fallito che lascia il sito di prima, e non lo dice
+
+Primo tentativo di pubblicare l'editor su Cloudflare Pages. Il sito si vedeva, il bottone dell'editor no, e
+dalla pagina non c'era un solo indizio del perche': **il deploy era fallito e Pages continuava a servire la
+pubblicazione precedente**, quella in cui l'editor non c'era proprio. Mezz'ora passata a cercare nel codice
+una cosa che nel codice non c'era.
+
+Il guasto vero, nel log del deploy:
+
+    functions/api/authoring/[[path]].js
+      -> ../src/rig/skeleton.js:6:54: Expected ";" but found "with"
+         import toriBody from '../../../data/bodies/tori.json' with { type: 'json' };
+
+**Pages compila le Functions con un bundler diverso da quello del sito.** Il sito lo fa Vite; le Functions le
+fa il bundler dentro wrangler (3.114.17 al momento), il cui esbuild non conosce ancora gli import attributes.
+La stessa riga che Vite, Node 22 e vitest accettano senza fiatare, li' e' un errore di sintassi.
+
+L'attributo non si poteva togliere: senza `with { type: 'json' }` Node si rifiuta di importare un JSON, e
+`skeleton.js` lo usano il viewer, gli script da riga di comando e i test. Quindi non si e' toccato il
+sorgente: la pipeline la impacchetta **Vite**, che quella sintassi la capisce, e alla Function arriva un
+modulo ESM gia' risolto (`pipeline.generated.js`, 116 kB, zero import di JSON). E' la stessa forma delle spec
+dentro la Function: quello che il secondo bundler non puo' risolvere da solo glielo si mette dentro prima.
+
+Verificato come si deve, cioe' **con il bundler vero e la sua versione**, non per analogia:
+
+    npx wrangler@3.114.17 pages functions build --outfile /tmp/worker.js
+    -> Compiled Worker successfully
+
+Due cose imparate, buone anche fuori di qui:
+
+- **Due toolchain sullo stesso repository sono due compilatori diversi**, e il piu' vecchio decide. Se un
+  pezzo di codice attraversa il confine, va provato con tutti e due.
+- **Un deploy fallito non e' una pagina rotta: e' una pagina vecchia.** Quando una modifica pubblicata non si
+  vede, il primo posto da guardare e' il log del deploy, non il codice. Una cosa che sembra viva ed e' ferma
+  e' peggio di una cosa che non c'e', ed era gia' scritto in questo file a proposito del file delle pose che
+  `build:poses` non riscriveva.

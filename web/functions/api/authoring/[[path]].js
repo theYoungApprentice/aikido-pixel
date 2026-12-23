@@ -21,7 +21,9 @@
 // Le GET sono aperte: spec e pose stanno in chiaro in un repository pubblico, proteggerle sarebbe teatro.
 // Le scritture no: vedi `verifyWriter` in src/server/access.js.
 import specs from './specs.generated.json';
-import { buildSpec, buildLog } from '../../../src/rig/build.js';
+// Impacchettata da Vite (vite.function.config.js): il bundler delle Functions non capisce gli
+// import attributes che src/rig/skeleton.js usa per le misure dei corpi.
+import { buildSpec, buildLog } from './pipeline.generated.js';
 import { verifyWriter } from '../../../src/server/access.js';
 
 const KINDS = ['combo', 'move', 'attack'];

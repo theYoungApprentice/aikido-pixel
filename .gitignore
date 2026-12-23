@@ -2,6 +2,8 @@ web/node_modules/
 web/dist/
 # spec messe dentro la Function al momento del build: si rigenerano con scripts/bundle-specs.mjs
 web/functions/api/authoring/specs.generated.json
+# pipeline impacchettata da Vite per la Function: si rigenera con `npm run generate`
+web/functions/api/authoring/pipeline.generated.js
 __pycache__/
 .venv/
 video/

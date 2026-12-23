@@ -5,16 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "node scripts/bundle-specs.mjs && vite build",
+    "build": "npm run generate && vite build",
     "preview": "vite preview",
-    "test": "node scripts/bundle-specs.mjs && vitest run",
+    "test": "npm run generate && vitest run",
     "build:poses": "node scripts/build-poses.mjs",
     "check:pixel": "node scripts/check-pixel.mjs",
     "check:editor": "node scripts/check-editor.mjs",
     "build:site": "vite build --base=/aikido-pixel/app/ --outDir ../docs/app --emptyOutDir && node scripts/site-shots.mjs",
     "shot": "node scripts/shot.mjs",
     "audit:joints": "node scripts/audit-joints.mjs",
-    "audit:dof": "node scripts/audit-dof.mjs"
+    "audit:dof": "node scripts/audit-dof.mjs",
+    "generate": "node scripts/bundle-specs.mjs && vite build --config vite.function.config.js"
   },
   "dependencies": {
     "three": "0.187.0"
