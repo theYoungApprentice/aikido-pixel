@@ -626,10 +626,39 @@ export class PoseEditor {
    * browser di chi la usa. La si chiede quando serve, non prima: in sviluppo non serve affatto.
    */
   async apiWrite(path, { method = 'PUT', body } = {}) {
-    const headers = { 'content-type': 'application/json' };
+    const headers = { 'content-type': 'application/json', accept: 'application/json' };
     if (this.editToken) headers['x-edit-token'] = this.editToken;
-    const res = await fetch(`${API}/${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-    const data = await res.json().catch(() => ({}));
+    let res;
+    try {
+      // `redirect: 'manual'`: se Cloudflare Access dirotta la richiesta sulla pagina di login, il salto va
+      // su un altro dominio e seguirlo non porta da nessuna parte (si riceve l'HTML del login, o niente
+      // per via del CORS). Prima lo si seguiva: `res.json()` falliva, `data` restava vuoto e il pannello
+      // diceva "fallito: undefined", che e' il modo peggiore di dire "la sessione e' scaduta".
+      res = await fetch(`${API}/${path}`, {
+        method,
+        headers,
+        body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: 'manual',
+      });
+    } catch (e) {
+      this.authNeeded = false;
+      return { ok: false, status: 0, data: { error: `il server non ha risposto (${String(e?.message ?? e)})` } };
+    }
+    // Dirottato sul login: `manual` lo restituisce come risposta opaca (status 0), ma in locale o dietro un
+    // proxy puo' arrivare il 3xx vero.
+    if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) {
+      this.authNeeded = false; // non e' la parola d'ordine che manca: e' il cancello che non ti conosce
+      return {
+        ok: false,
+        status: res.status || 302,
+        data: { error: 'Cloudflare Access ha mandato la richiesta al login: qui la sessione non c\'e\' o e\' scaduta. Apri di nuovo /edit, fatti riconoscere e torna su questa pagina.' },
+      };
+    }
+    const data = await res.json().catch(() => ({
+      // Una risposta che non e' JSON a un indirizzo che risponde solo JSON: di solito e' la pagina di login
+      // o un 404 servito come HTML, cioe' la Function non c'e' su questo deploy.
+      error: `il server ha risposto HTTP ${res.status} ma non in JSON: l'indirizzo ${API}/${path} non e' arrivato alla Function (login davanti, oppure Function non pubblicata)`,
+    }));
     // 401/403: o la parola d'ordine non c'e', o e' sbagliata. Il pannello la chiede e si riprova a mano:
     // riprovare da soli con lo stesso segreto sbagliato non serve a niente.
     this.authNeeded = res.status === 401 || res.status === 403;

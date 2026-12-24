@@ -120,6 +120,39 @@ La logica della Function è coperta dai test (`web/src/server/authoring.test.js`
 R2 finto e token di Access **firmati davvero**, con la verifica che un token di un'altra applicazione,
 scaduto, di un altro team o manomesso non passa.
 
+## 5. «L'editor si apre ma non salva e non compila»
+
+Il pannello scrive il motivo del rifiuto nella sua riga di stato: premi *Salva* e **leggi quella riga**, è la
+risposta della Function parola per parola. Questa è la tabella:
+
+| messaggio nel pannello | che cosa manca |
+|---|---|
+| `ACCESS_TEAM e ACCESS_AUD non configurate…` | le due variabili non ci sono sull'ambiente **Production** (metterle su Preview non basta: sono due ambienti distinti) |
+| `token di un'altra applicazione` | `ACCESS_AUD` è l'AUD di un'altra applicazione Access |
+| `token emesso da un altro team (…)` | `ACCESS_TEAM` sbagliato: va il **solo nome**, non `nome.cloudflareaccess.com` |
+| `nessun token di Access: passa dalla porta /edit` | la richiesta non passa dal cancello: `api/authoring/*` non è fra i percorsi dell'applicazione |
+| `Cloudflare Access ha mandato la richiesta al login…` | la sessione è scaduta: riapri `/edit` |
+| `manca il binding R2 AUTHORING` | il binding del bucket |
+| `il server ha risposto HTTP 404 ma non in JSON` | la Function non è su questo deploy: guarda il log del build |
+
+Due controlli che si fanno da fuori, senza browser e senza cookie:
+
+```bash
+# il percorso dell'API è protetto? deve rispondere 302 verso <team>.cloudflareaccess.com
+curl -sD- -o /dev/null https://aikido-pixel.pages.dev/api/authoring/list | grep -i '^location'
+
+# la porta dell'editor è protetta? 200 vuol dire di NO
+curl -so /dev/null -w '%{http_code}\n' https://aikido-pixel.pages.dev/edit
+```
+
+Nell'URL di login che compare in `location:`, il parametro `kid=` è **l'AUD dell'applicazione che protegge
+quel percorso**: è il valore che deve stare in `ACCESS_AUD`, e si legge così senza entrare in Zero Trust.
+
+Se la porta `/edit` risponde 200 senza login, Access non la protegge e la porta non serve a niente: chi ci
+arriva entra nel viewer con il pannello, senza cookie, e si prende il rifiuto al primo salvataggio. Si
+rimedia aggiungendo `aikido-pixel.pages.dev/edit` alla **stessa** applicazione (stessa policy, stesso AUD),
+non creandone una seconda: due applicazioni sono due AUD, e la Function ne verifica uno solo.
+
 ## Che cosa succede a chi arriva
 
 | chi | cosa vede |
