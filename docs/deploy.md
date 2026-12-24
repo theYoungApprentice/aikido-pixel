@@ -122,8 +122,40 @@ scaduto, di un altro team o manomesso non passa.
 
 ## 5. «L'editor si apre ma non salva e non compila»
 
-Il pannello scrive il motivo del rifiuto nella sua riga di stato: premi *Salva* e **leggi quella riga**, è la
-risposta della Function parola per parola. Questa è la tabella:
+Prima di tutto, chiedilo al server — risponde a chiunque, anche senza login:
+
+```bash
+curl -s https://aikido-pixel.pages.dev/api/stato
+```
+
+```json
+{
+  "r2": true,
+  "accessTeam": "theyoungapprentice",
+  "accessAud": "408e22ea…",
+  "parolaDOrdine": false,
+  "scrive": "access",
+  "manca": []
+}
+```
+
+`manca` elenca in chiaro quello che non è configurato, e `scrive` dice chi è autorizzato a scrivere secondo
+la precedenza di `verifyWriter`: `nessuno` vuol dire che ogni salvataggio verrà rifiutato, qualunque cosa
+faccia il browser. Il pannello dell'editor interroga lo stesso indirizzo dopo un rifiuto e attacca la frase
+al messaggio, così la cosa da configurare si legge lì senza andarla a cercare.
+
+Quello che l'indirizzo **non** può sapere è se `ACCESS_AUD` è l'AUD *giusto*: lo stampa e basta. Si confronta
+con quello dell'applicazione che protegge davvero l'API, che si legge dall'URL di login (vedi sotto). Se
+differiscono, il login riesce e la scrittura viene comunque rifiutata con `token di un'altra applicazione`:
+è il caso più difficile da indovinare, perché tutto *sembra* funzionare.
+
+Se invece la risposta non è JSON, le Function non sono su questo deploy: guarda il log del build.
+
+`accessTeam` e `accessAud` sono esposti in chiaro di proposito: Cloudflare li mette già nell'URL di login di
+qualunque visitatore. Di `EDIT_TOKEN` si vede solo che c'è, mai il valore.
+
+Il pannello scrive comunque il motivo del rifiuto nella sua riga di stato, che è la risposta della Function
+parola per parola:
 
 | messaggio nel pannello | che cosa manca |
 |---|---|

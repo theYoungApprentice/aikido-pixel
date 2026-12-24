@@ -665,6 +665,24 @@ export class PoseEditor {
     return { ok: res.ok, status: res.status, data };
   }
 
+  /**
+   * Che cosa manca al server perche' una scrittura sia accettata, chiesto a lui (`/api/stato`, pubblico).
+   * Si usa SOLO dopo un rifiuto, per attaccare al messaggio la cosa da configurare invece del solo codice
+   * di errore: "non salva" non dice niente, "manca il binding R2 AUTHORING" dice dove andare.
+   * Se l'indirizzo non c'e' (server di sviluppo, deploy vecchio) non aggiunge niente e tace.
+   */
+  async serverMancante() {
+    try {
+      const res = await fetch(`${import.meta.env.BASE_URL}api/stato`,
+        { headers: { accept: 'application/json' }, redirect: 'manual' });
+      if (res.type === 'opaqueredirect' || !res.ok) return '';
+      const stato = await res.json();
+      return stato.manca?.length ? ` Sul server manca: ${stato.manca.join('; ')}.` : '';
+    } catch {
+      return '';
+    }
+  }
+
   /** La parola d'ordine, dal pannello: resta nel browser finche' non la si cambia. */
   setEditToken(value) {
     this.editToken = value.trim();
@@ -682,9 +700,13 @@ export class PoseEditor {
       method: 'PUT', body: this.edits,
     });
     this.saved = ok;
-    this.draw(ok
-      ? (data.removed ? 'Nessuna correzione: file rimosso.' : `Salvato in ${data.file}`)
-      : `Salvataggio fallito: ${data.error}`);
+    if (ok) {
+      this.draw(data.removed ? 'Nessuna correzione: file rimosso.' : `Salvato in ${data.file}`);
+      return;
+    }
+    this.draw(`Salvataggio fallito: ${data.error}`);
+    const manca = await this.serverMancante();
+    if (manca) this.draw(`Salvataggio fallito: ${data.error}${manca}`);
   }
 
   async build() {
@@ -696,7 +718,12 @@ export class PoseEditor {
     const { ok, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/build`, {
       method: 'POST', body: {},
     });
-    if (!ok) return this.draw(`Non compilato: ${data.error}`);
+    if (!ok) {
+      this.draw(`Non compilato: ${data.error}`);
+      const manca = await this.serverMancante();
+      if (manca) this.draw(`Non compilato: ${data.error}${manca}`);
+      return;
+    }
     this.buildLog = data.log;
     await this.onBuilt(this.entry?.key);
     this.draw(data.ok ? 'Compilato: nessuna regola violata' : 'Compilato, ma con violazioni (vedi il log)');
