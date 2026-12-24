@@ -2,6 +2,7 @@
 // (scripts/authoring-server.mjs), ma con R2 al posto del filesystem e la verifica del token di Access
 // davanti a chi scrive.
 //
+//   GET  /api/authoring/entra              -> 302 al viewer in editing, passando dal login se serve
 //   GET  /api/authoring/list                 -> { specs: [...] }  che cosa si puo' aprire o importare
 //   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, hasPoses }
 //   GET  /api/authoring/<tipo>/<id>/poses    -> { poses }   le pose compilate, quelle che il viewer mostra
@@ -46,11 +47,33 @@ async function specOf(bucket, kind, id) {
 }
 
 export async function onRequest({ request, env, params }) {
-  const bucket = env.AUTHORING;
-  if (!bucket) return json({ error: 'manca il binding R2 `AUTHORING` su questo progetto' }, 503);
-
   const parts = Array.isArray(params.path) ? params.path : (params.path ? [params.path] : []);
   const method = request.method;
+
+  // La porta dell'editor: sta DENTRO l'area protetta e rimbalza nel viewer in editing, portandosi dietro i
+  // parametri (tecnica e istante). Perche' qui e non in `edit.html`: Access protegge per percorso, e un
+  // file statico resta pubblico finche' non lo si aggiunge a mano all'applicazione — cosa che si dimentica,
+  // e allora la porta non autentica nessuno e il rifiuto arriva solo al primo salvataggio, dove sembra un
+  // guasto. Questo indirizzo invece e' protetto per costruzione: sta insieme a quelli che scrivono. Chi non
+  // ha la sessione finisce sul login e ci torna subito dopo, con il cookie in mano.
+  // Viene prima del controllo del bucket: la porta deve funzionare anche su un progetto configurato a
+  // meta', altrimenti l'unica strada per arrivare al pannello (e leggere che cosa manca) sarebbe chiusa.
+  if (method === 'GET' && parts.length === 1 && parts[0] === 'entra') {
+    const url = new URL(request.url);
+    const q = new URLSearchParams(url.search);
+    q.delete('edit');
+    q.set('edit', '1');
+    return new Response(null, {
+      status: 302,
+      headers: {
+        location: `${url.pathname.replace(/api\/authoring\/entra\/?$/, '')}?${q}`,
+        'cache-control': 'no-store',
+      },
+    });
+  }
+
+  const bucket = env.AUTHORING;
+  if (!bucket) return json({ error: 'manca il binding R2 `AUTHORING` su questo progetto' }, 503);
 
   // Elenco: serve al viewer per sapere se qui si puo' salvare, e all'editor per il menu "importa da".
   if (method === 'GET' && parts.length === 1 && parts[0] === 'list') {

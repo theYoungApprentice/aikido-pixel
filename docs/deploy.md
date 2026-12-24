@@ -42,11 +42,17 @@ Senza il binding la Function risponde 503 dicendo che manca, invece di rompersi.
 
 ## 3. Cloudflare Access
 
-In Zero Trust → Access → Applications, una applicazione **self-hosted** sul dominio del progetto, con
-**due percorsi**:
+In Zero Trust → Access → Applications, una applicazione **self-hosted** sul dominio del progetto, con un
+percorso solo:
 
-- `edit*` — la porta dell'editor (la stella copre sia `/edit` sia `/edit.html`)
-- `api/authoring/*` — gli endpoint
+- `api/authoring/*` — gli endpoint che scrivono, **e la porta dell'editor**
+
+La porta non è il file `edit.html`: quello è statico, e un file statico Access non lo guarda se non lo si
+aggiunge a mano all'applicazione. `edit.html` rimbalza su `api/authoring/entra`, che sta dentro l'area
+protetta e risponde con un salto al viewer in editing. Chi non ha la sessione finisce sul login e ci torna
+subito dopo, col cookie in mano; chi ce l'ha non si accorge del giro. Così la porta autentica davvero senza
+dipendere da una casella in più nella configurazione — che è esattamente quella che era rimasta vuota la
+prima volta, lasciando `/edit` aperta e il salvataggio rifiutato senza un perché visibile.
 
 Criterio: *Allow*, selettore *Emails*, con il tuo indirizzo. Tutto il resto del sito resta pubblico.
 
@@ -172,18 +178,18 @@ Due controlli che si fanno da fuori, senza browser e senza cookie:
 ```bash
 # il percorso dell'API è protetto? deve rispondere 302 verso <team>.cloudflareaccess.com
 curl -sD- -o /dev/null https://aikido-pixel.pages.dev/api/authoring/list | grep -i '^location'
-
-# la porta dell'editor è protetta? 200 vuol dire di NO
-curl -so /dev/null -w '%{http_code}\n' https://aikido-pixel.pages.dev/edit
 ```
 
 Nell'URL di login che compare in `location:`, il parametro `kid=` è **l'AUD dell'applicazione che protegge
 quel percorso**: è il valore che deve stare in `ACCESS_AUD`, e si legge così senza entrare in Zero Trust.
 
-Se la porta `/edit` risponde 200 senza login, Access non la protegge e la porta non serve a niente: chi ci
-arriva entra nel viewer con il pannello, senza cookie, e si prende il rifiuto al primo salvataggio. Si
-rimedia aggiungendo `aikido-pixel.pages.dev/edit` alla **stessa** applicazione (stessa policy, stesso AUD),
-non creandone una seconda: due applicazioni sono due AUD, e la Function ne verifica uno solo.
+```bash
+# la porta porta al login? deve rispondere 302 verso <team>.cloudflareaccess.com
+curl -sD- -o /dev/null https://aikido-pixel.pages.dev/api/authoring/entra | grep -i '^location'
+```
+
+Se risponde `302` verso `/?edit=1` invece che verso il login, Access non sta proteggendo `api/authoring/*`:
+la porta lascia passare chiunque e il rifiuto arriverà al primo salvataggio.
 
 ## Che cosa succede a chi arriva
 

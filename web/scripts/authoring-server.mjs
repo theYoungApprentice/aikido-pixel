@@ -90,6 +90,20 @@ export function authoringServer() {
         const url = new URL(req.url, 'http://localhost');
         if (!url.pathname.startsWith('/api/authoring')) return next();
         try {
+          // La porta dell'editor: un indirizzo che sta DENTRO l'area protetta e che rimbalza nel viewer in
+          // editing. Serve a farsi riconoscere prima di arrivare al pannello: `edit.html` e' un file
+          // statico, e un file statico Cloudflare Access non lo guarda se non glielo si dice percorso per
+          // percorso, mentre questo indirizzo e' protetto per forza, perche' sta insieme a quelli che
+          // scrivono. Qui in sviluppo non c'e' nessun cancello e il rimbalzo e' solo un giro in piu'.
+          if (req.method === 'GET' && url.pathname === '/api/authoring/entra') {
+            const q = new URLSearchParams(url.search);
+            q.delete('edit');
+            q.set('edit', '1');
+            res.statusCode = 302;
+            res.setHeader('location', `${url.pathname.replace(/api\/authoring\/entra$/, '')}?${q}`);
+            res.setHeader('cache-control', 'no-store');
+            return res.end();
+          }
           // Elenco di tutto quello che si puo' aprire o da cui si puo' pescare una posa: serve
           // all'editor per il menu "importa da", che e' il modo in cui un movimento base (tai sabaki,
           // un attore solo) finisce dentro una tecnica a due.

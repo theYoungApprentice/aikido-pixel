@@ -8,12 +8,16 @@
       La porta dell'editor. Non e' una seconda copia del viewer: e' una pagina di tre righe il cui unico
       lavoro e' FARSI AUTENTICARE, e poi passare la mano al viewer vero con `edit=1`.
 
-      Perche' serve una porta a parte: su Cloudflare, Access protegge per percorso. Gli endpoint che
-      scrivono (`/api/authoring/*`) sono protetti, ma un visitatore che arriva sulla pagina pubblica non ha
-      nessun cookie di Access, quindi una chiamata all'API verrebbe dirottata sul login e il viewer la
-      leggerebbe come "qui non si salva" (che per il pubblico e' la risposta giusta: sola lettura).
-      Chi ha l'autorizzazione passa di qui, Access gli chiede chi e', e da quel momento il cookie vale per
-      tutto il sito: le chiamate all'API arrivano a destinazione e l'editor funziona.
+      Come lo fa: non va dritta al viewer, passa per `api/authoring/entra`. Quell'indirizzo sta dentro
+      l'area che scrive, cioe' l'unica che Cloudflare Access protegge di sicuro, e risponde con un salto al
+      viewer in editing. Chi non ha la sessione viene mandato al login e ci torna subito dopo, col cookie in
+      mano; chi ce l'ha non si accorge del giro.
+
+      Perche' non basta questa pagina: Access protegge per PERCORSO, e questo e' un file statico come
+      `index.html`. Finche' non lo si aggiunge a mano all'applicazione resta pubblico, e allora la porta non
+      chiede niente a nessuno: si arriva al pannello senza cookie, e il rifiuto si scopre al primo
+      salvataggio, dove sembra un guasto del programma. Facendo il giro dall'API, invece, la porta
+      autentica davvero senza dipendere da una casella da riempire nella configurazione.
 
       Una copia dell'HTML del viewer, invece, sarebbe destinata a divergere dall'originale.
     -->
@@ -27,10 +31,11 @@
     <p>Apro l'editor…</p>
     <script type="module">
       // I parametri si portano dietro (tecnica e istante che si stavano guardando), e `replace` evita di
-      // lasciare la porta nella cronologia: il tasto indietro torna al viewer, non qui.
+      // lasciare la porta nella cronologia: il tasto indietro torna al viewer, non qui. L'indirizzo
+      // `api/authoring/entra` rimanda al viewer con `edit=1`, ma passando dal cancello.
       const q = new URLSearchParams(location.search);
-      q.set('edit', '1');
-      location.replace(`./?${q}`);
+      q.delete('edit');
+      location.replace(`./api/authoring/entra?${q}`);
     </script>
   </body>
 </html>

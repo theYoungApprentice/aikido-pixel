@@ -46,7 +46,13 @@ const pixel = new PixelPass(stage, { figurePx: Number(params.get('fig')) || 80 }
  */
 async function authoringDisponibile() {
   try {
-    const res = await fetch(`${API}/list`, { headers: { accept: 'application/json' } });
+    // `redirect: 'manual'`: dietro Cloudflare Access una richiesta senza sessione non riceve un errore,
+    // riceve un salto verso il login, che sta su un altro dominio. Seguirlo non serve (una fetch non puo'
+    // far comparire una schermata di login) e quello che torna non si distingue da "qui l'API non c'e'".
+    // Sono due situazioni opposte — "non ti conosco" e "non c'e' niente da conoscere" — e vanno dette
+    // diverse: la prima si risolve entrando dalla porta, la seconda no.
+    const res = await fetch(`${API}/list`, { headers: { accept: 'application/json' }, redirect: 'manual' });
+    if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) return 'login';
     if (!res.ok) return false;
     const data = await res.json();
     return Array.isArray(data.specs);
@@ -54,7 +60,9 @@ async function authoringDisponibile() {
     return false; // 404 servito come pagina HTML, oppure nessuna rete
   }
 }
-const authoring = await authoringDisponibile();
+/** `true` si salva, `'login'` si salverebbe ma Access non ci conosce, `false` qui non si salva. */
+const authoringStato = await authoringDisponibile();
+const authoring = authoringStato === true;
 
 /**
  * Le pose che il viewer mostra vengono dal bundle (vedi `animations` in catalog.js), quindi una correzione
@@ -394,9 +402,16 @@ if (pixelCheck.checked) pixel.enable();
 // pannello che non risponde. L'avviso sta in `startupNotice` e non direttamente nella riga, perche'
 // altrimenti sparirebbe al primo cambio di tecnica.
 if (params.get('edit') === '1' && !authoring) {
-  startupNotice = 'L\'editor delle pose non e\' disponibile qui: non c\'e\' dove salvare le correzioni. '
-    + 'Serve il server di authoring - `npx vite` nel progetto, oppure l\'autorizzazione sulla versione '
-    + 'pubblicata. Il visualizzatore funziona, in sola lettura.';
+  startupNotice = authoringStato === 'login'
+    // Qui si salverebbe, ma il cancello non ci conosce: di solito e' la sessione scaduta, oppure si e'
+    // arrivati scrivendo `?edit=1` a mano invece di passare dalla porta. Dire "non c'e' dove salvare"
+    // manderebbe a cercare un guasto che non c'e'.
+    ? `Per correggere le pose qui serve l'autorizzazione, e Cloudflare Access non ti riconosce: la `
+      + `sessione e' scaduta, oppure non sei passato dalla porta. Apri ${import.meta.env.BASE_URL}edit: `
+      + 'ti fa riconoscere e ti riporta qui gia\' in editing. Il visualizzatore funziona, in sola lettura.'
+    : 'L\'editor delle pose non e\' disponibile qui: non c\'e\' dove salvare le correzioni. '
+      + 'Serve il server di authoring - `npx vite` nel progetto, oppure l\'autorizzazione sulla versione '
+      + 'pubblicata. Il visualizzatore funziona, in sola lettura.';
   $('notice').textContent = startupNotice;
 }
 stage.start();
