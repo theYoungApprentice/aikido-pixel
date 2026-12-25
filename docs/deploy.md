@@ -191,6 +191,33 @@ curl -sD- -o /dev/null https://aikido-pixel.pages.dev/api/authoring/entra | grep
 Se risponde `302` verso `/?edit=1` invece che verso il login, Access non sta proteggendo `api/authoring/*`:
 la porta lascia passare chiunque e il rifiuto arriverà al primo salvataggio.
 
+## 6. Riportare in git quello che si è corretto dal sito
+
+Le correzioni fatte dall'editor pubblicato vivono su R2: è l'archivio giusto mentre si lavora, perché
+cambia spesso e non deve diventare venti commit per una mano di taglio. Ma la versione che conta è quella in
+git, e senza una strada di ritorno quel lavoro resterebbe prigioniero del bucket.
+
+```bash
+cd web
+node scripts/export-r2.mjs --secco     # dice che cosa porterebbe via, senza toccare niente
+node scripts/export-r2.mjs             # scrive in data/authoring/ e data/poses/
+git diff data/                         # il commit lo fai tu, dopo aver guardato
+```
+
+Lo script legge `GET /api/export`, che è **in sola lettura e aperta**, fuori da `api/authoring/*`: da lì
+esce esattamente quello che fra un commit sarà pubblico comunque, e così l'esportazione non ha bisogno né
+di un browser autenticato né delle credenziali di Cloudflare. Escono solo i prefissi `authoring/` e
+`poses/`; la traccia di diagnostica no, e scrivere da lì non si può in nessun caso (405).
+
+Il contenuto esce byte per byte come sta nel bucket: se l'esportazione riscrivesse il JSON a modo suo, ogni
+giro sembrerebbe una modifica e il diff smetterebbe di dire qualcosa. Lo script non committa e non cancella:
+scrive i file e dice che cosa è cambiato, perché è guardando il diff che si decide se una correzione va
+tenuta.
+
+Una spec **cominciata dall'editor** torna in git come file scritto a mano, mentre le altre in
+`data/authoring/` sono prodotte dai generatori in `web/scripts/authoring/`. Lo script la scrive e la elenca:
+sta a te decidere se tenerla così o darle un generatore.
+
 ## Che cosa succede a chi arriva
 
 | chi | cosa vede |
