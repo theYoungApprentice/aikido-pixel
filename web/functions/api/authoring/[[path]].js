@@ -46,6 +46,31 @@ async function specOf(bucket, kind, id) {
   return (await readJson(bucket, keySpec(kind, id))) ?? specs[`${kind}/${id}`] ?? null;
 }
 
+// --------------------------------------------------------------------------- traccia
+// Gli ultimi passaggi da qui, su R2, leggibili da `GET /api/stato`.
+//
+// Serve a una cosa sola: capire perché una scrittura non arriva, quando chi la prova e chi può guardare il
+// codice non sono la stessa persona. Senza, l'unica fonte è il racconto di chi ci ha provato («non salva»),
+// che non dice se la richiesta sia mai arrivata, se portasse il token di Access, né con che motivo sia stata
+// rifiutata. Con, bastano due righe per sapere a quale passo si ferma.
+//
+// Che cosa si scrive: istante, rotta, metodo, se c'era il token, esito e motivo del rifiuto. **Non**
+// l'email di chi entra (l'elenco è pubblico come il resto di `/api/stato`) e non il contenuto di quello che
+// si salva. Tenere solo gli ultimi passaggi è voluto: questa è una traccia per capire un guasto, non un
+// registro di chi ha fatto cosa.
+const DIAG_KEY = 'diag/ultimi.json';
+const DIAG_MAX = 20;
+async function traccia(bucket, evento) {
+  if (!bucket) return;
+  try {
+    const prima = (await readJson(bucket, DIAG_KEY)) ?? [];
+    const dopo = [{ quando: new Date().toISOString(), ...evento }, ...prima].slice(0, DIAG_MAX);
+    await bucket.put(DIAG_KEY, `${JSON.stringify(dopo, null, 2)}\n`);
+  } catch {
+    // Una traccia che fa fallire la richiesta che sta tracciando sarebbe peggio del guasto che cerca.
+  }
+}
+
 export async function onRequest({ request, env, params }) {
   const parts = Array.isArray(params.path) ? params.path : (params.path ? [params.path] : []);
   const method = request.method;
@@ -63,6 +88,7 @@ export async function onRequest({ request, env, params }) {
     const q = new URLSearchParams(url.search);
     q.delete('edit');
     q.set('edit', '1');
+    await traccia(env.AUTHORING, { rotta: 'entra', metodo: 'GET', token: !!request.headers.get('cf-access-jwt-assertion') });
     return new Response(null, {
       status: 302,
       headers: {
@@ -77,6 +103,7 @@ export async function onRequest({ request, env, params }) {
 
   // Elenco: serve al viewer per sapere se qui si puo' salvare, e all'editor per il menu "importa da".
   if (method === 'GET' && parts.length === 1 && parts[0] === 'list') {
+    await traccia(bucket, { rotta: 'list', metodo: 'GET', token: !!request.headers.get('cf-access-jwt-assertion') });
     const created = await bucket.list({ prefix: 'authoring/' });
     const fromR2 = new Set(created.objects
       .filter((o) => o.key.endsWith('.spec.json'))
@@ -110,6 +137,13 @@ export async function onRequest({ request, env, params }) {
   // Da qui in giu' si scrive: prima si guarda chi e' (Access, o la parola d'ordine; vedi access.js).
   if (method !== 'GET') {
     const who = await verifyWriter(request, env);
+    await traccia(bucket, {
+      rotta: `${kind}/${id}${sub ? `/${sub}` : ''}`,
+      metodo: method,
+      token: !!request.headers.get('cf-access-jwt-assertion'),
+      esito: who.ok ? 'autorizzato' : `rifiutato ${who.status}`,
+      motivo: who.ok ? null : who.reason,
+    });
     if (!who.ok) return json({ error: who.reason }, who.status);
   }
 

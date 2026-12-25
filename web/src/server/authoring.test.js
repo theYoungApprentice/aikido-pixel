@@ -13,6 +13,13 @@ const TEAM = 'dojo-musubi';
 const AUD = 'aud-di-prova';
 const env = () => ({ AUTHORING: fakeBucket(), ACCESS_TEAM: TEAM, ACCESS_AUD: AUD });
 
+/**
+ * Le chiavi di DATI nel bucket: tutto tranne la traccia di diagnostica. Un rifiuto non deve lasciare
+ * correzioni né pose, ma la traccia la scrive apposta (vedi `traccia` nella Function), e confondere le due
+ * cose farebbe passare per scrittura abusiva proprio la riga che spiega il rifiuto.
+ */
+const datiScritti = (bucket) => [...bucket.store.keys()].filter((k) => !k.startsWith('diag/'));
+
 /** Il minimo di R2 che la Function usa: get, put, delete, head, list. */
 function fakeBucket(initial = {}) {
   const store = new Map(Object.entries(initial));
@@ -118,7 +125,11 @@ describe('Function di authoring: leggere e' + ' scrivere su R2', () => {
       { method: 'PUT', body: { patch: { start: { tori: { hip: 0.7 } } } }, jwt: await token(), e });
     expect(status).toBe(503);
     expect(body.error).toMatch(/manca sia Access/);
-    expect(e.AUTHORING.store.size).toBe(0);
+    expect(datiScritti(e.AUTHORING)).toEqual([]);
+    // Il rifiuto non lascia dati, ma lascia la traccia: e' lei a dire perche', quando a provare e' uno e a
+    // guardare il codice e' un altro.
+    const traccia = JSON.parse(e.AUTHORING.store.get('diag/ultimi.json'));
+    expect(traccia[0]).toMatchObject({ rotta: 'move/tenkan/edits', metodo: 'PUT', esito: 'rifiutato 503' });
   });
 
   // ---------------------------------------------------------------- la serratura, per chi Access non ce l'ha
@@ -131,7 +142,7 @@ describe('Function di authoring: leggere e' + ' scrivere su R2', () => {
 
     const sbagliata = await callWithToken(['move', 'tenkan', 'edits'], corpo, 'parola-sbagliata');
     expect(sbagliata.status).toBe(403);
-    expect(e.AUTHORING.store.size).toBe(0);
+    expect(datiScritti(e.AUTHORING)).toEqual([]);
 
     const giusta = await callWithToken(['move', 'tenkan', 'edits'], corpo, 'parola-giusta');
     expect(giusta.status).toBe(200);

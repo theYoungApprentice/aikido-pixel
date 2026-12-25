@@ -6,7 +6,11 @@
 // leggere una riga di stato: un giro che richiede il browser di chi è autorizzato. Qui la stessa risposta
 // si ottiene con una richiesta sola, da chiunque, anche prima di aver fatto il login.
 //
-//   GET /api/stato -> { r2, accessTeam, accessAud, parolaDOrdine, scrive, manca: [...] }
+//   GET /api/stato -> { r2, accessTeam, accessAud, parolaDOrdine, scrive, manca: [...], ultimi: [...] }
+//
+// `ultimi` sono gli ultimi passaggi dall'API (vedi `traccia` in api/authoring/[[path]].js): istante, rotta,
+// metodo, se la richiesta portava il token di Access, esito e motivo del rifiuto. Nessuna email e nessun
+// contenuto: serve a sapere a che passo si ferma una scrittura, non a tenere il conto di chi fa cosa.
 //
 // Che cosa si espone, e perché si può:
 //   - `accessTeam` e `accessAud` in chiaro: NON sono segreti. Cloudflare Access li mette nell'URL di login
@@ -33,6 +37,17 @@ export async function onRequest({ env }) {
       : 'come autorizzare chi scrive: o ACCESS_TEAM + ACCESS_AUD (Cloudflare Access), o EDIT_TOKEN (parola d\'ordine)');
   }
 
+  // Gli ultimi passaggi dall'API (vedi `traccia` in api/authoring/[[path]].js): dicono se una richiesta è
+  // arrivata, se portava il token di Access e con che motivo è stata rifiutata. È la differenza fra
+  // «non salva» e «la PUT è arrivata alle 19:42 senza token».
+  let ultimi = null;
+  try {
+    const obj = env.AUTHORING ? await env.AUTHORING.get('diag/ultimi.json') : null;
+    ultimi = obj ? await obj.json() : [];
+  } catch {
+    ultimi = null; // il bucket c'è ma non si legge: non è qui che lo si fa notare
+  }
+
   return new Response(`${JSON.stringify({
     r2: !!env.AUTHORING,
     accessTeam: team,
@@ -41,6 +56,7 @@ export async function onRequest({ env }) {
     // Chi può scrivere, secondo la precedenza di `verifyWriter`.
     scrive: access ? 'access' : (parola ? 'parola d\'ordine' : 'nessuno'),
     manca,
+    ultimi,
   }, null, 2)}\n`, {
     headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
   });
