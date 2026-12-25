@@ -104,6 +104,12 @@ export function authoringServer() {
             res.setHeader('cache-control', 'no-store');
             return res.end();
           }
+          if (req.method === 'GET' && url.pathname === '/api/authoring/nota') {
+            // Un appunto dal pannello (vedi la Function): qui in sviluppo non c'e' niente da diagnosticare
+            // a distanza, ma la rotta deve esistere lo stesso, se no l'editor si prende un 404 dove sul
+            // sito pubblicato ottiene una risposta.
+            return send(res, 200, { ok: true });
+          }
           // Elenco di tutto quello che si puo' aprire o da cui si puo' pescare una posa: serve
           // all'editor per il menu "importa da", che e' il modo in cui un movimento base (tai sabaki,
           // un attore solo) finisce dentro una tecnica a due.

@@ -3,6 +3,7 @@
 // davanti a chi scrive.
 //
 //   GET  /api/authoring/entra              -> 302 al viewer in editing, passando dal login se serve
+//   GET  /api/authoring/nota?m=...         <- un appunto dal pannello, finisce nella traccia
 //   GET  /api/authoring/list                 -> { specs: [...] }  che cosa si puo' aprire o importare
 //   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, hasPoses }
 //   GET  /api/authoring/<tipo>/<id>/poses    -> { poses }   le pose compilate, quelle che il viewer mostra
@@ -96,6 +97,24 @@ export async function onRequest({ request, env, params }) {
         'cache-control': 'no-store',
       },
     });
+  }
+
+  // Una nota dal browser: quello che il pannello sta per fare, o il motivo per cui non gli riesce.
+  //
+  // Perche' serve: la traccia vede solo le richieste che ARRIVANO. Se una scrittura non arriva — il
+  // cancello la respinge senza inoltrarla, la rete cade, il bottone non esegue — dal server quel tentativo
+  // non si distingue dal non aver premuto niente, e si finisce a chiedere a chi ha il browser di leggere
+  // messaggi e riferirli. Questa e' una GET, cioe' passa dove una PUT verrebbe fermata, e sta DENTRO l'area
+  // protetta: se compare nella traccia, il browser di chi e' autorizzato e' arrivato fin qui.
+  if (method === 'GET' && parts.length === 1 && parts[0] === 'nota') {
+    const m = new URL(request.url).searchParams.get('m') ?? '';
+    await traccia(env.AUTHORING, {
+      rotta: 'nota',
+      metodo: 'GET',
+      token: !!request.headers.get('cf-access-jwt-assertion'),
+      nota: m.slice(0, 300), // tagliata: e' un appunto per capire un guasto, non un posto dove scrivere
+    });
+    return json({ ok: true });
   }
 
   const bucket = env.AUTHORING;

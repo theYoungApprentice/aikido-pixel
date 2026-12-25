@@ -166,6 +166,10 @@ export class PoseEditor {
     }
     this.recompile();
     this.draw(`Spec caricata: ${this.spec.keyframes.length} keyframe.`);
+    // Nella traccia: il pannello e' arrivato in fondo all'apertura, quindi i bottoni ci sono. Senza questa
+    // riga, un pannello aperto a meta' e un pannello completo i cui bottoni non rispondono si somigliano
+    // troppo, e si perde tempo a cercare il guasto nel posto sbagliato.
+    this.nota(`editor aperto: ${this.entry.kind}/${this.entry.id}, ${this.spec.keyframes.length} keyframe`);
   }
 
   /** Spec fusa (generata + correzioni) e sua compilazione; aggiorna player, maniglie e pannello. */
@@ -683,6 +687,20 @@ export class PoseEditor {
     }
   }
 
+  /**
+   * Un appunto al server, che finisce nella traccia leggibile da `/api/stato`: che cosa si e' premuto e,
+   * se non riesce, perche'. E' una GET, quindi arriva anche dove una scrittura verrebbe fermata dal
+   * cancello — ed e' proprio nei casi in cui la scrittura non arriva che serve sapere che il tentativo
+   * c'e' stato: dal server, un salvataggio respinto prima di entrare e un bottone mai premuto sono la
+   * stessa cosa, cioe' niente. Non attende e non fallisce: se non c'e' nessuno ad ascoltare, pazienza.
+   */
+  nota(m) {
+    try {
+      fetch(`${API}/nota?m=${encodeURIComponent(m.slice(0, 280))}`,
+        { headers: { accept: 'application/json' }, redirect: 'manual' }).catch(() => {});
+    } catch { /* niente rete: l'appunto e' un di piu', non deve mai essere un ostacolo */ }
+  }
+
   /** La parola d'ordine, dal pannello: resta nel browser finche' non la si cambia. */
   setEditToken(value) {
     this.editToken = value.trim();
@@ -696,7 +714,8 @@ export class PoseEditor {
 
   async save() {
     this.draw('Salvo…');
-    const { ok, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/edits`, {
+    this.nota('Salva premuto');
+    const { ok, status, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/edits`, {
       method: 'PUT', body: this.edits,
     });
     this.saved = ok;
@@ -705,21 +724,30 @@ export class PoseEditor {
       return;
     }
     this.draw(`Salvataggio fallito: ${data.error}`);
+    this.nota(`Salva fallito (HTTP ${status}): ${data.error}`);
     const manca = await this.serverMancante();
     if (manca) this.draw(`Salvataggio fallito: ${data.error}${manca}`);
   }
 
   async build() {
-    if (!this.entry) return;
+    // Senza una voce aperta non c'e' niente da compilare. Lo si dice: un bottone che non fa niente e non
+    // spiega perche' e' indistinguibile da un bottone rotto.
+    if (!this.entry) {
+      this.nota('Compila premuto senza una voce aperta');
+      this.draw('Non c\'e\' una voce aperta da compilare.');
+      return;
+    }
     this.draw('Compilo…');
+    this.nota('Compila premuto');
     // Si compila QUESTA voce, non tutte: e' quella che hai corretto. Il server scrive anche se ci sono
     // violazioni (altrimenti la correzione non arriverebbe mai al viewer e si continuerebbe a vedere la
     // versione vecchia senza capire perche'); le violazioni restano scritte nel log qui sotto.
-    const { ok, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/build`, {
+    const { ok, status, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/build`, {
       method: 'POST', body: {},
     });
     if (!ok) {
       this.draw(`Non compilato: ${data.error}`);
+      this.nota(`Compila fallito (HTTP ${status}): ${data.error}`);
       const manca = await this.serverMancante();
       if (manca) this.draw(`Non compilato: ${data.error}${manca}`);
       return;
