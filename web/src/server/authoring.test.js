@@ -8,6 +8,10 @@
 // non c'e' e l'import fallisce.
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { onRequest } from '../../functions/api/authoring/[[path]].js';
+// Le spec del deploy e il motore di compilazione: qui servono per produrre pose VERE da mandare
+// alla rotta che le scrive, com'e' nel browser di chi corregge.
+import specs from '../../functions/api/authoring/specs.generated.json' with { type: 'json' };
+import { buildSpec } from '../rig/build.js';
 
 const TEAM = 'dojo-musubi';
 const AUD = 'aud-di-prova';
@@ -182,23 +186,45 @@ describe('Function di authoring: leggere e' + ' scrivere su R2', () => {
     expect(e.AUTHORING.store.has('authoring/move/tenkan.edits.json')).toBe(false);
   });
 
-  // ---------------------------------------------------------------- compilare
-  it('"Compila" compila la voce con le sue correzioni e scrive le pose su R2', async () => {
+  // ---------------------------------------------------------------- le pose compilate
+  it('le pose compilate dal browser vengono validate e scritte su R2', async () => {
     const e = env();
     const jwt = await token();
-    await call(['move', 'tenkan', 'edits'], { method: 'PUT', body: { patch: { start: { tori: { hip: 0.78 } } } }, jwt, e });
-    const { status, body } = await call(['move', 'tenkan', 'build'], { method: 'POST', jwt, e });
+    // Le pose arrivano gia' fatte: qui dentro la Function non compila piu' niente. Il motore e' lo stesso
+    // che gira nel browser (src/rig/build.js), e qui lo si usa per produrre un'animazione vera invece di
+    // un oggetto inventato: una validazione provata su dati finti non dice niente.
+    const out = buildSpec(specs['move/tenkan']);
+    expect(out.anim).toBeTruthy();
+
+    const { status, body } = await call(['move', 'tenkan', 'poses'], { method: 'PUT', body: out.anim, jwt, e });
     expect(status).toBe(200);
     expect(body.log).toMatch(/OK tenkan -> poses\/move\/tenkan\.json/);
-    expect(body.log).toMatch(/1 keyframe corretti/);
     const poses = JSON.parse(e.AUTHORING.store.get('poses/move/tenkan.json'));
     expect(poses.keyframes).toHaveLength(4);
-    expect(poses.keyframes[0].tori.joints.pelvis[1]).toBeLessThan(0.82);
+
+    // Un'animazione malformata non entra: una volta scritta, il viewer non partirebbe piu' e il guasto si
+    // vedrebbe lontano da qui.
+    const rotte = await call(['move', 'tenkan', 'poses'],
+      { method: 'PUT', body: { ...out.anim, keyframes: [{ t: 0 }] }, jwt, e });
+    expect(rotte.status).toBe(400);
+    expect(rotte.body.error).toMatch(/pose non valide/);
+
+    // E nemmeno le pose di un'altra voce all'indirizzo sbagliato.
+    const altrove = await call(['move', 'kaiten', 'poses'], { method: 'PUT', body: out.anim, jwt, e });
+    expect(altrove.status).toBe(400);
+    expect(altrove.body.error).toMatch(/le pose dicono tenkan/);
 
     // E da li' il viewer se le fa mandare.
     const lette = await call(['move', 'tenkan', 'poses'], { e });
     expect(lette.status).toBe(200);
     expect(lette.body.poses.keyframes).toHaveLength(4);
+  });
+
+  it('compilare sul server non si puo\' piu\', e lo dice invece di starci 44 secondi', async () => {
+    const e = env();
+    const { status, body } = await call(['move', 'tenkan', 'build'], { method: 'POST', jwt: await token(), e });
+    expect(status).toBe(410);
+    expect(body.error).toMatch(/PUT \.\.\.\/poses/);
   });
 
   it('senza pose su R2 il viewer non trova niente, e tiene quelle del bundle', async () => {

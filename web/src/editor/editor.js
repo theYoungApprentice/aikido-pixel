@@ -740,13 +740,28 @@ export class PoseEditor {
       this.draw('Non c\'e\' una voce aperta da compilare.');
       return;
     }
-    this.draw('Compilo…');
+    // Le pose sono gia' compilate: sono quelle che stai guardando. L'editor ricompila keyframe per
+    // keyframe mentre si corregge (vedi compileFrom), quindi quando la fila e' finita `this.anim` E' il
+    // risultato. Mandare la spec al server perche' rifaccia lo stesso calcolo costerebbe 44 secondi di CPU
+    // per l'ikkyo — piu' di quanti una Function di Cloudflare ne abbia — e darebbe lo stesso identico
+    // risultato: stesso motore, stessi dati.
+    if (this.pending) {
+      this.draw(`Sto ancora compilando le pose: ne mancano ${this.pending}. Riprova quando ha finito.`);
+      return;
+    }
+    if (!this.anim) {
+      this.draw('Non c\'e\' un\'animazione compilata da mandare: guarda gli errori qui sotto.');
+      return;
+    }
+    this.draw('Mando le pose…');
     this.nota('Compila premuto');
-    // Si compila QUESTA voce, non tutte: e' quella che hai corretto. Il server scrive anche se ci sono
-    // violazioni (altrimenti la correzione non arriverebbe mai al viewer e si continuerebbe a vedere la
-    // versione vecchia senza capire perche'); le violazioni restano scritte nel log qui sotto.
-    const { ok, status, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/build`, {
-      method: 'POST', body: {},
+    // Le regole delle fasi si guardano prima di mandare, perche' il server non compila piu' e quindi non
+    // puo' dirlo lui. Si manda lo stesso, anche con le violazioni: altrimenti la correzione appena fatta
+    // non arriverebbe mai al viewer e si vedrebbe la versione vecchia senza capire perche'. Le violazioni
+    // restano scritte nel log qui sotto.
+    this.violations = checkInvariants(this.anim);
+    const { ok, status, data } = await this.apiWrite(`${this.entry.kind}/${encodeURIComponent(this.entry.id)}/poses`, {
+      method: 'PUT', body: this.anim,
     });
     if (!ok) {
       this.draw(`Non compilato: ${data.error}`);
@@ -755,9 +770,20 @@ export class PoseEditor {
       if (manca) this.draw(`Non compilato: ${data.error}${manca}`);
       return;
     }
-    this.buildLog = data.log;
+    // Il log dice che cosa e' stato scritto e che cosa non torna nelle regole. Gli avvisi geometrici
+    // (polso fuori portata, prese, gambe incrociate, tatami, compenetrazioni) non ci sono: li calcola
+    // `buildSpec`, cioe' un'altra passata completa sul motore, e si prendono con `npm run build:poses`,
+    // che compila tutto e li stampa. Meglio dire che mancano che farli credere assenti.
+    this.buildLog = [
+      ...(this.orphans ?? []).map((k) => `  AVVISO correzione orfana '${k}': il keyframe non c'e' piu' nella spec`),
+      ...this.violations.map((v) => `  VIOLAZIONE ${v.phase ?? 'globale'}/${v.rule}: ${v.message}`),
+      data.log ?? `OK ${this.anim.id}`,
+      '  (gli avvisi di geometria si vedono con `npm run build:poses`)',
+    ].join('\n');
     await this.onBuilt(this.entry?.key);
-    this.draw(data.ok ? 'Compilato: nessuna regola violata' : 'Compilato, ma con violazioni (vedi il log)');
+    this.draw(this.violations.length
+      ? `Pose scritte, ma con ${this.violations.length} violazioni (vedi il log)`
+      : 'Pose scritte: nessuna regola violata');
   }
 
   verifyRules() {

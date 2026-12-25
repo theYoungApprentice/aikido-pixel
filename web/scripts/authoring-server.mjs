@@ -5,7 +5,7 @@
 //   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, hasPoses }  spec generata + correzioni
 //   GET  /api/authoring/<tipo>/<id>/poses    -> { poses }   le pose compilate, quelle che il viewer mostra
 //   POST /api/authoring/<tipo>/<id>          <- corpo JSON, crea una spec che non esiste (mai sovrascrive)
-//   POST /api/authoring/<tipo>/<id>/build    -> compila QUESTA voce e scrive le sue pose, con il log
+//   PUT  /api/authoring/<tipo>/<id>/poses    <- le pose compilate dal browser: si validano e si scrivono
 //   PUT  /api/authoring/<tipo>/<id>/edits    <- corpo JSON, scrive <id>.edits.json (o lo cancella se vuoto)
 //
 // `<id>` e' ripulito (niente `/`, `..`, estensioni) prima di finire in un percorso: il server di
@@ -15,7 +15,7 @@ import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { applyEdits } from '../src/rig/edits.js';
-import { buildSpec, buildLog } from '../src/rig/build.js';
+import { validateAnimation } from '../src/rig/build.js';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const webDir = join(here, '..');
@@ -56,30 +56,6 @@ function paths(kind, id) {
 }
 
 const readJson = (file) => (existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : null);
-
-/**
- * Compila UNA voce e scrive le sue pose, con lo stesso motore della riga di comando (src/rig/build.js).
- *
- * Una sola, non tutte: hai corretto una tecnica, ricompilarne nove e' piu' lento e mescola nel log avvisi
- * che non c'entrano. La riga di comando (`npm run build:poses`) continua a farle tutte, perche' li' serve.
- *
- * Scrive sempre, anche con le violazioni (il `--force` della riga di comando): altrimenti una correzione
- * non arriverebbe mai al viewer e si continuerebbe a vedere la versione vecchia senza capire perche'. Le
- * violazioni restano scritte nel log.
- */
-function buildOne(p) {
-  const spec = readJson(p.spec);
-  if (!spec) return { ok: false, code: 404, log: `ERRORE: spec assente ${p.kind}/${p.id}` };
-  const out = buildSpec(spec, { edits: readJson(p.edits) });
-  const log = buildLog(spec.id, out, { forced: true });
-  if (out.anim) {
-    const dir = dirname(p.poses);
-    if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
-    writeFileSync(p.poses, `${JSON.stringify(out.anim, null, 2)}\n`);
-    log.push(`OK ${spec.id} -> ${p.poses}`);
-  }
-  return { ok: out.ok, code: out.ok ? 0 : 1, log: log.join('\n') };
-}
 
 export function authoringServer() {
   return {
@@ -170,8 +146,29 @@ export function authoringServer() {
             if (!existsSync(p.poses)) return send(res, 404, { error: `pose non compilate: ${p.kind}/${p.id}` });
             return send(res, 200, { kind: p.kind, id: p.id, poses: readJson(p.poses) });
           }
+          // Le pose compilate dal browser. La stessa rotta della Function, con la stessa validazione: in
+          // sviluppo il motore ci sarebbe anche qui, ma due strade diverse per la stessa azione sono
+          // esattamente il difetto che ha tenuto fermo l'editor due giorni.
+          if (req.method === 'PUT' && m[3] === '/poses') {
+            const anim = JSON.parse(await readBody(req));
+            if (anim?.id !== p.id) {
+              return send(res, 400, { error: `le pose dicono ${anim?.id}, l'indirizzo dice ${p.id}` });
+            }
+            const errors = validateAnimation(anim);
+            if (errors.length) {
+              return send(res, 400, { error: `pose non valide: ${errors.slice(0, 3).join('; ')}` });
+            }
+            const dir = dirname(p.poses);
+            if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
+            writeFileSync(p.poses, `${JSON.stringify(anim, null, 2)}\n`);
+            return send(res, 200, { written: true, file: p.poses, log: `OK ${anim.id} -> ${p.poses}` });
+          }
           if (req.method === 'POST' && m[3] === '/build') {
-            return send(res, 200, buildOne(p));
+            // Compilare qui funzionerebbe (nessun limite di tempo), ma sul sito pubblicato no: 44 secondi
+            // di calcolo per l'ikkyo, piu' di quanti una Function ne abbia. Una sola strada per tutti e
+            // due, quindi, e il motore completo resta dov'e' utile: `npm run build:poses`, che compila
+            // tutto e stampa ogni avviso.
+            return send(res, 410, { error: 'qui non si compila: le pose gia\' compilate si mandano con PUT .../poses' });
           }
           if (req.method === 'PUT' && m[3] === '/edits') {
             const edits = JSON.parse(await readBody(req));

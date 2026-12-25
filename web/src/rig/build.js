@@ -18,6 +18,10 @@ import { resolveGrip, gripGap } from './grip.js';
 import { animationPenetrations } from './collision.js';
 import { sample } from '../anim/player.js';
 
+// Riesportata per chi importa questo modulo gia' impacchettato (la Function su Pages, che non puo'
+// importare schema.js da sola: tira dentro skeleton.js, e quello importa JSON con gli import attributes).
+export { validateAnimation } from './schema.js';
+
 const REACH_WARN = 0.03; // m: oltre, il polso non arriva al bersaglio
 const GRIP_WARN = 0.03; // m: oltre, il palmo non appoggia sull'arto afferrato
 const STANCE_MIN = 0.06; // m: sotto, le caviglie sono in linea o incrociate

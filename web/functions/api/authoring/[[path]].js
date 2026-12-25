@@ -7,9 +7,12 @@
 //   GET  /api/authoring/list                 -> { specs: [...] }  che cosa si puo' aprire o importare
 //   GET  /api/authoring/<tipo>/<id>          -> { spec, edits, hasPoses }
 //   GET  /api/authoring/<tipo>/<id>/poses    -> { poses }   le pose compilate, quelle che il viewer mostra
+//   PUT  /api/authoring/<tipo>/<id>/poses    <- le pose compilate dal browser: si validano e si scrivono
 //   POST /api/authoring/<tipo>/<id>          <- crea una spec che non esiste (mai sovrascrive)
-//   POST /api/authoring/<tipo>/<id>/build    -> compila QUESTA voce, scrive le pose, torna il log
 //   PUT  /api/authoring/<tipo>/<id>/edits    <- scrive le correzioni (o le cancella, se vuote)
+//
+// Qui NON si compila: vedi la rotta `build`. Compilare una tecnica costa piu' tempo di quanto una Function
+// ne abbia, e il browser l'ha gia' fatto per mostrare l'anteprima.
 //
 // Che cosa sta dove, e perche':
 //   - le SPEC generate viaggiano col deploy (specs.generated.json, vedi scripts/bundle-specs.mjs): sono
@@ -25,7 +28,7 @@
 import specs from './specs.generated.json';
 // Impacchettata da Vite (vite.function.config.js): il bundler delle Functions non capisce gli
 // import attributes che src/rig/skeleton.js usa per le misure dei corpi.
-import { buildSpec, buildLog } from './pipeline.generated.js';
+import { validateAnimation } from './pipeline.generated.js';
 // Niente JSON e niente sintassi da negoziare: questo modulo il bundler delle Functions lo digerisce.
 import { applyEdits } from '../../../src/rig/edits.js';
 import { verifyWriter } from '../../../src/server/access.js';
@@ -222,18 +225,29 @@ export async function onRequest({ request, env, params }) {
     return json({ saved: true, file: keyEdits(kind, id) });
   }
 
-  if (method === 'POST' && sub === 'build') {
-    const spec = await specOf(bucket, kind, id);
-    if (!spec) return json({ error: `spec assente: ${kind}/${id}` }, 404);
-    const out = buildSpec(spec, { edits: await readJson(bucket, keyEdits(kind, id)) });
-    const log = buildLog(spec.id, out, { forced: true });
-    if (out.anim) {
-      // Si scrive anche con le violazioni, come in sviluppo: altrimenti la correzione appena fatta non
-      // arriverebbe mai al viewer e si vedrebbe la versione vecchia senza capire perche'.
-      await bucket.put(keyPoses(kind, id), `${JSON.stringify(out.anim, null, 2)}\n`);
-      log.push(`OK ${spec.id} -> ${keyPoses(kind, id)}`);
+  // Le pose compilate dal browser: si scrivono dopo averle validate. Il calcolo l'ha fatto chi corregge,
+  // sulla sua macchina, e sono quelle che ha davanti agli occhi mentre preme "Compila".
+  if (method === 'PUT' && sub === 'poses') {
+    const anim = await request.json();
+    if (anim?.id !== id) {
+      return json({ error: `le pose dicono ${anim?.id}, l'indirizzo dice ${id}` }, 400);
     }
-    return json({ ok: out.ok, code: out.ok ? 0 : 1, log: log.join('\n') });
+    // Validate, non fidate: chi scrive e' autorizzato, ma un'animazione malformata rotta nel bundle del
+    // viewer si vedrebbe solo dopo, come un viewer che non parte.
+    const errors = validateAnimation(anim);
+    if (errors.length) {
+      return json({ error: `pose non valide: ${errors.slice(0, 3).join('; ')}` }, 400);
+    }
+    await bucket.put(keyPoses(kind, id), `${JSON.stringify(anim, null, 2)}\n`);
+    return json({ written: true, file: keyPoses(kind, id), log: `OK ${anim.id} -> ${keyPoses(kind, id)}` });
+  }
+
+  if (method === 'POST' && sub === 'build') {
+    // Qui non si compila, e non e' una scelta di stile: compilare l'ikkyo costa 44 secondi di calcolo
+    // (misurati sul motore vero), e una Function non ne ha cosi' tanti — verrebbe uccisa a meta', senza un
+    // errore che spieghi niente. Le pose le ha gia' compilate il browser per l'anteprima, cioe' sono
+    // esattamente quelle che chi corregge sta guardando: si mandano con PUT .../poses.
+    return json({ error: 'qui non si compila: le pose gia\' compilate si mandano con PUT .../poses' }, 410);
   }
 
   return json({ error: 'metodo non ammesso' }, 405);
