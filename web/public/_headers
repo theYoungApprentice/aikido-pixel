@@ -1,0 +1,20 @@
+# Regole di cache per Cloudflare Pages.
+#
+# Gli asset con l'impronta nel nome (assets/index-B9R7lWBv.js) sono immutabili per definizione: cambiando il
+# contenuto cambia il nome. Le due pagine invece hanno un nome fisso e dentro ci sono i riferimenti a quegli
+# asset, quindi una copia vecchia in cache porta con se' TUTTO il codice vecchio: si pubblica una correzione,
+# il sito la serve, e chi guarda continua a vedere il programma di ieri senza un solo segnale che sia cosi'.
+# E' successo: due giorni a cercare un guasto nel codice nuovo mentre il browser eseguiva quello vecchio.
+#
+# `no-store` sulle pagine costa una richiesta per visita e toglie di mezzo quella classe di equivoci.
+/
+  cache-control: no-store
+/index.html
+  cache-control: no-store
+/edit
+  cache-control: no-store
+/edit.html
+  cache-control: no-store
+
+/assets/*
+  cache-control: public, max-age=31536000, immutable

@@ -32,6 +32,9 @@ const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (co
 // Indirizzo del server di authoring, relativo al base dell'app: servita da una sottocartella (es.
 // /aikido-pixel/app/) un percorso assoluto cercherebbe nella radice del dominio.
 const API = `${import.meta.env.BASE_URL}api/authoring`;
+// Versione di questo bundle (vedi `versione()` in vite.config.js): viaggia in ogni chiamata che scrive e in
+// ogni appunto, cosi' dalla traccia si vede quale codice sta eseguendo il browser.
+const V = typeof __VERSIONE__ === 'string' ? __VERSIONE__ : 'ignota';
 /** Dove il browser tiene la parola d'ordine dell'editor, quando il sito non ha Cloudflare Access davanti. */
 const TOKEN_KEY = 'aikido.editToken';
 const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chiesto
@@ -638,7 +641,7 @@ export class PoseEditor {
       // su un altro dominio e seguirlo non porta da nessuna parte (si riceve l'HTML del login, o niente
       // per via del CORS). Prima lo si seguiva: `res.json()` falliva, `data` restava vuoto e il pannello
       // diceva "fallito: undefined", che e' il modo peggiore di dire "la sessione e' scaduta".
-      res = await fetch(`${API}/${path}`, {
+      res = await fetch(`${API}/${path}?v=${V}`, {
         method,
         headers,
         body: body === undefined ? undefined : JSON.stringify(body),
@@ -696,7 +699,7 @@ export class PoseEditor {
    */
   nota(m) {
     try {
-      fetch(`${API}/nota?m=${encodeURIComponent(m.slice(0, 280))}`,
+      fetch(`${API}/nota?v=${V}&m=${encodeURIComponent(m.slice(0, 280))}`,
         { headers: { accept: 'application/json' }, redirect: 'manual' }).catch(() => {});
     } catch { /* niente rete: l'appunto e' un di piu', non deve mai essere un ostacolo */ }
   }

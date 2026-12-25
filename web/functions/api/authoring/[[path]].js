@@ -75,6 +75,10 @@ async function traccia(bucket, evento) {
 export async function onRequest({ request, env, params }) {
   const parts = Array.isArray(params.path) ? params.path : (params.path ? [params.path] : []);
   const method = request.method;
+  // Quale versione del programma sta chiamando (vedi `versione()` in vite.config.js). Finisce nella traccia:
+  // una chiamata SENZA `v` viene da un bundle vecchio rimasto in cache nel browser, ed e' un'informazione
+  // che vale piu' di molte ipotesi.
+  const ver = new URL(request.url).searchParams.get('v') ?? null;
 
   // La porta dell'editor: sta DENTRO l'area protetta e rimbalza nel viewer in editing, portandosi dietro i
   // parametri (tecnica e istante). Perche' qui e non in `edit.html`: Access protegge per percorso, e un
@@ -89,7 +93,7 @@ export async function onRequest({ request, env, params }) {
     const q = new URLSearchParams(url.search);
     q.delete('edit');
     q.set('edit', '1');
-    await traccia(env.AUTHORING, { rotta: 'entra', metodo: 'GET', token: !!request.headers.get('cf-access-jwt-assertion') });
+    await traccia(env.AUTHORING, { rotta: 'entra', metodo: 'GET', token: !!request.headers.get('cf-access-jwt-assertion'), v: ver });
     return new Response(null, {
       status: 302,
       headers: {
@@ -112,6 +116,7 @@ export async function onRequest({ request, env, params }) {
       rotta: 'nota',
       metodo: 'GET',
       token: !!request.headers.get('cf-access-jwt-assertion'),
+      v: ver,
       nota: m.slice(0, 300), // tagliata: e' un appunto per capire un guasto, non un posto dove scrivere
     });
     return json({ ok: true });
@@ -122,7 +127,7 @@ export async function onRequest({ request, env, params }) {
 
   // Elenco: serve al viewer per sapere se qui si puo' salvare, e all'editor per il menu "importa da".
   if (method === 'GET' && parts.length === 1 && parts[0] === 'list') {
-    await traccia(bucket, { rotta: 'list', metodo: 'GET', token: !!request.headers.get('cf-access-jwt-assertion') });
+    await traccia(bucket, { rotta: 'list', metodo: 'GET', token: !!request.headers.get('cf-access-jwt-assertion'), v: ver });
     const created = await bucket.list({ prefix: 'authoring/' });
     const fromR2 = new Set(created.objects
       .filter((o) => o.key.endsWith('.spec.json'))
@@ -160,6 +165,7 @@ export async function onRequest({ request, env, params }) {
       rotta: `${kind}/${id}${sub ? `/${sub}` : ''}`,
       metodo: method,
       token: !!request.headers.get('cf-access-jwt-assertion'),
+      v: ver,
       esito: who.ok ? 'autorizzato' : `rifiutato ${who.status}`,
       motivo: who.ok ? null : who.reason,
     });

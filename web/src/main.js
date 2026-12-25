@@ -12,6 +12,10 @@ const params = new URLSearchParams(location.search);
 if (params.get('ui') === '0') document.body.classList.add('bare');
 /** Il server di authoring: plugin di Vite in sviluppo, Pages Function nella versione con l'editor. */
 const API = `${import.meta.env.BASE_URL}api/authoring`;
+// Quale versione di questo programma sta girando (vedi `versione()` in vite.config.js). Viaggia nelle
+// chiamate all'API e finisce nella traccia del server: e' il modo di sapere, guardando da fuori, se il
+// browser sta eseguendo il codice pubblicato o una copia vecchia rimasta in cache.
+const V = typeof __VERSIONE__ === 'string' ? __VERSIONE__ : 'ignota';
 const $ = (id) => document.getElementById(id);
 
 function el(tag, props = {}, ...children) {
@@ -51,7 +55,7 @@ async function authoringDisponibile() {
     // far comparire una schermata di login) e quello che torna non si distingue da "qui l'API non c'e'".
     // Sono due situazioni opposte — "non ti conosco" e "non c'e' niente da conoscere" — e vanno dette
     // diverse: la prima si risolve entrando dalla porta, la seconda no.
-    const res = await fetch(`${API}/list`, { headers: { accept: 'application/json' }, redirect: 'manual' });
+    const res = await fetch(`${API}/list?v=${V}`, { headers: { accept: 'application/json' }, redirect: 'manual' });
     if (res.type === 'opaqueredirect' || (res.status >= 300 && res.status < 400)) return 'login';
     if (!res.ok) return false;
     const data = await res.json();
