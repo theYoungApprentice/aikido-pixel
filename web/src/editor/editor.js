@@ -875,7 +875,25 @@ export class PoseEditor {
     const active = document.activeElement;
     const focused = this.panel.contains(active) ? active.dataset.editorKey : null;
     const caret = focused ? [active.selectionStart, active.selectionEnd] : null;
-    this.drawPanel();
+    try {
+      this.drawPanel();
+    } catch (e) {
+      // Un errore nel disegno non deve fermare l'editor. Prima lo fermava, e il danno era sproporzionato:
+      // `draw()` e' la prima riga di quasi ogni comando, quindi un campo di forma inattesa arrivato
+      // dall'API bloccava Salva, Compila e tutto il resto PRIMA che partissero, lasciando il pannello
+      // congelato all'ultimo stato valido. Nessun messaggio, nessuna richiesta, niente da guardare: la
+      // stessa faccia di un programma che non fa niente.
+      const detto = `pannello non disegnato: ${String(e?.message ?? e)}`;
+      this.panel.replaceChildren(
+        el('div', { className: 'ed-head' }, el('strong', { textContent: 'Editor pose' })),
+        el('p', { className: 'ed-msg', textContent: `${detto}. Gli altri comandi funzionano lo stesso.` }),
+      );
+      if (!this.drawRotto) {
+        this.drawRotto = true; // una volta sola: `draw` viene chiamata di continuo
+        this.nota(detto);
+      }
+      return;
+    }
     if (focused) {
       const back = this.panel.querySelector(`[data-editor-key="${CSS.escape(focused)}"]`);
       if (back) {

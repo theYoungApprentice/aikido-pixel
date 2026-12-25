@@ -26,6 +26,8 @@ import specs from './specs.generated.json';
 // Impacchettata da Vite (vite.function.config.js): il bundler delle Functions non capisce gli
 // import attributes che src/rig/skeleton.js usa per le misure dei corpi.
 import { buildSpec, buildLog } from './pipeline.generated.js';
+// Niente JSON e niente sintassi da negoziare: questo modulo il bundler delle Functions lo digerisce.
+import { applyEdits } from '../../../src/rig/edits.js';
 import { verifyWriter } from '../../../src/server/access.js';
 
 const KINDS = ['combo', 'move', 'attack'];
@@ -126,6 +128,13 @@ export async function onRequest({ request, env, params }) {
   if (!bucket) return json({ error: 'manca il binding R2 `AUTHORING` su questo progetto' }, 503);
 
   // Elenco: serve al viewer per sapere se qui si puo' salvare, e all'editor per il menu "importa da".
+  //
+  // La forma di ogni voce deve essere **la stessa** del server di sviluppo (scripts/authoring-server.mjs):
+  // `keyframes` e' l'elenco { i, t, label }, non il loro numero. Qui c'era scritto `.length`, e il menu
+  // "importa da" fa `.map` su quel campo: sul sito pubblicato il pannello andava in eccezione a ogni
+  // ridisegno, cioe' alla prima riga di Salva e di Compila, prima che partisse qualunque richiesta. Il
+  // risultato era un editor che non faceva niente senza dire niente. Due implementazioni della stessa
+  // rotta vanno tenute in parita' campo per campo: non basta che rispondano, devono rispondere uguale.
   if (method === 'GET' && parts.length === 1 && parts[0] === 'list') {
     await traccia(bucket, { rotta: 'list', metodo: 'GET', token: !!request.headers.get('cf-access-jwt-assertion'), v: ver });
     const created = await bucket.list({ prefix: 'authoring/' });
@@ -135,21 +144,25 @@ export async function onRequest({ request, env, params }) {
     const poses = await bucket.list({ prefix: 'poses/' });
     const posed = new Set(poses.objects.map((o) => o.key.replace(/^poses\//, '').replace(/\.json$/, '')));
     const keys = [...new Set([...Object.keys(specs), ...fromR2])].sort();
-    return json({
-      specs: keys.map((k) => {
-        const [kind, ...rest] = k.split('/');
-        const id = rest.join('/');
-        const spec = specs[k];
-        return {
-          kind,
-          id,
-          title: spec?.title ?? id,
-          actors: spec?.actors ?? null,
-          keyframes: spec?.keyframes?.length ?? null,
-          hasPoses: posed.has(k),
-        };
-      }),
-    });
+    const out = [];
+    for (const k of keys) {
+      const [kind, ...rest] = k.split('/');
+      const id = rest.join('/');
+      const spec = await specOf(bucket, kind, id);
+      if (!spec) continue;
+      // Con le correzioni applicate, come in sviluppo: da questo elenco si pesca una posa, e dev'essere
+      // la posa corretta, non quella che il generatore aveva prodotto.
+      const merged = applyEdits(spec, await readJson(bucket, keyEdits(kind, id))).spec;
+      out.push({
+        kind,
+        id,
+        title: merged.title ?? id,
+        actors: merged.actors,
+        keyframes: merged.keyframes.map((kf, i) => ({ i, t: kf.t, label: kf.label })),
+        hasPoses: posed.has(k), // in piu' rispetto allo sviluppo: li' le pose stanno sempre su disco
+      });
+    }
+    return json({ specs: out });
   }
 
   const [kind, rawId, sub] = parts;
