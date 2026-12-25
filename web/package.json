@@ -11,6 +11,8 @@
     "build:poses": "node scripts/build-poses.mjs",
     "check:pixel": "node scripts/check-pixel.mjs",
     "check:editor": "node scripts/check-editor.mjs",
+    "check:pubblicato": "npm run build && node scripts/check-pubblicato.mjs",
+    "export:r2": "node scripts/export-r2.mjs",
     "build:site": "vite build --base=/aikido-pixel/app/ --outDir ../docs/app --emptyOutDir && node scripts/site-shots.mjs",
     "shot": "node scripts/shot.mjs",
     "audit:joints": "node scripts/audit-joints.mjs",

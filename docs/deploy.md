@@ -98,8 +98,22 @@ tempo che ci mette racconta qualcosa.
 
 ```bash
 cd web
-npm run build
-npx wrangler pages dev dist          # serve dist + le Function, con un R2 locale
+npm run check:pubblicato   # il sito COSTRUITO: dist + le Function, con un browser vero
+```
+
+Questo è il controllo che per primo guarda la metà pubblicata. `check:editor` prova l'editor sul server di
+sviluppo, dove le rotte le serve un plugin di Vite e le spec arrivano dai file del progetto; su Pages le
+stesse rotte le serve una Function e le spec vengono da un JSON impacchettato. Quella metà non era provata
+da niente, e ci si era nascosto dentro il difetto che ha tenuto fermo l'editor due giorni: `list` rispondeva
+`keyframes: 27` dove il pannello si aspetta l'elenco dei keyframe, l'eccezione uccideva ogni ridisegno, e
+`Salva` moriva sulla sua prima riga senza mandare niente e senza dire niente. Undici controlli, meno di due
+minuti, e fra questi la **forma** della risposta di `list` — non solo che risponda.
+
+Che il controllo serva è stato verificato rimettendo dentro il difetto di proposito: due controlli diventano
+rossi.
+
+```bash
+npx wrangler pages dev dist          # a mano, se serve guardarci dentro
 ```
 
 **Prima di spingere una modifica alla Function, ricompilala con il bundler vero:**
