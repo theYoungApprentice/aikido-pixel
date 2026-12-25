@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "spec": "tachi.katate-dori-ai-hanmi.ikkyo",
+  "patch": {
+    "start": {
+      "tori": {
+        "feet": {
+          "l": [
+            0.2,
+            -0.609,
+            0,
+            98
+          ]
+        }
+      }
+    },
+    "@0.31": {
+      "tori": {
+        "feet": {
+          "l": [
+            0.2,
+            -0.609,
+            0,
+            98
+          ]
+        }
+      }
+    }
+  },
+  "insert": [],
+  "remove": []
+}
