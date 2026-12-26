@@ -68,7 +68,7 @@
             il contorno viene dalle differenze di profondita'.
           </p>
           <div class="bottoni">
-            <a class="primo" href="app/">Apri il visualizzatore</a>
+            <a class="primo" href="https://aikido-pixel.pages.dev/">Apri il visualizzatore</a>
             <a href="https://github.com/theYoungApprentice/aikido-pixel">Codice su GitHub</a>
           </div>
         </div>
@@ -97,12 +97,12 @@
         pipeline, non un'anteprima.
       </p>
       <div class="nota">
-        <strong>Nel visualizzatore qui sopra l'editor non c'e'</strong>, e non e' una dimenticanza. Non
-        salva dal browser: manda le correzioni a un pezzo di <strong>server di sviluppo</strong>, che
-        scrive i file del progetto e lancia la compilazione. Questa pagina e' fatta di soli file statici,
-        quindi non c'e' nessuno che riceva i salvataggi — e l'app se ne accorge da sola e lo dice, invece
-        di aprire un pannello che non puo' funzionare. Per usarlo serve il progetto in locale:
-        <code>npx vite</code>, poi <code>?edit=1</code>.
+        <strong>Il visualizzatore qui linkato e' in sola lettura</strong>, e non e' una dimenticanza.
+        L'editor sta dietro una porta: <code>/edit</code> passa da <strong>Cloudflare Access</strong>, e
+        solo chi e' autorizzato arriva al pannello; le correzioni e le pose compilate finiscono in uno
+        spazio del sito (R2), non nel browser di chi guarda. Chi clona il progetto ha la stessa cosa in
+        locale, dove a ricevere i salvataggi e' il server di sviluppo che scrive i file in
+        <code>data/</code>: <code>npx vite</code>, poi <code>?edit=1</code>.
       </div>
       <figure>
         <img loading="lazy" src="img/editor.png" alt="L'editor: le maniglie colorate sui due corpi, il gizmo sul verso del palmo destro, il pannello con i campi della spec" />
@@ -161,9 +161,11 @@
         sono massimi di un campione piccolo. Dove una fonte manca, il progetto lo scrive.
       </p>
       <p>
-        Verifiche automatiche: <span class="dato">87 controlli</span> dell'editor in Chromium headless
+        Verifiche automatiche: <span class="dato">92 controlli</span> dell'editor in Chromium headless
         (carica, trascina una maniglia col mouse, aggiunge uno step, salva, compila e controlla che la
-        correzione sia nel file che legge il viewer) e <span class="dato">128 test unitari</span>.
+        correzione sia nel file che legge il viewer), <span class="dato">11 controlli</span> sul sito
+        davvero costruito — quello pubblicato, Function comprese — e <span class="dato">161 test
+        unitari</span>, di cui 155 verdi.
       </p>
 
       <div class="nota">
@@ -204,6 +206,11 @@
           <td>Risolutore di traiettoria</td>
           <td>risolve la fase di raccolta (1,69–2,72 s); il resto della tecnica ha i bersagli da
             riesportare</td>
+        </tr>
+        <tr>
+          <td>Pubblicazione</td>
+          <td>un solo posto: Cloudflare Pages. Viewer pubblico, editor dietro autorizzazione, correzioni
+            salvate sul sito e riportate in git da riga di comando</td>
         </tr>
       </table>
       <p>

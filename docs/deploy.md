@@ -238,11 +238,13 @@ sta a te decidere se tenerla così o darle un generatore.
 |---|---|
 | chiunque, su `/` | il viewer, con tutte le animazioni, in sola lettura |
 | chiunque, che clicca "Editor pose" | con Access, la schermata di login; con la parola d'ordine, l'editor, che pero' al primo salvataggio da' 401 |
-| tu, dopo il login (o con la parola d'ordine) | l'editor che salva su R2 e compila |
+| tu, dopo il login (o con la parola d'ordine) | l'editor che salva su R2; "Compila" gira nel browser e manda su R2 le pose fatte |
 | chiunque, se le Function non ci sono ancora | il viewer, e sulla porta «non c'è dove salvare le correzioni» |
 
-## Due copie pubblicate
+## Una sola copia pubblicata
 
-Il repository pubblica anche su GitHub Pages (`docs/app`, prodotto da `npm run build:site`). Se tieni tutte e
-due, ricordati che quella è ferma al suo ultimo build: una pagina vecchia che sembra viva è peggio di una
-pagina che non c'è.
+C'è un solo posto dove gira l'applicazione: Cloudflare Pages. GitHub Pages (`docs/`) resta come pagina di
+presentazione e il suo bottone **punta a `https://aikido-pixel.pages.dev/`**. La copia statica del viewer che
+stava in `docs/app` è stata tolta: era ferma al suo ultimo build, e una pagina vecchia che sembra viva è
+peggio di una pagina che non c'è. Di quell'indirizzo resta solo un rimando a Cloudflare, perché un preferito
+non deve finire su un 404. Se un giorno la copia si rimette, va rimesso anche qualcosa che la aggiorni.

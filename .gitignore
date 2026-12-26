@@ -1,5 +1,10 @@
 web/node_modules/
 web/dist/
+# stato locale di wrangler (pages dev): cache e dati finti, niente da pubblicare
+web/.wrangler/
+# copia statica del viewer: non si costruisce piu', in docs/app resta solo il rimando a Cloudflare Pages
+docs/app/assets/
+docs/app/models/
 # spec messe dentro la Function al momento del build: si rigenerano con scripts/bundle-specs.mjs
 web/functions/api/authoring/specs.generated.json
 # pipeline impacchettata da Vite per la Function: si rigenera con `npm run generate`
