@@ -454,3 +454,49 @@ Due cose imparate, buone anche fuori di qui:
   vede, il primo posto da guardare e' il log del deploy, non il codice. Una cosa che sembra viva ed e' ferma
   e' peggio di una cosa che non c'e', ed era gia' scritto in questo file a proposito del file delle pose che
   `build:poses` non riscriveva.
+
+## 11. La meta' pubblicata che nessun controllo guardava
+
+L'editor sul sito pubblicato si apriva, le maniglie si muovevano, e **Salva e Compila non facevano niente**.
+In silenzio: nessun errore a schermo, nessun 4xx nel log del server, il pannello scriveva `Salvo…` e restava
+li'. Due giorni persi, e tre diagnosi sbagliate date per risolutive prima di averle verificate — l'AUD di
+Access, la cache del browser, la porta dell'editor non protetta. Erano tutte cose vere da sistemare, nessuna
+era **la** causa.
+
+La causa, trovata appena il sito **costruito** e' stato riprodotto in locale (`wrangler pages dev dist`) e
+aperto con un browser vero:
+
+    [pageerror] ((intermediate value) ?? []).map is not a function
+    --- dopo il clic su Salva: Salvo…
+
+La rotta `list` rispondeva `keyframes: spec?.keyframes?.length` dalla Function — un **numero** — e l'elenco
+`{i, t, label}` dal server di sviluppo. L'editor fa `.map` su quel campo per costruire il menu «importa da»
+(`editor.js`, riga ~1107), quindi ogni `drawPanel()` sollevava un'eccezione; e siccome `save()` e `build()`
+cominciano entrambe con `this.draw(...)`, morivano sulla **prima riga**, prima di mandare qualunque cosa in
+rete. Da fuori: due bottoni che non fanno niente.
+
+Rimedi, in ordine di importanza:
+
+- `list` nella Function applica `applyEdits` e restituisce la **stessa forma** del server di sviluppo.
+- `drawPanel()` sta dentro un `try/catch`: una vista rotta mostra l'errore in un pannello minimo invece di
+  spegnere i bottoni. Il disegno non deve poter fermare il lavoro.
+- `npm run check:pubblicato`: 11 controlli sul sito **costruito** (`dist` + le Function, con wrangler e un
+  browser vero), provati anche al contrario, cioe' rimettendo il difetto per vedere se diventano rossi.
+  Erano verdi 92 controlli dell'editor, ma tutti contro il server di sviluppo.
+
+Tre cose imparate:
+
+- **Stesse rotte non vuol dire stesse risposte.** Il contratto fra due implementazioni e' la *forma* del
+  dato, non l'elenco degli indirizzi. Qui le due meta' rispondevano 200 tutte e due, con dentro due cose
+  diverse, e nessun test guardava la seconda.
+- **Un errore nel disegno non deve poter disabilitare le azioni.** Un'eccezione dentro il rendering del
+  pannello ha spento funzioni che col pannello non c'entravano niente.
+- **Riprodurre prima di spiegare.** Le tre diagnosi sbagliate sono costate piu' dei venti minuti che ci sono
+  voluti a far girare il sito costruito con un browser e leggere la console. Una causa annunciata senza una
+  riproduzione e' un'ipotesi, e va detta come tale.
+
+Nota di contorno, dalla stessa indagine: compilare l'ikkyo costa **44 s di CPU** (misurati: `POST /build` ->
+42085 ms e 43905 ms), che una Function non ha. Ora "Compila" gira nel browser, che le pose le ha gia'
+compilate per l'anteprima, e le manda fatte con `PUT .../poses` (**99 ms**); `POST /build` risponde 410 in
+tutti e due i server. Il prezzo e' dichiarato in fondo al log del pannello: li' non ci sono piu' gli avvisi
+geometrici, che restano in `npm run build:poses`.

@@ -116,6 +116,17 @@ il server di authoring, perché il browser da solo non scrive in `data/` (`web/s
 - Dove non c'è dove salvare — versione statica senza Function, oppure Access che non ti fa passare — l'editor
   **non si apre e lo dice**: il viewer resta in sola lettura. Verificato in `npm run check:editor`
   bloccando l'API con il browser.
+- **"Compila" gira nel browser**, non sul server: compilare l'ikkyo costa **44 s di CPU** (misurati sul sito
+  costruito, `POST /build` → 42085 ms e 43905 ms), e una Function non li ha. L'anteprima dell'editor le pose
+  ce le ha già in mano, quindi le manda fatte con `PUT /api/authoring/poses` (**99 ms**) e la Function le
+  valida e le scrive su R2; `POST /build` risponde **410** in tutti e due i server. Il prezzo è dichiarato in
+  fondo al log del pannello: lì non compaiono più gli avvisi geometrici (portata, prese, gambe incrociate,
+  tatami, compenetrazioni), che restano in `npm run build:poses`.
+- Le due metà devono rispondere **la stessa forma**, non solo gli stessi indirizzi: `list` tornava il *numero*
+  dei keyframe dalla Function e il loro *elenco* dal server di sviluppo, e l'editor moriva su `.map` a ogni
+  disegno del pannello — Salva e Compila non partivano nemmeno, in silenzio, per due giorni. Ora `draw()` è
+  dentro un `try/catch` (una vista rotta mostra l'errore invece di spegnere i bottoni) e c'è
+  `npm run check:pubblicato`, che gira i controlli sul sito **costruito**.
 
 Che cosa modifica: la **spec di authoring**, non i giunti compilati. Siccome le spec sono generate da
 `scripts/authoring/*.mjs`, le correzioni non vanno dentro quel file (sparirebbero alla prima
@@ -222,6 +233,28 @@ Dettagli che contano:
 `npm run check:editor` verifica in Chromium headless tutto il giro — entra dal bottone, carica la spec,
 corregge un campo, prende una maniglia con il puntatore, trascina, aggiunge e toglie uno step, salva,
 compila e controlla che la correzione sia nel file che legge il viewer — e rimette i file com'erano.
+
+### Riportare in git quello che si corregge dal sito
+
+Correggendo dal sito pubblicato, i file finiscono su R2, non in git: `git` continua a vedere la versione
+vecchia. A riportarli indietro è `npm run export:r2` (dalla cartella `web/`, `-- --secco` per vedere prima
+che cosa porterebbe via senza scrivere niente):
+
+| su R2 | in git |
+|---|---|
+| `authoring/<tipo>/<id>.edits.json` | `data/authoring/<tipo>/<id>.edits.json` |
+| `authoring/<tipo>/<id>.spec.json` | `data/authoring/<tipo>/<id>.spec.json` |
+| `poses/<tipo>/<id>.json` | `data/poses/<tipo>/<id>.json` |
+
+Lo script legge `GET /api/export`, che sta **fuori** da `api/authoring/*` ed è di **sola lettura e aperta**:
+non serve nessuna credenziale di Cloudflare perché da lì esce solo quello che sarebbe pubblico comunque (i
+prefissi `authoring/` e `poses/`, mai la traccia di diagnostica), e qualunque scrittura prende 405. I file
+arrivano **byte per byte** e si scrivono dove hanno già un nome in `data/`; una chiave che non si sa dove
+mettere viene elencata e lasciata dov'è, invece di indovinare. Porta via tutto quello che è **salvato** su
+R2 — non le modifiche aperte nel pannello, non le pose se non si è premuto "Compila" — e sovrascrive i file
+locali che differiscono. **Non committa**: il commit lo fa chi guarda il diff. Non c'è un bottone che lo
+faccia dall'editor, e la ragione è che servirebbe un token GitHub con permesso di scrittura sul repository
+tenuto come secret su Pages: è una decisione da prendere, non da dare per scontata.
 
 ## Fasi e regole della tecnica
 
@@ -433,6 +466,9 @@ node scripts/authoring/tai-sabaki.mjs   # rigenera le spec dei cinque tai sabaki
 npm run build:poses                      # compila le spec (avvisa su portata, prese, gambe incrociate, tatami)
 npm run check:pixel                      # verifica palette + snapshot con Chromium headless
 npm run check:editor                     # verifica l'editor manuale delle pose (?edit=1) in Chromium headless
+npm run check:pubblicato                 # verifica il sito COSTRUITO (dist + Function) con wrangler e un browser vero
+npm run export:r2 [-- --secco]           # riporta in data/ le correzioni salvate dall'editor sul sito pubblicato
+npm run shots:site                       # rifa' le immagini della pagina di presentazione (docs/img)
 node scripts/sheet.mjs out.png "&pixel=0" 3 [1]   # foglio con tutti i keyframe (1 = solo principali)
 node scripts/closeup.mjs out.png 0 uke r 7       # primo piano di una mano da 4 angolazioni (DIRS=mano: macro)
 npm run audit:joints                     # limiti articolari e continuita' sul rig vero, fotogramma per fotogramma
@@ -454,12 +490,15 @@ Parametri URL del viewer: `anim`, `t`, `fig` (64/80/96), `pixel=0`, `view` (iso,
 ## Pagina di presentazione
 
 `docs/` e' la pagina pubblicata con GitHub Pages: <https://theyoungapprentice.github.io/aikido-pixel/>.
-Contiene la presentazione del progetto, le immagini del viewer e dell'editor, e in `docs/app/` il
-**viewer vero** compilato (l'editor li' non funziona: scrive in `data/` e quindi gli serve il server di
-sviluppo).
+E' **solo presentazione**: racconto del progetto, immagini del viewer e dell'editor, e il bottone che porta
+all'applicazione vera su Cloudflare Pages (<https://aikido-pixel.pages.dev/>). Non contiene piu' una copia
+compilata del viewer: `docs/app/` e' stato tolto il 26/12/2026, perche' era ferma al suo ultimo build e
+nessuno se ne accorgeva — e li' l'editor non poteva funzionare comunque, non avendo nessuna API davanti. Al
+suo posto resta solo una paginetta che rimanda a Cloudflare, per non lasciare morto un indirizzo che qualcuno
+puo' avere nei preferiti.
 
 ```bash
-(cd web && npm run build:site)   # ricompila docs/app e rifa' le immagini di docs/img
+(cd web && npm run shots:site)   # rifa' le immagini di docs/img
 ```
 
 Le immagini le genera il browser (`web/scripts/site-shots.mjs`), non sono montaggi: ogni scatto dichiara
@@ -512,11 +551,27 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in
   `web/functions/api/authoring/`, con le stesse rotte del server
   di sviluppo e la verifica del token di Access davanti a chi scrive. Istruzioni: `docs/deploy.md`.
-- `npm test`: 148 test su 154 passano. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+- **Salvare e compilare dal sito pubblicato: funziona** (26/12/2026). Per due giorni non funzionava e taceva:
+  la Function rispondeva `keyframes` come *numero* dove il server di sviluppo risponde l'*elenco*, l'editor
+  faceva `.map` su quel campo a ogni disegno del pannello e moriva prima di arrivare alla prima riga di
+  "Salva". Trovato riproducendo il sito **costruito** (`wrangler pages dev dist`) con un browser vero. Da qui:
+  `draw()` protetto, "Compila" spostato nel browser (44 s di CPU non ce li ha nessuna Function; `PUT
+  .../poses` ci mette 99 ms), e `npm run check:pubblicato`, che guarda la metà che nessun controllo guardava.
+- **Da R2 a git**: `npm run export:r2` riporta in `data/` quello che si corregge dal sito, in sola lettura e
+  senza credenziali di Cloudflare. Già usato: la prima correzione fatta dal sito (il piede sinistro di tori in
+  guardia, keyframe `start` e `@0.31`) è in git, commit `2074c3c`.
+- **Una sola copia pubblicata**: la copia statica del viewer in `docs/app` è stata tolta (resta solo un
+  rimando). GitHub Pages serve solo la pagina di presentazione e il suo bottone porta a
+  <https://aikido-pixel.pages.dev/>; quella copia era ferma al suo ultimo build e dava per vivo del codice
+  vecchio.
+- `npm test`: **155 test su 161 passano**. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
   tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
-  `refs/problemi_e_soluzioni.md` sezione 4.
-- Prossimo: correggere la tecnica con l'editor (la mano che va di taglio), orientamento della mano come
-  vincolo del risolutore (oggi il palmo non e' un bersaglio), la sagoma del piede ricavata dal rig (serve per
-  l'equilibrio, vedi "La caduta"), i giunti che sprofondano nel tatami, poi il resto della tecnica;
+  `refs/problemi_e_soluzioni.md` sezione 4. (Un settimo, «un giunto sotto il pavimento», va in timeout a 5 s
+  quando gira insieme agli altri e passa da solo in 4,4 s: è lento, non rotto.)
+- Prossimo: la **mano di taglio** con l'editor, appena arrivano due risposte dall'istruttore (dove finisce il
+  palmo nel ventaglio di ~90°, e se al punto 5 il polso di tori sta sopra quello di uke — oggi sta 2,6-3,0 cm
+  sotto); orientamento della mano come **vincolo** del risolutore e non preferenza (oggi scarta fino a 84-92°);
+  la sagoma del piede ricavata dal rig (serve per l'equilibrio, vedi "La caduta"); i giunti che sprofondano nel
+  tatami (ginocchia di uke a 11,9 cm a t=4,9); riscrivere i 6 test rossi; poi il resto della tecnica;
   Task 6 (spike di estrazione pose da video).
