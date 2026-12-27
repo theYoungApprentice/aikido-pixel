@@ -108,7 +108,7 @@
       #editor .ed-comandi .ed-comps, #editor .ed-comandi .ed-comp { flex: none; min-width: 0; }
       #editor .ed-comandi input[type=range] { flex: none; width: 110px; }
       #editor .ed-comandi .ed-field input[type=text] { flex: none; width: 150px; }
-      #editor .ed-comandi select { max-width: 240px; }
+      #editor .ed-comandi select { max-width: 200px; }
       /* Il tasto della maniglia, accanto al titolo del campo che governa. */
       #editor .ed-maniglia { padding: 0 5px; line-height: 1.5; }
       #editor .ed-field .ed-maniglia, #editor .ed-field .ed-maniglia-vuota { flex: none; width: 22px;
@@ -126,7 +126,8 @@
       #editor .ed-piega { padding: 1px 8px; line-height: 1.2; }
       #editor .ed-head { display: flex; gap: 6px; align-items: center;
         padding-bottom: 6px; border-bottom: 1px solid var(--line); margin-bottom: 8px; flex: none; }
-      #editor .ed-head strong { margin-right: auto; }
+      #editor .ed-head strong { margin-right: 6px; }
+      #editor .ed-head .ed-gruppo { margin-right: auto; }
       #editor.ed-chiuso .ed-head { padding-top: 6px; margin-bottom: 0; border-bottom: 0; }
       #editor .ed-state { font-size: 12px; padding: 1px 8px; border-radius: 10px; border: 1px solid var(--line); }
       #editor .ed-state.ok { color: #7ddc8a; border-color: #7ddc8a; }
@@ -138,6 +139,9 @@
       #editor .ed-handles button { border-radius: 10px; }
       #editor .ed-title { color: var(--accent); font-size: 12px; text-transform: lowercase;
         margin: 10px 0 2px; border-top: 1px solid var(--line); padding-top: 6px; }
+      /* Il primo titolo non ha niente da separare: sopra c'e' gia' la riga della fascia dei comandi, e
+         le due linee una sull'altra sembravano un errore. */
+      #editor .ed-corpo > .ed-title:first-child { margin-top: 0; border-top: 0; padding-top: 0; }
       #editor .ed-field { display: flex; gap: 6px; align-items: center; justify-content: space-between;
         margin: 3px 0; color: var(--dim); flex-wrap: wrap; }
       #editor .ed-field > span:first-child, #editor .ed-field .ed-nome { flex: 1; min-width: 90px; }

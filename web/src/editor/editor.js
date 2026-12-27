@@ -1091,7 +1091,16 @@ export class PoseEditor {
     c.replaceChildren();
     this.head.replaceChildren(
       el('strong', { textContent: 'Editor pose' }),
-      el('span', { className: 'ed-dim', textContent: this.chiuso ? 'ripiegato' : '' }),
+      // Salva, Compila, Annulla e Verifica stanno nella testata, sulla riga del titolo: li' c'era posto
+      // vuoto, e toglierli dalla fascia qui sotto le fa guadagnare una riga.
+      this.spec
+        ? el('div', { className: 'ed-gruppo' },
+          el('button', { textContent: 'Salva', title: 'Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json', onclick: () => this.save() }),
+          el('button', { textContent: 'Compila', title: 'Compila questa voce e riscrive le sue pose, quelle che il viewer mostra', onclick: () => this.build() }),
+          el('button', { textContent: 'Annulla', disabled: !this.undo.length, onclick: () => this.undoLast() }),
+          el('button', { textContent: 'Verifica regole', disabled: !!this.pending, onclick: () => this.verifyRules() }))
+        : null,
+      el('span', { className: 'ed-dim', textContent: this.chiuso ? 'ripiegato' : (this.spec ? `${this.key} · ${this.insertIndex >= 0 ? 'aggiunto a mano' : (this.edits?.patch?.[this.key] ? 'generato + corretto' : 'generato')}` : '') }),
       el('span', { className: `ed-state ${this.saved ? 'ok' : 'dirty'}`, textContent: this.saved ? 'salvato' : 'da salvare' }),
       el('button', {
         className: 'ed-piega',
@@ -1132,11 +1141,6 @@ export class PoseEditor {
       sel.append(option(String(i), `${i}  t=${kf2.t}  ${edited ? '• ' : ''}${kf2.label.slice(0, 40)}`, { selected: i === this.kf }));
     });
     sel.addEventListener('change', () => this.selectKeyframe(Number(sel.value)));
-    c.append(el('div', { className: 'ed-gruppo' },
-      el('button', { textContent: 'Salva', title: 'Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json', onclick: () => this.save() }),
-      el('button', { textContent: 'Compila', title: 'Compila questa voce e riscrive le sue pose, quelle che il viewer mostra', onclick: () => this.build() }),
-      el('button', { textContent: 'Annulla', disabled: !this.undo.length, onclick: () => this.undoLast() }),
-      el('button', { textContent: 'Verifica regole', disabled: !!this.pending, onclick: () => this.verifyRules() })));
     // La parola d'ordine si chiede quando il server l'ha chiesta, non prima: in sviluppo non serve, e
     // dietro Access non serve mai. Compare dopo il primo rifiuto, con dentro quella che c'e' gia'.
     if (this.authNeeded || this.editToken) {
@@ -1149,19 +1153,17 @@ export class PoseEditor {
     }
 
     const kf = this.keyframe;
-    const origin = this.insertIndex >= 0 ? 'aggiunto a mano' : (this.edits.patch[this.key] ? 'generato + corretto' : 'generato');
     c.append(el('div', { className: 'ed-gruppo' },
       el('button', { textContent: '‹', title: 'Keyframe precedente', onclick: () => this.selectKeyframe(this.kf - 1) }),
       sel,
       el('button', { textContent: '›', title: 'Keyframe successivo', onclick: () => this.selectKeyframe(this.kf + 1) }),
-      el('span', { className: 'ed-dim', textContent: `${this.key} · ${origin}` }),
-      this.pending ? el('span', { className: 'ed-dim', textContent: `· ricompilo: ne mancano ${this.pending}` }) : null));
+      this.pending ? el('span', { className: 'ed-dim', textContent: `ricompilo: ne mancano ${this.pending}` }) : null));
 
     const labelInput = el('input', { type: 'text', value: kf.label ?? '' });
     labelInput.dataset.editorKey = 'label';
     labelInput.addEventListener('change', () => this.write('label', labelInput.value));
     c.append(el('div', { className: 'ed-gruppo' },
-      this.numberRow('tempo (s)', 't', kf.t, 0.01),
+      this.numberRow('t (s)', 't', kf.t, 0.01),
       el('label', { className: 'ed-field' }, el('span', { className: 'ed-nome', textContent: 'etichetta' }), labelInput),
       el('label', { className: 'ed-field ed-stretta' },
         el('input', { type: 'checkbox', checked: !!kf.minor, onchange: (e) => this.write('minor', e.target.checked) }),
@@ -1172,11 +1174,11 @@ export class PoseEditor {
     const toCopy = this.editedPaths();
     const last = this.kf + 1 >= kfs.length;
     c.append(el('div', { className: 'ed-gruppo' },
-      el('button', { textContent: '+ keyframe', title: 'Copia questo keyframe a meta\' strada verso il successivo', onclick: () => this.addKeyframe() }),
-      el('button', { textContent: '− keyframe', onclick: () => this.deleteKeyframe() }),
-      el('button', { textContent: 'Azzera correzioni', title: 'Toglie tutte le correzioni a mano di questo keyframe', onclick: () => this.resetKeyframe() }),
+      el('button', { textContent: '+ kf', title: 'Nuovo keyframe: copia questo a meta\' strada verso il successivo', onclick: () => this.addKeyframe() }),
+      el('button', { textContent: '− kf', title: 'Toglie questo keyframe', onclick: () => this.deleteKeyframe() }),
+      el('button', { textContent: 'Azzera', title: 'Toglie tutte le correzioni a mano di questo keyframe', onclick: () => this.resetKeyframe() }),
       el('button', {
-        textContent: 'Copia al successivo →',
+        textContent: 'Copia avanti →',
         title: toCopy.length && !last
           ? `Scrive gli stessi valori nel keyframe ${this.kf + 1} e ci si sposta:\n${toCopy.join('\n')}`
           : (last ? 'Ultimo keyframe: non c\'e\' un successivo' : 'Nessuna correzione da portare avanti'),
@@ -1195,12 +1197,13 @@ export class PoseEditor {
     if (this.selectedHandle) {
       actors.append(el('button', { textContent: 'Inquadra', title: 'Centra la camera sulla maniglia selezionata', onclick: () => this.frameHandle() }),
         el('button', {
-          textContent: 'Copia solo questa →',
-          title: last ? 'Ultimo keyframe' : `Scrive nel keyframe ${this.kf + 1} solo i campi di questa maniglia`,
+          textContent: 'Copia maniglia →',
+          title: last
+            ? 'Ultimo keyframe'
+            : `Scrive nel keyframe ${this.kf + 1} solo i campi di «${this.handles.descOf(this.selectedHandle)?.label ?? ''}»`,
           disabled: last,
           onclick: () => this.copyToNext(this.handlePaths(this.selectedHandle)),
-        }),
-        el('span', { className: 'ed-dim', textContent: this.handles.descOf(this.selectedHandle)?.label ?? '' }));
+        }));
     }
     c.append(actors);
 

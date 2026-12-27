@@ -144,23 +144,36 @@ try {
     'gli interruttori sono passati sulla riga del trasporto', righe.interruttoriNelTrasporto.join(' '));
 
   // 1b-ter. I comandi dell'editor sono una fascia orizzontale sopra i campi, non una colonna accanto.
+  // Salva, Compila, Annulla e Verifica stanno sulla riga del titolo, cosi' quello che resta ci sta in
+  // una riga sola: e' tutto spazio che va alla scena.
   const comandi = await page.evaluate(() => {
     const c = document.querySelector('#editor .ed-comandi');
+    const head = document.querySelector('#editor .ed-head');
     const corpo = document.querySelector('#editor .ed-corpo');
     const r = c.getBoundingClientRect();
     const testi = [...c.querySelectorAll('button')].map((b) => b.textContent);
+    const gruppo = c.querySelector('.ed-gruppo')?.getBoundingClientRect().height ?? 0;
     return {
       larga: Math.round(r.width) >= Math.round(corpo.getBoundingClientRect().width) - 1,
       sopra: Math.round(r.bottom) <= Math.round(corpo.getBoundingClientRect().top) + 1,
-      righe: Math.round(r.height),
+      alta: Math.round(r.height),
+      gruppo: Math.round(gruppo),
       testi,
+      testata: [...head.querySelectorAll('button')].map((b) => b.textContent),
       attori: testi.includes('tori') && testi.includes('uke'),
+      // Il primo titolo del corpo non deve avere la riga di separazione: sopra c'e' gia' quella della fascia.
+      titoloSenzaRiga: getComputedStyle(corpo.querySelector('.ed-title')).borderTopWidth === '0px',
     };
   });
   check(comandi.larga && comandi.sopra, 'i comandi sono una fascia orizzontale sopra i campi',
-    `alta ${comandi.righe} px`);
-  check(comandi.testi.includes('Salva') && comandi.testi.includes('Compila') && comandi.attori,
-    'da Salva fino alla scelta dell\'attore sono tutti li\'', comandi.testi.join(' '));
+    `alta ${comandi.alta} px`);
+  check(comandi.testata.includes('Salva') && comandi.testata.includes('Compila')
+    && comandi.testata.includes('Annulla') && comandi.testata.includes('Verifica regole'),
+    'Salva, Compila, Annulla e Verifica stanno sulla riga del titolo', comandi.testata.join(' '));
+  check(comandi.alta <= comandi.gruppo + 14, 'e quello che resta sta su una riga sola, senza maniglia scelta',
+    `fascia ${comandi.alta} px, un gruppo ${comandi.gruppo} px`);
+  check(comandi.attori, 'fino alla scelta dell\'attore', comandi.testi.join(' '));
+  check(comandi.titoloSenzaRiga, 'il primo titolo dei campi non ha una seconda riga di separazione');
 
   // 1c. l'altezza della fascia si cambia trascinandone il bordo, e resta quella scelta.
   const grip = await page.evaluate(() => {
