@@ -146,13 +146,17 @@ generatore cambia quel keyframe sotto la correzione, la correzione **non** viene
 Nel pannello:
 
 - **dov'e'**: una **fascia orizzontale sotto la scena**, alta quanto si decide trascinandone il bordo
-  (doppio clic sul bordo: torna ai 280 px di partenza; la misura scelta resta nel browser). I campi ci
-  scorrono dentro **a colonne**, cosi' i quattro cursori di un piede stanno accanto agli altri invece che
-  in fila in una colonna stretta. La **scheda della tecnica** e' nella colonna a lato della scena, con la
-  fase in corso e i passaggi: in editing non sparisce piu'. Il pannello e' una riga della griglia della
-  pagina, non una finestra sopra la scena, quindi la scena si restringe da se' e non c'e' una seconda
-  misura da tenere in pari a mano (prima erano due volte «400 px» in due punti del CSS, e il canvas
-  copriva quello che aveva sotto appena una delle due sbagliava).
+  (doppio clic sul bordo: torna ai 280 px di partenza; la misura scelta resta nel browser). Dentro, in
+  alto, i **comandi in riga** — da Salva fino alla scelta dell'attore, in gruppi separati da una riga
+  verticale — e sotto i campi, che scorrono **a colonne**: cosi' i quattro cursori di un piede stanno
+  accanto agli altri invece che in fila in una colonna stretta. La **scheda della tecnica** e' nella
+  colonna a lato della scena, con la fase in corso e i passaggi: in editing non sparisce piu'. Il pannello
+  e' una riga della griglia della pagina, non una finestra sopra la scena, quindi la scena si restringe da
+  se' e non c'e' una seconda misura da tenere in pari a mano (prima erano due volte «400 px» in due punti
+  del CSS, e il canvas copriva quello che aveva sotto appena una delle due sbagliava).
+- **righe del viewer**: due, non tre. I tasti di vista e lo zoom stanno con i selettori delle tecniche (la
+  vista e' una scelta su quello che si sta guardando), gli interruttori — pixelart, risoluzione, linee di
+  contatto, scheda — con il trasporto, e la riga delle opzioni non esiste piu'.
 - **si ripiega tutto quello che occupa spazio**, perche' ogni tanto serve guardare la scena e basta, e
   uscire dall'editor vorrebbe dire ricaricare la pagina e ricompilare 27 pose: il tasto `▾` nella testata
   riduce la fascia alla sola testata (37 px: la scena passa da 297 a 630 px), il bottone **Scheda** nelle
@@ -166,8 +170,13 @@ Nel pannello:
   ginocchio a terra), bersaglio dei polsi, verso del gomito, verso del palmo e lato dell'arto su cui
   appoggia la mano (`on`): quattordici per attore. **Ci sono sempre
   tutte**, anche dove la spec non ha ancora quel campo: la pallina parte da dov'e' il corpo adesso e la
-  prima trascinata scrive il campo. Si prende con un clic — si vedono anche attraverso i corpi — e **si
-  trascina con il mouse** afferrando le frecce del gizmo: mentre si tira si aggiornano i numeri del
+  prima trascinata scrive il campo. Si prende con un clic — si vedono anche attraverso i corpi — oppure
+  dal **tasto `◉` accanto al titolo del campo che governa**: pallina nella scena e numeri nel pannello
+  sono la stessa cosa vista da due parti, e prima, con l'elenco delle maniglie staccato dai campi, per
+  sapere quale pallina muovesse quali numeri bisognava provarle. Dove una maniglia ne governa due (quella
+  del bacino scrive `root` e `hip`) il tasto sta sul primo; quelle il cui campo in quel keyframe non
+  esiste ancora restano in fondo, elencate, perche' sono proprio quelle con cui il campo si scrive la
+  prima volta. **Si trascina con il mouse** afferrando le frecce del gizmo: mentre si tira si aggiornano i numeri del
   pannello e la camera non orbita, e si ricompila quando si lascia (ricompilare a ogni pixel renderebbe
   il trascinamento a scatti). "Inquadra" porta la camera sulla maniglia scelta. Le direzioni hanno un
   filo che parte dalla loro ancora (spalla, polso, arto afferrato).
@@ -587,7 +596,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 111 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 116 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in

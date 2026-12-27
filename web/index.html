@@ -13,19 +13,20 @@
            sotto, dove servono larghezza e non altezza. La larghezza della scheda e l'altezza del
            pannello sono variabili perche' si possono trascinare (vedi .ed-grip). */
         grid-template-columns: minmax(0, 1fr) var(--scheda-w, 300px);
-        grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+        grid-template-rows: auto minmax(0, 1fr) auto auto;
         grid-template-areas:
           "selettori selettori"
           "scena     scheda"
           "trasporto trasporto"
-          "opzioni   opzioni"
           "editor    editor"; }
       #selectors { grid-area: selettori; }
       #view { grid-area: scena; }
       #info { grid-area: scheda; }
       #transport { grid-area: trasporto; }
-      #options { grid-area: opzioni; }
       #editor { grid-area: editor; }
+      /* I nomi delle tecniche sono lunghi: senza un tetto i quattro menu si prendono la riga intera e i
+         tasti di vista finiscono a capo. Il nome per intero resta nel menu aperto e nel title. */
+      #selectors select { max-width: 210px; }
       .row { display: flex; gap: 8px; align-items: center; padding: 6px 12px; background: var(--panel);
         flex-wrap: wrap; }
       .row + .row { border-top: 1px solid var(--line); }
@@ -85,13 +86,40 @@
         display: flex; flex-direction: column; overflow: hidden;
         background: var(--panel); border-top: 1px solid var(--line); padding: 0 10px 6px;
         font-size: 13px; }
-      /* Il bordo da trascinare per cambiare l'altezza della fascia. */
-      #editor .ed-grip { flex: none; height: 7px; margin: 0 -10px 4px; cursor: row-resize;
-        background: repeating-linear-gradient(90deg, var(--line) 0 18px, transparent 18px 26px); }
-      #editor .ed-grip:hover { background: repeating-linear-gradient(90deg, var(--accent) 0 18px, transparent 18px 26px); }
+      /* Il bordo da trascinare per cambiare l'altezza della fascia: una presa al centro, come una maniglia
+         vera. (Prima era una zebratura su tutta la larghezza e sembrava un disegno lasciato li'.) */
+      #editor .ed-grip { flex: none; height: 9px; margin: 0 -10px 4px; cursor: row-resize;
+        border-bottom: 1px solid var(--line); position: relative; }
+      #editor .ed-grip::after { content: ''; position: absolute; left: 50%; top: 2px; margin-left: -24px;
+        width: 48px; height: 3px; border-radius: 2px; background: var(--line); }
+      #editor .ed-grip:hover::after { background: var(--accent); }
+      /* I comandi: una fascia orizzontale sotto la testata, in gruppi separati da una riga verticale. */
+      #editor .ed-comandi { flex: none; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center;
+        padding-bottom: 6px; margin-bottom: 6px; border-bottom: 1px solid var(--line); }
+      #editor .ed-comandi:empty { display: none; }
+      #editor.ed-chiuso .ed-comandi { display: none; }
+      #editor .ed-gruppo { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
+      #editor .ed-gruppo + .ed-gruppo { border-left: 1px solid var(--line); padding-left: 10px; }
+      /* Nella fascia ogni campo sta su UNA riga e largo quanto gli serve: niente larghezze elastiche da
+         contendersi, erano quelle a far finire la casella dell'etichetta sopra il numero del tempo. */
+      #editor .ed-comandi .ed-field { margin: 0; width: auto; min-width: 0; flex-wrap: nowrap; }
+      #editor .ed-comandi .ed-field.ed-stretta { width: auto; }
+      #editor .ed-comandi .ed-field .ed-nome { flex: none; min-width: 0; }
+      #editor .ed-comandi .ed-comps, #editor .ed-comandi .ed-comp { flex: none; min-width: 0; }
+      #editor .ed-comandi input[type=range] { flex: none; width: 110px; }
+      #editor .ed-comandi .ed-field input[type=text] { flex: none; width: 150px; }
+      #editor .ed-comandi select { max-width: 240px; }
+      /* Il tasto della maniglia, accanto al titolo del campo che governa. */
+      #editor .ed-maniglia { padding: 0 5px; line-height: 1.5; }
+      #editor .ed-field .ed-maniglia, #editor .ed-field .ed-maniglia-vuota { flex: none; width: 22px;
+        min-width: 0; text-align: center; }
       /* Il corpo del pannello scorre a colonne: piu' la fascia e' larga, piu' campi stanno sott'occhio. */
       #editor .ed-corpo { flex: 1; min-height: 0; overflow: auto; columns: 300px; column-gap: 16px; }
       #editor .ed-corpo > * { break-inside: avoid; }
+      /* I campi devono poter passare da una colonna all'altra: tenuti insieme, il blocco intero occupava
+         una colonna da solo e accanto restava il solo titolo. A non spezzarsi e' il singolo campo. */
+      #editor .ed-fields { break-inside: auto; }
+      #editor .ed-fields .ed-field { break-inside: avoid; }
       /* Fascia ripiegata: resta la testata, con il tasto per riaprirla. */
       #editor.ed-chiuso { height: auto; min-height: 0; }
       #editor.ed-chiuso .ed-corpo { display: none; }
@@ -112,7 +140,7 @@
         margin: 10px 0 2px; border-top: 1px solid var(--line); padding-top: 6px; }
       #editor .ed-field { display: flex; gap: 6px; align-items: center; justify-content: space-between;
         margin: 3px 0; color: var(--dim); flex-wrap: wrap; }
-      #editor .ed-field > span:first-child { flex: 1; min-width: 90px; }
+      #editor .ed-field > span:first-child, #editor .ed-field .ed-nome { flex: 1; min-width: 90px; }
       /* Un cursore per componente, uno sotto l'altro: il nome a sinistra, il valore vero a destra. */
       #editor .ed-comps { flex-basis: 100%; display: flex; flex-direction: column; gap: 1px; }
       #editor .ed-comp { display: flex; gap: 6px; align-items: center; }
@@ -142,7 +170,6 @@
       <div id="view"><div id="notice"></div></div>
       <div id="info"><div id="scheda"></div><div id="passaggi"></div></div>
       <div class="row" id="transport"></div>
-      <div class="row" id="options"></div>
     </div>
     <script type="module" src="/src/main.js"></script>
   </body>

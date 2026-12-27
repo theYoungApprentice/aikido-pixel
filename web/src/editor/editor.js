@@ -119,8 +119,11 @@ export class PoseEditor {
     });
     this.grip.addEventListener('pointerdown', (e) => this.avviaRidimensiona(e));
     this.head = el('div', { className: 'ed-head' });
+    // I comandi stanno in una fascia orizzontale sotto la testata, non in colonna con i campi: sono le
+    // azioni, e vanno tenute tutte sott'occhio mentre i campi scorrono.
+    this.comandi = el('div', { className: 'ed-comandi' });
     this.body = el('div', { className: 'ed-corpo' });
-    this.panel = el('div', { id: 'editor' }, this.grip, this.head, this.body);
+    this.panel = el('div', { id: 'editor' }, this.grip, this.head, this.comandi, this.body);
     // Il pannello sta DENTRO la griglia della pagina, non sopra: cosi' la scena si restringe da se' e
     // non c'e' una seconda misura da tenere in pari con la sua (prima erano due 400 px in due punti).
     (host ?? document.body).append(this.panel);
@@ -1083,7 +1086,9 @@ export class PoseEditor {
 
   drawPanel() {
     const p = this.body;
+    const c = this.comandi;
     p.replaceChildren();
+    c.replaceChildren();
     this.head.replaceChildren(
       el('strong', { textContent: 'Editor pose' }),
       el('span', { className: 'ed-dim', textContent: this.chiuso ? 'ripiegato' : '' }),
@@ -1118,7 +1123,16 @@ export class PoseEditor {
       return;
     }
 
-    p.append(el('div', { className: 'ed-row' },
+    // ----- comandi: una fascia orizzontale sotto la testata, non una colonna. Sono le azioni, e le
+    // azioni si tengono tutte sott'occhio invece di farle scorrere insieme ai campi.
+    const kfs = this.spec.keyframes;
+    const sel = el('select', { title: 'Keyframe' });
+    kfs.forEach((kf2, i) => {
+      const edited = this.edits.patch[kfKey(kf2)] || (this.edits.insert ?? []).some((x) => kfKey(x) === kfKey(kf2));
+      sel.append(option(String(i), `${i}  t=${kf2.t}  ${edited ? '• ' : ''}${kf2.label.slice(0, 40)}`, { selected: i === this.kf }));
+    });
+    sel.addEventListener('change', () => this.selectKeyframe(Number(sel.value)));
+    c.append(el('div', { className: 'ed-gruppo' },
       el('button', { textContent: 'Salva', title: 'Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json', onclick: () => this.save() }),
       el('button', { textContent: 'Compila', title: 'Compila questa voce e riscrive le sue pose, quelle che il viewer mostra', onclick: () => this.build() }),
       el('button', { textContent: 'Annulla', disabled: !this.undo.length, onclick: () => this.undoLast() }),
@@ -1128,116 +1142,115 @@ export class PoseEditor {
     if (this.authNeeded || this.editToken) {
       const input = el('input', { type: 'password', value: this.editToken, placeholder: 'parola d\'ordine per salvare' });
       input.addEventListener('keydown', (e) => { if (e.key === 'Enter') this.setEditToken(input.value); });
-      p.append(el('div', { className: 'ed-row' },
+      c.append(el('div', { className: 'ed-gruppo' },
         input,
         el('button', { textContent: 'Usa', onclick: () => this.setEditToken(input.value) }),
         el('button', { textContent: 'Dimentica', disabled: !this.editToken, onclick: () => this.setEditToken('') })));
     }
-    if (this.pending) {
-      p.append(el('div', { className: 'ed-row ed-sub' },
-        el('span', { textContent: `ricompilo le pose: ne mancano ${this.pending}` })));
-    }
-
-    // ----- keyframe
-    const kfs = this.spec.keyframes;
-    const sel = el('select', { title: 'Keyframe' });
-    kfs.forEach((kf, i) => {
-      const edited = this.edits.patch[kfKey(kf)] || (this.edits.insert ?? []).some((x) => kfKey(x) === kfKey(kf));
-      sel.append(option(String(i), `${i}  t=${kf.t}  ${edited ? '• ' : ''}${kf.label.slice(0, 40)}`, { selected: i === this.kf }));
-    });
-    sel.addEventListener('change', () => this.selectKeyframe(Number(sel.value)));
-    p.append(el('div', { className: 'ed-row' },
-      el('button', { textContent: '‹', title: 'Keyframe precedente', onclick: () => this.selectKeyframe(this.kf - 1) }),
-      sel,
-      el('button', { textContent: '›', title: 'Keyframe successivo', onclick: () => this.selectKeyframe(this.kf + 1) })));
 
     const kf = this.keyframe;
     const origin = this.insertIndex >= 0 ? 'aggiunto a mano' : (this.edits.patch[this.key] ? 'generato + corretto' : 'generato');
-    p.append(el('div', { className: 'ed-row ed-sub' }, el('span', { textContent: `${this.key} · ${origin}` })));
+    c.append(el('div', { className: 'ed-gruppo' },
+      el('button', { textContent: '‹', title: 'Keyframe precedente', onclick: () => this.selectKeyframe(this.kf - 1) }),
+      sel,
+      el('button', { textContent: '›', title: 'Keyframe successivo', onclick: () => this.selectKeyframe(this.kf + 1) }),
+      el('span', { className: 'ed-dim', textContent: `${this.key} · ${origin}` }),
+      this.pending ? el('span', { className: 'ed-dim', textContent: `· ricompilo: ne mancano ${this.pending}` }) : null));
 
     const labelInput = el('input', { type: 'text', value: kf.label ?? '' });
     labelInput.dataset.editorKey = 'label';
     labelInput.addEventListener('change', () => this.write('label', labelInput.value));
-    p.append(this.numberRow('tempo (s)', 't', kf.t, 0.01),
-      el('label', { className: 'ed-field' }, el('span', { textContent: 'etichetta' }), labelInput),
-      el('label', { className: 'ed-field' },
+    c.append(el('div', { className: 'ed-gruppo' },
+      this.numberRow('tempo (s)', 't', kf.t, 0.01),
+      el('label', { className: 'ed-field' }, el('span', { className: 'ed-nome', textContent: 'etichetta' }), labelInput),
+      el('label', { className: 'ed-field ed-stretta' },
         el('input', { type: 'checkbox', checked: !!kf.minor, onchange: (e) => this.write('minor', e.target.checked) }),
-        el('span', { textContent: 'passaggio intermedio (minor)' })));
-
-    p.append(el('div', { className: 'ed-row' },
-      el('button', { textContent: '+ keyframe', title: 'Copia questo keyframe a meta\' strada verso il successivo', onclick: () => this.addKeyframe() }),
-      el('button', { textContent: '− keyframe', onclick: () => this.deleteKeyframe() }),
-      el('button', { textContent: 'Azzera correzioni del keyframe', onclick: () => this.resetKeyframe() })));
+        el('span', { textContent: 'intermedio' }))));
 
     // Portare avanti quello che si e' appena sistemato: il caso tipico e' un arto che fra due keyframe
     // non si muove (nell'uscita il piede destro resta piantato per otto keyframe intermedi).
     const toCopy = this.editedPaths();
     const last = this.kf + 1 >= kfs.length;
-    p.append(el('div', { className: 'ed-row' },
+    c.append(el('div', { className: 'ed-gruppo' },
+      el('button', { textContent: '+ keyframe', title: 'Copia questo keyframe a meta\' strada verso il successivo', onclick: () => this.addKeyframe() }),
+      el('button', { textContent: '− keyframe', onclick: () => this.deleteKeyframe() }),
+      el('button', { textContent: 'Azzera correzioni', title: 'Toglie tutte le correzioni a mano di questo keyframe', onclick: () => this.resetKeyframe() }),
       el('button', {
-        textContent: 'Copia correzioni al successivo →',
+        textContent: 'Copia al successivo →',
         title: toCopy.length && !last
           ? `Scrive gli stessi valori nel keyframe ${this.kf + 1} e ci si sposta:\n${toCopy.join('\n')}`
-          : 'Niente da copiare',
+          : (last ? 'Ultimo keyframe: non c\'e\' un successivo' : 'Nessuna correzione da portare avanti'),
         disabled: !toCopy.length || last,
         onclick: () => this.copyToNext(),
-      })),
-    el('div', { className: 'ed-row ed-sub' }, el('span', {
-      textContent: last ? 'ultimo keyframe: non c\'e\' un successivo'
-        : (toCopy.length ? `al successivo andrebbero: ${toCopy.join(', ')}` : 'nessuna correzione da portare avanti'),
-    })));
+      })));
 
     // ----- attore
-    const actors = el('div', { className: 'ed-row' });
+    const actors = el('div', { className: 'ed-gruppo' });
     for (const a of this.spec.actors) {
       actors.append(el('button', {
         textContent: a, className: a === this.actor ? 'on' : '',
         onclick: () => { this.actor = a; this.selectedHandle = null; this.draw(); this.syncHandles(); },
       }));
     }
-    p.append(actors);
-
-    // ----- maniglie
-    const list = el('div', { className: 'ed-row ed-handles' });
-    for (const h of this.handles.items.keys()) {
-      list.append(el('button', {
-        textContent: this.handles.descOf(h).label,
-        className: h === this.selectedHandle ? 'on' : '',
-        onclick: () => { this.handles.select(h); this.selectHandle(h); },
-      }));
-    }
-    p.append(el('div', { className: 'ed-title', textContent: 'maniglie (clic nella scena o qui, poi trascina le frecce)' }), list);
     if (this.selectedHandle) {
-      const last = this.kf + 1 >= this.spec.keyframes.length;
-      p.append(el('div', { className: 'ed-row' },
-        el('button', { textContent: 'Inquadra', title: 'Centra la camera sulla maniglia selezionata', onclick: () => this.frameHandle() }),
+      actors.append(el('button', { textContent: 'Inquadra', title: 'Centra la camera sulla maniglia selezionata', onclick: () => this.frameHandle() }),
         el('button', {
-          textContent: 'Copia solo questa al successivo →',
+          textContent: 'Copia solo questa →',
           title: last ? 'Ultimo keyframe' : `Scrive nel keyframe ${this.kf + 1} solo i campi di questa maniglia`,
           disabled: last,
           onclick: () => this.copyToNext(this.handlePaths(this.selectedHandle)),
         }),
-        el('span', { className: 'ed-dim', textContent: this.handles.descOf(this.selectedHandle)?.label ?? '' })));
+        el('span', { className: 'ed-dim', textContent: this.handles.descOf(this.selectedHandle)?.label ?? '' }));
+    }
+    c.append(actors);
+
+    // ----- maniglie: non piu' un elenco a parte, ma un tasto accanto al campo che ognuna governa.
+    // Quale campo: si chiede alla maniglia che cosa scriverebbe dov'e' adesso (la stessa funzione del
+    // trascinamento, quindi non c'e' un secondo elenco da tenere in pari) e si prende il PRIMO dei campi,
+    // perche' una maniglia puo' governarne due — quella del bacino scrive `root` e `hip`.
+    const manigliaDi = new Map();
+    for (const h of this.handles.items.keys()) {
+      const d = this.handles.descOf(h);
+      const primo = d?.write(d.pos)?.[0]?.path;
+      if (primo && !manigliaDi.has(primo)) manigliaDi.set(primo, h);
     }
 
     // ----- campi numerici
     const aSpec = kf[this.actor] ?? {};
     const fields = el('div', { className: 'ed-fields' });
+    const usate = new Set();
     for (const f of ACTOR_FIELDS) {
       const v = getPath(aSpec, f.path);
       if (v === undefined || v === null) continue;
-      fields.append(this.actorRow(f, v));
+      const h = manigliaDi.get(f.path);
+      if (h) usate.add(h);
+      fields.append(this.actorRow(f, v, h));
     }
-    for (const c of CREATABLE) {
-      if (getPath(aSpec, c.path) !== undefined && getPath(aSpec, c.path) !== null) continue;
+    for (const cr of CREATABLE) {
+      if (getPath(aSpec, cr.path) !== undefined && getPath(aSpec, cr.path) !== null) continue;
       const joints = this.compiledKf?.[this.actor]?.joints;
       if (!joints) continue;
       fields.append(el('button', {
-        className: 'ed-create', textContent: `+ ${c.label}`,
-        onclick: () => this.writeActor(c.path, c.from(joints).map((n) => round(n))),
+        className: 'ed-create', textContent: `+ ${cr.label}`,
+        onclick: () => this.writeActor(cr.path, cr.from(joints).map((n) => round(n))),
       }));
     }
     p.append(el('div', { className: 'ed-title', textContent: `spec di ${this.actor}` }), fields);
+
+    // Maniglie che in questo keyframe non hanno un campo a cui attaccarsi (il campo non c'e' ancora nella
+    // spec): restano qui, perche' sono proprio quelle con cui si scrive il campo la prima volta.
+    const orfane = [...this.handles.items.keys()].filter((h) => !usate.has(h));
+    if (orfane.length) {
+      const list = el('div', { className: 'ed-row ed-handles' });
+      for (const h of orfane) {
+        list.append(el('button', {
+          textContent: this.handles.descOf(h).label,
+          className: h === this.selectedHandle ? 'on' : '',
+          onclick: () => { this.handles.select(h); this.selectHandle(h); },
+        }));
+      }
+      p.append(el('div', { className: 'ed-title', textContent: 'maniglie senza un campo qui (trascinandole lo scrivono)' }), list);
+    }
 
     // Girare un piede sul posto: e' il quarto numero di `feet`, ma a mano vuol dire aprire la riga,
     // contare i gradi e riscriverli. La caviglia non si sposta: gira solo la punta.
@@ -1427,7 +1440,7 @@ export class PoseEditor {
     const ultimo = kfs.length ? kfs[kfs.length - 1].t : 1;
     const gen = this.generatedKeyframe();
     return el('div', { className: 'ed-field' },
-      el('span', { textContent: label }),
+      el('span', { className: 'ed-nome', textContent: label }),
       el('div', { className: 'ed-comps' }, this.slider({
         key: path,
         value,
@@ -1443,10 +1456,22 @@ export class PoseEditor {
   }
 
   /** Riga di un campo dell'attore: un cursore per componente (o uno solo, per i campi scalari). */
-  actorRow(f, value) {
+  actorRow(f, value, manigliaId = null) {
     const full = `${this.actor}.${f.path}`;
+    const titolo = el('span', { className: 'ed-nome', textContent: f.label + (f.unit ? ` (${f.unit})` : '') });
     const row = el('div', { className: 'ed-field' },
-      el('span', { textContent: f.label + (f.unit ? ` (${f.unit})` : '') }));
+      // Il tasto della maniglia sta accanto al titolo del campo che governa: sono la stessa cosa vista
+      // da due parti, la pallina nella scena e i numeri qui. Prima erano un elenco a parte, e per sapere
+      // quale pallina muovesse quale numero bisognava provarle.
+      manigliaId
+        ? el('button', {
+          className: `ed-maniglia${manigliaId === this.selectedHandle ? ' on' : ''}`,
+          textContent: '◉',
+          title: `${this.handles.descOf(manigliaId)?.label ?? manigliaId}\nclic: la seleziona nella scena, poi si trascina dalle frecce`,
+          onclick: () => { this.handles.select(manigliaId); this.selectHandle(manigliaId); },
+        })
+        : el('span', { className: 'ed-maniglia-vuota' }),
+      titolo);
     const gen = getPath(this.generatedKeyframe()?.[this.actor] ?? {}, f.path);
     const vector = Array.isArray(value);
     const vals = vector ? value : [value];

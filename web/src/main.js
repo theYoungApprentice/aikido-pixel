@@ -351,7 +351,8 @@ function renderInfo(entry, anim) {
 }
 
 // ---------------------------------------------------------------- opzioni di vista
-const options = $('options');
+// Niente riga tutta loro: i comandi di vista stanno con i selettori (la vista e' una scelta su quello che
+// si sta guardando) e gli interruttori con il trasporto. Una riga in meno e' altezza in piu' per la scena.
 const pixelCheck = el('input', { type: 'checkbox', checked: params.get('pixel') !== '0' });
 const resSel = el('select', { title: 'Risoluzione figura' },
   ...RESOLUTIONS.map((px) => option(String(px), `${px} px`, { selected: px === pixel.figurePx })));
@@ -398,12 +399,14 @@ function pieghiDescrizione(chiusa) {
   ricorda(UI_DESCRIZIONE, chiusa);
 }
 schedaBtn.addEventListener('click', () => mostraScheda($('app').classList.contains('senza-scheda')));
-options.append(el('label', {}, pixelCheck, ' Pixelart'), resSel, el('span', { className: 'sep' }), ...viewButtons, zoomBtn,
-  el('label', {}, contactsCheck, ' Linee di contatto'), schedaBtn, el('span', { className: 'sep' }));
+// Vista e inquadratura con i selettori; interruttori e porta dell'editor con il trasporto.
+selectors.append(el('span', { className: 'sep' }), ...viewButtons, zoomBtn);
+transport.append(el('span', { className: 'sep' }), el('label', {}, pixelCheck, ' Pixelart'), resSel,
+  el('label', {}, contactsCheck, ' Linee di contatto'), schedaBtn);
 // Il bottone c'e' sempre, perche' la porta dell'editor (edit.html) esiste sempre: e' Access a decidere chi
 // la passa. Dove non c'e' dove salvare, l'editor non si apre e lo dice (vedi il controllo qui sotto):
 // prima, sulla versione pubblicata, portava a un pannello vuoto e muto.
-if (params.get('edit') !== '1') options.append(editBtn);
+if (params.get('edit') !== '1') transport.append(editBtn);
 
 // ---------------------------------------------------------------- avvio
 fillAttacks();

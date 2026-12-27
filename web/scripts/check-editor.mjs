@@ -130,6 +130,37 @@ try {
   check(layout.passaggiVisibili, 'i passaggi della tecnica restano cliccabili nella colonna',
     `primo passaggio a ${layout.primoChip} px dal bordo alto della finestra`);
   check(layout.transportVisible, 'i comandi del viewer restano raggiungibili sotto la scena');
+  // 1b-bis. Una riga in meno: vista e inquadratura stanno con i selettori, gli interruttori con il
+  // trasporto, e la riga delle opzioni non esiste piu'.
+  const righe = await page.evaluate(() => ({
+    opzioni: !!document.querySelector('#options'),
+    vistaNeiSelettori: [...document.querySelectorAll('#selectors button')].map((b) => b.textContent),
+    interruttoriNelTrasporto: [...document.querySelectorAll('#transport button')].map((b) => b.textContent),
+  }));
+  check(!righe.opzioni && righe.vistaNeiSelettori.includes('Vista 3/4') && righe.vistaNeiSelettori.includes('Zoom mani'),
+    'i tasti di vista stanno sulla riga delle tecniche, e la riga delle opzioni non c\'e\' piu\'',
+    righe.vistaNeiSelettori.join(' '));
+  check(righe.interruttoriNelTrasporto.includes('Scheda'),
+    'gli interruttori sono passati sulla riga del trasporto', righe.interruttoriNelTrasporto.join(' '));
+
+  // 1b-ter. I comandi dell'editor sono una fascia orizzontale sopra i campi, non una colonna accanto.
+  const comandi = await page.evaluate(() => {
+    const c = document.querySelector('#editor .ed-comandi');
+    const corpo = document.querySelector('#editor .ed-corpo');
+    const r = c.getBoundingClientRect();
+    const testi = [...c.querySelectorAll('button')].map((b) => b.textContent);
+    return {
+      larga: Math.round(r.width) >= Math.round(corpo.getBoundingClientRect().width) - 1,
+      sopra: Math.round(r.bottom) <= Math.round(corpo.getBoundingClientRect().top) + 1,
+      righe: Math.round(r.height),
+      testi,
+      attori: testi.includes('tori') && testi.includes('uke'),
+    };
+  });
+  check(comandi.larga && comandi.sopra, 'i comandi sono una fascia orizzontale sopra i campi',
+    `alta ${comandi.righe} px`);
+  check(comandi.testi.includes('Salva') && comandi.testi.includes('Compila') && comandi.attori,
+    'da Salva fino alla scelta dell\'attore sono tutti li\'', comandi.testi.join(' '));
 
   // 1c. l'altezza della fascia si cambia trascinandone il bordo, e resta quella scelta.
   const grip = await page.evaluate(() => {
@@ -180,7 +211,7 @@ try {
     await new Promise((r) => setTimeout(r, 60));
     const riaperto = h();
     // La colonna della scheda, dal bottone del viewer.
-    const bottone = [...document.querySelectorAll('#options button')].find((b) => b.textContent === 'Scheda');
+    const bottone = [...document.querySelectorAll('#transport button')].find((b) => b.textContent === 'Scheda');
     bottone.click();
     await new Promise((r) => setTimeout(r, 60));
     const senzaScheda = { larga: w(), scheda: document.querySelector('#info').getBoundingClientRect().width };
@@ -248,6 +279,26 @@ try {
   await page.mouse.up();
   const picked = await page.evaluate(() => window.__app.editor.handles.selected);
   check(picked === 'pelvis', 'un clic sulla pallina la seleziona (raycast sul canvas)', String(picked));
+
+  // 3b. il tasto della maniglia sta nella riga del campo che governa, non in un elenco a parte: quella
+  // del bacino scrive `root` e `hip`, e sta accanto al primo dei due.
+  const manigliaInRiga = await page.evaluate(() => {
+    const riga = document.querySelector('[data-path="tori.root"]');
+    const b = riga?.querySelector('.ed-maniglia');
+    if (!b) return { c: false };
+    window.__app.editor.selectHandle(null);
+    b.click();
+    return {
+      c: true,
+      scelta: window.__app.editor.selectedHandle,
+      titolo: b.title.split('\n')[0],
+      // Nessun elenco generale: restano solo le maniglie senza campo in questo keyframe.
+      elenco: document.querySelectorAll('#editor .ed-handles button').length,
+    };
+  });
+  check(manigliaInRiga.c && manigliaInRiga.scelta === 'pelvis',
+    'il tasto della maniglia e\' nella riga del suo campo e la seleziona',
+    `${manigliaInRiga.titolo} -> ${manigliaInRiga.scelta}`);
 
   // 4a. il trascinamento VERO: premere sulla freccia del gizmo, muovere il mouse, lasciare. E' il gesto
   // per cui l'editor esiste, quindi non basta chiamare la funzione che il gizmo richiama: qui si muove
@@ -835,8 +886,8 @@ try {
   // 11. come ci si arriva: dal viewer normale, con il bottone, senza ricordarsi il parametro nell'URL.
   await page.goto(`${server.resolvedUrls.local[0]}?anim=${encodeURIComponent(ANIM)}&t=2.08`);
   await page.waitForFunction(() => !!window.__app?.player, null, { timeout: 60000 });
-  const hasButton = await page.evaluate(() => !!document.querySelector('#options button:last-of-type'));
-  await page.click('#options button:has-text("Editor pose")');
+  const hasButton = await page.evaluate(() => !!document.querySelector('#transport button:last-of-type'));
+  await page.click('#transport button:has-text("Editor pose")');
   await ready();
   const arrived = await page.evaluate(() => ({
     edit: new URLSearchParams(location.search).get('edit'),
