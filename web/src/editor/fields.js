@@ -8,29 +8,127 @@ import { getPath, round } from './specpath.js';
 const KNEE_GROUND_Y = 0.06; // altezza del ginocchio appoggiato (builder.js, ramo `kneel`)
 const DEG = Math.PI / 180;
 
-/** Campi numerici dell'attore, nell'ordine in cui compaiono nel pannello. */
+/**
+ * Campi numerici dell'attore, nell'ordine in cui compaiono nel pannello.
+ * `meas` dice CHE COSA misura ogni componente (una per componente, o una sola per i campi scalari):
+ * da li' il pannello ricava la corsa del cursore (`uiRanges`) e il valore neutro (`neutralComp`).
+ */
 export const ACTOR_FIELDS = [
-  { path: 'root', label: 'bacino a terra', comps: ['x', 'z'], step: 0.01, unit: 'm' },
-  { path: 'hip', label: 'altezza bacino', step: 0.01, unit: 'm' },
-  { path: 'yaw', label: 'bacino: direzione', step: 1, unit: '°' },
-  { path: 'lean', label: 'busto inclinato', comps: ['avanti', 'lato'], step: 1, unit: '°' },
-  { path: 'twist', label: 'spalle ruotate', step: 1, unit: '°' },
-  { path: 'feet.r', label: 'piede destro', comps: ['x', 'z', 'alzata', 'yaw'], step: 0.01 },
-  { path: 'feet.l', label: 'piede sinistro', comps: ['x', 'z', 'alzata', 'yaw'], step: 0.01 },
-  { path: 'kneel.r', label: 'ginocchio destro a terra', comps: ['x', 'z', 'yaw'], step: 0.01 },
-  { path: 'kneel.l', label: 'ginocchio sinistro a terra', comps: ['x', 'z', 'yaw'], step: 0.01 },
-  { path: 'hands.r', label: 'polso destro (bersaglio)', comps: ['x', 'y', 'z'], step: 0.01, unit: 'm' },
-  { path: 'hands.l', label: 'polso sinistro (bersaglio)', comps: ['x', 'y', 'z'], step: 0.01, unit: 'm' },
-  { path: 'elbow.r', label: 'gomito destro: verso', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'elbow.l', label: 'gomito sinistro: verso', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'knee.r', label: 'ginocchio destro: verso', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'knee.l', label: 'ginocchio sinistro: verso', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'hand.r.palm', label: 'palmo destro: verso', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'hand.l.palm', label: 'palmo sinistro: verso', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'hand.r.on.2', label: 'appoggio destro: lato dell\'arto', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'hand.l.on.2', label: 'appoggio sinistro: lato dell\'arto', comps: ['x', 'y', 'z'], step: 0.05 },
-  { path: 'head', label: 'testa: verso', comps: ['x', 'y', 'z'], step: 0.05 },
+  { path: 'root', label: 'bacino a terra', comps: ['x', 'z'], step: 0.01, unit: 'm', meas: ['x', 'z'] },
+  { path: 'hip', label: 'altezza bacino', step: 0.01, unit: 'm', meas: 'hipY' },
+  { path: 'yaw', label: 'bacino: direzione', step: 1, unit: '°', meas: 'deg' },
+  { path: 'lean', label: 'busto inclinato', comps: ['avanti', 'lato'], step: 1, unit: '°', meas: ['lean', 'lean'] },
+  { path: 'twist', label: 'spalle ruotate', step: 1, unit: '°', meas: 'twist' },
+  { path: 'feet.r', label: 'piede destro', comps: ['x', 'z', 'alzata', 'yaw'], step: 0.01, meas: ['x', 'z', 'lift', 'deg'] },
+  { path: 'feet.l', label: 'piede sinistro', comps: ['x', 'z', 'alzata', 'yaw'], step: 0.01, meas: ['x', 'z', 'lift', 'deg'] },
+  { path: 'kneel.r', label: 'ginocchio destro a terra', comps: ['x', 'z', 'yaw'], step: 0.01, meas: ['x', 'z', 'deg'] },
+  { path: 'kneel.l', label: 'ginocchio sinistro a terra', comps: ['x', 'z', 'yaw'], step: 0.01, meas: ['x', 'z', 'deg'] },
+  { path: 'hands.r', label: 'polso destro (bersaglio)', comps: ['x', 'y', 'z'], step: 0.01, unit: 'm', meas: ['x', 'y', 'z'] },
+  { path: 'hands.l', label: 'polso sinistro (bersaglio)', comps: ['x', 'y', 'z'], step: 0.01, unit: 'm', meas: ['x', 'y', 'z'] },
+  { path: 'elbow.r', label: 'gomito destro: verso', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'elbow.l', label: 'gomito sinistro: verso', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'knee.r', label: 'ginocchio destro: verso', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'knee.l', label: 'ginocchio sinistro: verso', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'hand.r.palm', label: 'palmo destro: verso', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'hand.l.palm', label: 'palmo sinistro: verso', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'hand.r.on.2', label: 'appoggio destro: lato dell\'arto', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'hand.l.on.2', label: 'appoggio sinistro: lato dell\'arto', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
+  { path: 'head', label: 'testa: verso', comps: ['x', 'y', 'z'], step: 0.05, meas: ['dir', 'dir', 'dir'] },
 ];
+
+/** Che cosa misura la componente `i` di un campo (per i campi scalari, `i` non conta). */
+export const measOf = (f, i) => (Array.isArray(f.meas) ? f.meas[i] : f.meas);
+
+const giu = (n) => Math.floor(n * 100) / 100;
+const su = (n) => Math.ceil(n * 100) / 100;
+
+/**
+ * Corsa dei cursori del pannello, ricavata dal corpo e dall'estensione della tecnica.
+ *
+ * ATTENZIONE a che cosa NON sono: non sono limiti anatomici — quelli stanno in `src/rig/limits.js`,
+ * hanno una fonte dichiarata e li applica il builder — ma i limiti dell'INTERFACCIA, cioe' fin dove
+ * arriva il cursore. Servono perche' uno slider senza estremi non esiste, e un cursore con la corsa
+ * sbagliata e' un campo che mente: taglierebbe in silenzio una posa valida.
+ *
+ * Dove si puo' si ricavano dal rig (lunghezza di gamba e braccio, altezza del bacino nella posa neutra)
+ * e dai punti che la tecnica stessa nomina, invece di fissare un numero a sentimento: e' la stessa
+ * ragione per cui le soglie geometriche del progetto vengono dal corpo e non da una costante.
+ * Le tre soglie in gradi sono invece NOSTRE e dichiarate tali: nelle fonti non c'e' un'ampiezza
+ * misurata per busto e spalle (vedi TWIST_WARN in editor.js), quindi qui la corsa e' larga quanto
+ * basta a contenere qualunque posa che il progetto consideri discutibile ma possibile.
+ */
+export function uiRanges(spec) {
+  const actors = spec?.actors?.length ? spec.actors : ['tori'];
+  const bodies = actors.map((a) => bodyFor(a));
+  const legLen = Math.max(...bodies.map((b) => b.boneLength.lKnee + b.boneLength.lAnkle));
+  const armLen = Math.max(...bodies.map((b) => b.boneLength.lElbow + b.boneLength.lWrist));
+  const pelvisY = Math.max(...bodies.map((b) => b.neutral.pelvis[1]));
+  const shoulderY = Math.max(...bodies.map((b) => b.neutral.lShoulder[1]));
+
+  // Estensione sul tatami: ogni punto che la tecnica nomina, allargata di un arto per lato, cosi' si
+  // puo' sempre portare un piede o una mano piu' in la' di dove la tecnica arriva oggi.
+  let xmin = 0; let xmax = 0; let zmin = 0; let zmax = 0;
+  for (const kf of spec?.keyframes ?? []) {
+    for (const a of actors) {
+      const s = kf[a];
+      if (!s) continue;
+      const pts = [];
+      if (s.root) pts.push([s.root[0], s.root[1]]);
+      for (const side of ['r', 'l']) {
+        if (s.feet?.[side]) pts.push([s.feet[side][0], s.feet[side][1]]);
+        if (s.kneel?.[side]) pts.push([s.kneel[side][0], s.kneel[side][1]]);
+        if (s.hands?.[side]) pts.push([s.hands[side][0], s.hands[side][2]]);
+      }
+      for (const [x, z] of pts) {
+        xmin = Math.min(xmin, x); xmax = Math.max(xmax, x);
+        zmin = Math.min(zmin, z); zmax = Math.max(zmax, z);
+      }
+    }
+  }
+  const pad = Math.max(legLen, armLen);
+  return {
+    x: { min: giu(xmin - pad), max: su(xmax + pad), step: 0.01 },
+    z: { min: giu(zmin - pad), max: su(zmax + pad), step: 0.01 },
+    // Un polso arriva da terra fino a sopra la testa: spalla piu' braccio teso.
+    y: { min: 0, max: su(shoulderY + armLen), step: 0.01 },
+    // Il bacino non sale sopra la posa neutra (gambe dritte) e scende fino al ginocchio appoggiato.
+    hipY: { min: KNEE_GROUND_Y, max: su(pelvisY), step: 0.01 },
+    // Il piede non si alza piu' di quanto la gamba sia lunga.
+    lift: { min: 0, max: su(legLen), step: 0.01 },
+    deg: { min: -180, max: 180, step: 1 },
+    lean: { min: -45, max: 45, step: 1 },
+    twist: { min: -90, max: 90, step: 1 },
+    dir: { min: -1, max: 1, step: 0.05 },
+  };
+}
+
+/**
+ * Valore neutro di una componente: quello che il builder usa quando il campo non c'e'
+ * (`buildActorPose`, src/rig/builder.js). Serve al doppio clic sul cursore, ma SOLO dove la spec
+ * generata non ha niente da ripristinare: se ce l'ha, l'azzeramento torna a quel valore, cioe' annulla
+ * la correzione invece di cancellare il lavoro del generatore.
+ *
+ * `undefined` vuol dire che il neutro non e' un numero: e' il campo che non c'e'. Dove il braccio
+ * rilassato, il gomito, il palmo o la testa li decide il solutore non esiste un valore «di riposo» per
+ * una singola componente, e il pannello toglie il campo intero dicendolo.
+ */
+export function neutralComp(f, i, { body, actorSpec } = {}) {
+  switch (f.path) {
+    case 'root': return 0; // builder: spec.root ?? [0, 0]
+    case 'hip': return body ? round(body.neutral.pelvis[1] - 0.03) : undefined; // builder: N.pelvis[1] - 0.03
+    case 'yaw': return 0;
+    case 'lean': return 0;
+    case 'twist': return 0;
+    default: break;
+  }
+  if (f.path.startsWith('feet.')) {
+    if (i === 2) return 0; // alzata: builder `f[2] ?? 0`
+    if (i === 3) return Math.round(actorSpec?.yaw ?? 0); // verso del piede: `f[3] ?? spec.yaw ?? 0`
+    return undefined; // x, z: senza il campo il piede sta sotto l'anca, che la cinematica sa dov'e'
+  }
+  if (f.path.startsWith('kneel.') && i === 2) return Math.round(actorSpec?.yaw ?? 0);
+  return undefined;
+}
 
 /** Bersagli che si possono creare quando mancano (braccio rilassato, palmo libero). */
 export const CREATABLE = [

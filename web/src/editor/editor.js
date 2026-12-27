@@ -22,9 +22,10 @@ import { applyEdits, deepMerge, emptyEdits, kfKey } from '../rig/edits.js';
 import { validateAnimation } from '../rig/schema.js';
 import { checkInvariants } from '../rig/phases.js';
 import { HAND_STATES } from '../rig/handposes.js';
+import { bodyFor } from '../rig/skeleton.js';
 import { blankSpec } from '../rig/stance.js';
 import { Handles } from './handles.js';
-import { ACTOR_FIELDS, CREATABLE, handlesFor } from './fields.js';
+import { ACTOR_FIELDS, CREATABLE, handlesFor, measOf, neutralComp, uiRanges } from './fields.js';
 import { HALF_TURN, mirrorActorSpec, reflection, rotation } from './mirror.js';
 import { getPath, patchFor, round, setPath } from './specpath.js';
 
@@ -52,6 +53,13 @@ function el(tag, props = {}, ...children) {
 }
 const option = (value, text, extra = {}) => el('option', { value, textContent: text, ...extra });
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+/**
+ * Quante cifre mostrare per un campo con quel passo. I metri si scrivono con i millimetri perche' le
+ * maniglie li scrivono al millimetro (`round(n, 3)`): mostrarne due arrotonderebbe a schermo un valore
+ * che nella spec e' piu' preciso, e si crederebbe di leggere il numero vero.
+ */
+const cifre = (step) => (step >= 1 ? 0 : (step >= 0.05 ? 2 : 3));
+const mostra = (v, step) => (v === null || v === undefined ? '—' : Number(v).toFixed(cifre(step)));
 
 export class PoseEditor {
   constructor({ stage, player, pixel, pixelCheck, actors, onBuilt }) {
@@ -75,6 +83,7 @@ export class PoseEditor {
     this.anim = null;
     this.keys = [];
     this.compiled = null; // { keyframes, states } per keyframe: la cache della compilazione
+    this.ranges = null; // corsa dei cursori del pannello, ricavata dal corpo e dalla tecnica aperta
     this.job = 0; // numero del lavoro di compilazione in corso (per annullare quelli superati)
     this.openJob = 0; // numero dell'apertura in corso (due selezioni ravvicinate si accavallano)
     this.pending = 0;
@@ -121,6 +130,7 @@ export class PoseEditor {
     this.spec = null;
     this.anim = null;
     this.compiled = null;
+    this.ranges = null;
     this.keys = [];
     this.kf = 0;
     this.curKey = null;
@@ -182,6 +192,9 @@ export class PoseEditor {
     this.spec = applied.spec;
     this.keys = applied.keys;
     this.orphans = applied.orphans;
+    // La corsa dei cursori si calcola una volta per tecnica aperta, non a ogni ridisegno: ricavarla
+    // ogni volta dalla spec corretta farebbe cambiare la scala sotto il cursore mentre lo si usa.
+    if (!this.ranges) this.ranges = uiRanges(this.spec);
     // Il keyframe su cui si sta lavorando si ritrova per CHIAVE: cambiargli il tempo lo fa cambiare di
     // posto nell'elenco (i keyframe sono ordinati per tempo), e l'indice da solo punterebbe a un altro.
     const byKey = this.keys.indexOf(this.curKey);
@@ -309,6 +322,8 @@ export class PoseEditor {
   /** Scrive un campo della spec (percorso dalla radice del keyframe) e ricompila. */
   write(path, value) {
     this.pushUndo();
+    // Serve all'azzeramento col doppio clic: il primo dei due clic puo' aver gia' mosso il cursore.
+    this.lastWrite = { path, at: Date.now() };
     this.applyWrites([{ path, value }]);
     this.recompile({ from: this.kf });
   }
@@ -539,6 +554,59 @@ export class PoseEditor {
     this.recompile({ from: this.kf });
   }
 
+  /**
+   * Il keyframe come lo ha scritto il GENERATORE, senza le correzioni a mano: il riferimento
+   * dell'azzeramento. Si cerca per chiave, non per indice, perche' le correzioni possono aver aggiunto
+   * o tolto keyframe e spostato tutto quello che segue.
+   */
+  generatedKeyframe() {
+    if (!this.baseSpec || this.key === null) return null;
+    return this.baseSpec.keyframes.find((kf) => kfKey(kf) === this.key) ?? null;
+  }
+
+  /**
+   * Azzera UNA componente di un campo: doppio clic sul suo cursore.
+   *
+   * Azzerare qui non vuol dire «metti zero»: in questo editor il neutro di un parametro e' il valore che
+   * il campo aveva PRIMA delle correzioni a mano, perche' la spec la scrive un generatore e l'editor ci
+   * mette sopra solo le differenze. Quindi:
+   *   - se la spec generata ha quel numero, si torna a quello (annulla la correzione, non il generatore);
+   *   - se non ce l'ha ma il neutro e' un valore dichiarato nel builder (l'alzata del piede e' 0, il verso
+   *     del piede segue il bacino), si torna a quello;
+   *   - se non ce l'ha e il neutro «non e' un numero» — braccio rilassato, gomito, palmo, testa: li decide
+   *     il solutore — allora si toglie il campo intero, che e' l'unico modo di restituirgli la scelta, e
+   *     il pannello lo dice invece di far sparire due numeri senza spiegazione.
+   */
+  resetComponent(f, i) {
+    const aSpec = this.keyframe?.[this.actor] ?? {};
+    const cur = getPath(aSpec, f.path);
+    if (cur === undefined || cur === null) return;
+    const nome = f.comps?.[i] ? `${f.label} (${f.comps[i]})` : f.label;
+    // Il primo clic del doppio clic puo' aver gia' spostato il cursore e scritto: la sua voce di
+    // annullamento si fonde con questa, altrimenti per tornare indietro servirebbero due «Annulla» di
+    // cui uno riporta a un valore che non si e' mai voluto.
+    const full = `${this.actor}.${f.path}`;
+    const fondi = this.lastWrite?.path === full && Date.now() - this.lastWrite.at < 800;
+
+    const gen = getPath(this.generatedKeyframe()?.[this.actor] ?? {}, f.path);
+    const genComp = Array.isArray(cur) ? (Array.isArray(gen) ? gen[i] : undefined) : gen;
+    let target = genComp === undefined || genComp === null ? undefined : genComp;
+    if (target === undefined) {
+      target = neutralComp(f, i, { body: bodyFor(this.actor), actorSpec: aSpec });
+    }
+    if (target === undefined) {
+      this.writeActor(f.path, null);
+      if (fondi) this.undo.pop();
+      return this.draw(`«${f.label}» non ha un valore di riposo per una componente sola: tolto il campo`
+        + ' intero, cosi\' torna a deciderlo il solutore. (Annulla lo rimette.)');
+    }
+    const next = Array.isArray(cur) ? cur.map((x, k) => (k === i ? target : x)) : target;
+    this.writeActor(f.path, next);
+    if (fondi) this.undo.pop();
+    const donde = genComp === undefined || genComp === null ? 'al valore di riposo' : 'a com\'era nella spec generata';
+    return this.draw(`${nome}: tornato ${donde}, ${mostra(target, f.step)}.`);
+  }
+
   /** Nuovo keyframe: copia di quello corrente, a meta' strada verso il successivo. */
   addKeyframe() {
     const kfs = this.spec.keyframes;
@@ -612,9 +680,16 @@ export class PoseEditor {
     for (const { path, value } of d.write(pos)) {
       const row = this.panel.querySelector(`[data-path="${CSS.escape(`${this.actor}.${path}`)}"]`);
       if (!row) continue;
-      const inputs = row.tagName === 'INPUT' ? [row] : [...row.querySelectorAll('input')];
+      const inputs = [...row.querySelectorAll('input')];
       const vals = Array.isArray(value) ? value : [value];
-      inputs.forEach((input, i) => { if (vals[i] !== undefined) input.value = String(vals[i]); });
+      inputs.forEach((input, i) => {
+        if (vals[i] === undefined) return;
+        input.value = String(vals[i]);
+        // Il numero scritto accanto viene dal valore VERO, non da `input.value`: un cursore a fondo
+        // corsa mostrerebbe il proprio estremo, e si leggerebbe una posizione che il corpo non ha.
+        const num = input.parentElement?.querySelector('.ed-num');
+        if (num) num.textContent = Number(vals[i]).toFixed(Number(input.dataset.cifre ?? 3));
+      });
     }
   }
 
@@ -900,7 +975,10 @@ export class PoseEditor {
     // modifica, e senza questo ogni ritocco di un numero toglierebbe il fuoco dalla casella.
     const active = document.activeElement;
     const focused = this.panel.contains(active) ? active.dataset.editorKey : null;
-    const caret = focused ? [active.selectionStart, active.selectionEnd] : null;
+    // Il punto del cursore di scrittura si salva solo dove esiste: su un cursore a slitta non c'e', e
+    // `selectionStart` fuori dalle caselle di testo non e' una proprieta' da leggere.
+    const caret = focused && (active.type === 'text' || active.type === 'password')
+      ? [active.selectionStart, active.selectionEnd] : null;
     try {
       this.drawPanel();
     } catch (e) {
@@ -924,7 +1002,7 @@ export class PoseEditor {
       const back = this.panel.querySelector(`[data-editor-key="${CSS.escape(focused)}"]`);
       if (back) {
         back.focus();
-        if (caret && back.type !== 'number') { try { back.setSelectionRange(...caret); } catch { /* niente */ } }
+        if (caret) { try { back.setSelectionRange(...caret); } catch { /* niente */ } }
       }
     }
   }
@@ -1189,36 +1267,134 @@ export class PoseEditor {
     if (this.buildLog) p.append(el('pre', { className: 'ed-log', textContent: this.buildLog }));
   }
 
-  /** Riga numerica per un campo del keyframe (non dell'attore). */
-  numberRow(label, path, value, step) {
-    const input = el('input', { type: 'number', step: String(step), value: String(value) });
-    input.dataset.editorKey = path;
-    input.addEventListener('change', () => this.write(path, Number(input.value)));
-    return el('label', { className: 'ed-field' }, el('span', { textContent: label }), input);
+  /**
+   * Un cursore e il suo numero. E' il mattone di tutti i campi del pannello: niente caselle da digitare,
+   * perche' correggere una posa vuol dire cercare un valore guardando il corpo, non conoscerlo in
+   * anticipo — e con un cursore la mano trova quel valore in un gesto solo.
+   *
+   * Tre cose che non si vedono ma contano:
+   * - il numero accanto e' il valore VERO della spec, non la posizione del cursore: le maniglie scrivono
+   *   al millimetro e il passo del cursore e' il centimetro, quindi a schermo si continua a leggere
+   *   0,325 anche dove il cursore puo' fermarsi solo su 0,32. Il valore nella spec si muove soltanto
+   *   quando si muove il cursore.
+   * - si scrive al rilascio (`change`), non mentre si trascina (`input`): durante il trascinamento si
+   *   aggiorna solo il numero, altrimenti ogni pixel costerebbe una ricompilazione.
+   * - doppio clic = azzeramento (vedi `resetComponent`).
+   */
+  slider({ key, path, value, step, range, name, title, onWrite, onReset }) {
+    const r = range ?? { min: -1, max: 1, step };
+    const num = el('span', { className: 'ed-num', textContent: mostra(value, step) });
+    const input = el('input', {
+      type: 'range',
+      min: String(r.min),
+      max: String(r.max),
+      step: String(r.step),
+      value: String(value ?? 0),
+    });
+    input.dataset.editorKey = key;
+    input.dataset.cifre = String(cifre(step));
+    if (path) input.dataset.comp = path;
+    input.addEventListener('input', () => { num.textContent = mostra(Number(input.value), step); });
+    input.addEventListener('change', () => {
+      // Il secondo clic di un doppio clic sposta comunque il cursore, e la scrittura che ne seguirebbe
+      // rimetterebbe il valore appena azzerato. Si riconosce dalla chiave, non dal nodo: a quel punto il
+      // nodo e' gia' un altro (vedi sotto).
+      if (this.azzerato?.key === key && Date.now() - this.azzerato.at < 900) {
+        this.azzerato = null;
+        return;
+      }
+      onWrite(Number(input.value));
+    });
+    // Doppio clic = azzeramento, riconosciuto a mano invece che con l'evento `dblclick`.
+    //
+    // Il motivo e' che `dblclick` qui non arriva quasi mai: il primo dei due clic scrive, la scrittura
+    // ricompila, la ricompilazione ridisegna il pannello e il pannello si ricostruisce da zero
+    // (`replaceChildren`). A quel punto l'elemento su cui si e' premuto non esiste piu', e il browser il
+    // secondo clic lo conta su un nodo nuovo: niente `dblclick`. Con Playwright, che clicca due volte in
+    // pochi millisecondi, il ridisegno non fa in tempo e sembra funzionare — una mano umana, che fra i due
+    // clic ne mette 200, lo prenderebbe in pieno. Per questo l'identita' del cursore qui e' la sua CHIAVE
+    // (`tori.feet.r.2`), che sopravvive al ridisegno, e non il nodo del DOM, che no.
+    if (onReset) {
+      input.addEventListener('pointerdown', () => {
+        const ora = Date.now();
+        const doppio = this.clicCursore?.key === key && ora - this.clicCursore.at < 450;
+        this.clicCursore = { key, at: ora };
+        if (!doppio) return;
+        this.clicCursore = null;
+        this.azzerato = { key, at: ora };
+        onReset();
+      });
+    }
+    const fuori = value !== null && value !== undefined && (value < r.min || value > r.max);
+    const comp = el('div', { className: `ed-comp${fuori ? ' ed-fuori' : ''}` },
+      // La colonna del nome c'e' sempre, anche vuota: senza, i cursori dei campi con un numero solo
+      // partirebbero piu' a sinistra degli altri e non si potrebbero piu' confrontare a colpo d'occhio.
+      el('span', { className: 'ed-cname', textContent: name ?? '' }),
+      input, num);
+    comp.title = [
+      title,
+      `corsa del cursore: da ${mostra(r.min, step)} a ${mostra(r.max, step)}, passo ${r.step}`,
+      fuori ? 'il valore e\' FUORI dalla corsa: il cursore sta a fondo, il numero accanto e\' quello vero' : null,
+      onReset ? 'doppio clic: azzera' : null,
+    ].filter(Boolean).join('\n');
+    return comp;
   }
 
-  /** Riga di un campo dell'attore: un numero, oppure una componente per casella. */
+  /** Riga per un campo del keyframe (non dell'attore): oggi solo il tempo. */
+  numberRow(label, path, value, step) {
+    const kfs = this.spec?.keyframes ?? [];
+    const ultimo = kfs.length ? kfs[kfs.length - 1].t : 1;
+    const gen = this.generatedKeyframe();
+    return el('div', { className: 'ed-field' },
+      el('span', { textContent: label }),
+      el('div', { className: 'ed-comps' }, this.slider({
+        key: path,
+        value,
+        step,
+        range: { min: 0, max: round(ultimo + 1, 2), step },
+        title: 'Quando questo keyframe accade',
+        onWrite: (n) => this.write(path, n),
+        onReset: gen?.t === undefined ? null : () => {
+          this.write(path, gen.t);
+          this.draw(`tempo: tornato a com'era nella spec generata, ${gen.t} s.`);
+        },
+      })));
+  }
+
+  /** Riga di un campo dell'attore: un cursore per componente (o uno solo, per i campi scalari). */
   actorRow(f, value) {
-    const row = el('div', { className: 'ed-field' }, el('span', { textContent: f.label + (f.unit ? ` (${f.unit})` : '') }));
     const full = `${this.actor}.${f.path}`;
-    if (!Array.isArray(value)) {
-      const input = el('input', { type: 'number', step: String(f.step), value: String(value) });
-      input.dataset.path = full;
-      input.dataset.editorKey = full;
-      input.addEventListener('change', () => this.writeActor(f.path, Number(input.value)));
-      row.append(input);
-      return row;
-    }
-    const boxes = value.map((v, i) => {
-      const input = el('input', { type: 'number', step: String(f.step), value: String(v ?? 0), title: f.comps?.[i] ?? String(i) });
-      input.dataset.editorKey = `${full}.${i}`;
-      input.addEventListener('change', () => {
-        const next = value.map((x, k) => (k === i ? Number(input.value) : x));
-        this.writeActor(f.path, next);
-      });
-      return input;
+    const row = el('div', { className: 'ed-field' },
+      el('span', { textContent: f.label + (f.unit ? ` (${f.unit})` : '') }));
+    const gen = getPath(this.generatedKeyframe()?.[this.actor] ?? {}, f.path);
+    const vector = Array.isArray(value);
+    const vals = vector ? value : [value];
+    const comps = el('div', { className: 'ed-comps' });
+    vals.forEach((v, i) => {
+      const genComp = vector ? (Array.isArray(gen) ? gen[i] : undefined) : gen;
+      const corretto = genComp !== undefined && genComp !== null && Number(genComp) !== Number(v);
+      const aggiunto = genComp === undefined || genComp === null;
+      comps.append(this.slider({
+        key: vector ? `${full}.${i}` : full,
+        path: f.path,
+        value: v,
+        step: f.step,
+        range: this.ranges?.[measOf(f, i)],
+        // Nome della componente solo dove ce n'e' una: nei campi con un numero solo l'unita' e' gia'
+        // nell'etichetta della riga, e ripeterla qui la farebbe leggere due volte.
+        name: (f.comps?.[i] ?? '') + (corretto ? ' •' : ''),
+        title: [
+          `${f.label}${f.comps?.[i] ? ` — ${f.comps[i]}` : ''}`,
+          corretto ? `corretto a mano (il generatore diceva ${mostra(genComp, f.step)})` : null,
+          aggiunto ? 'non c\'e\' nella spec generata: l\'ha scritto l\'editor' : null,
+        ].filter(Boolean).join('\n'),
+        onWrite: (n) => this.writeActor(f.path, vector ? vals.map((x, k) => (k === i ? n : x)) : n),
+        onReset: () => this.resetComponent(f, i),
+      }));
     });
-    row.append(el('div', { className: 'ed-vec' }, ...boxes));
+    row.append(comps);
+    // `data-path` sta sulla RIGA, scalari compresi: e' da qui che il trascinamento di una maniglia
+    // ritrova i cursori da aggiornare (vedi previewHandle).
     row.dataset.path = full;
     return row;
   }

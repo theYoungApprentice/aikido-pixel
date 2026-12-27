@@ -65,9 +65,16 @@
       #editor .ed-field { display: flex; gap: 6px; align-items: center; justify-content: space-between;
         margin: 3px 0; color: var(--dim); flex-wrap: wrap; }
       #editor .ed-field > span:first-child { flex: 1; min-width: 90px; }
-      #editor .ed-vec { display: flex; gap: 3px; }
-      #editor .ed-vec input { width: 52px; }
-      #editor .ed-field input[type=number] { width: 72px; }
+      /* Un cursore per componente, uno sotto l'altro: il nome a sinistra, il valore vero a destra. */
+      #editor .ed-comps { flex-basis: 100%; display: flex; flex-direction: column; gap: 1px; }
+      #editor .ed-comp { display: flex; gap: 6px; align-items: center; }
+      #editor .ed-cname { flex: none; width: 46px; text-align: right; font-size: 11px; }
+      #editor .ed-comp input[type=range] { flex: 1; min-width: 0; height: 16px; padding: 0;
+        accent-color: var(--accent); }
+      #editor .ed-num { flex: none; width: 52px; text-align: right; color: var(--fg); font-size: 11px;
+        font-variant-numeric: tabular-nums; }
+      /* Valore oltre la corsa del cursore: il numero resta quello vero, e si vede che lo e'. */
+      #editor .ed-fuori .ed-num { color: #ffb347; }
       #editor .ed-field input[type=text] { width: 160px; }
       #editor .ed-dim { color: var(--dim); font-size: 11px; }
       #editor .ed-create { display: block; margin: 3px 0; width: 100%; text-align: left; }

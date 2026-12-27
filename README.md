@@ -175,8 +175,33 @@ Nel pannello:
   geometria sta in `src/editor/mirror.js`, funzione pura con i suoi test. Sostituisce la posa dell'altro,
   non la fonde, e gli appoggi cambiano attore (una mano appoggiata sul polso di uke, copiata su uke,
   appoggia su quello di tori: altrimenti l'attore si ritroverebbe appoggiato a se stesso).
-- **numeri**: gli stessi campi in caselle (bacino, inclinazione, torsione, piedi, polsi, versi, stato
-  della mano), piu' il **JSON dell'attore** per tutto il resto (`on`, `fingers`, `slide`).
+- **cursori, non caselle**: ogni campo numerico (bacino, inclinazione, torsione, piedi, polsi, versi, e
+  il tempo del keyframe) si corregge con **un cursore per componente**. Correggere una posa vuol dire
+  cercare un valore guardando il corpo, non conoscerlo in anticipo, e un cursore quel valore lo fa
+  trovare in un gesto solo. Tre cose che contano:
+  - accanto al cursore c'e' il valore **vero della spec**, non la posizione del cursore. Le maniglie
+    scrivono al millimetro e il passo del cursore e' il centimetro, quindi dove il piede sta a 0,325 m si
+    continua a leggere 0,325 anche se il cursore puo' fermarsi solo su 0,32 — e la spec cambia **solo**
+    quando si muove il cursore. Un valore fuori corsa lo dice (numero in arancione): il cursore sta a
+    fondo, il numero resta quello giusto.
+  - la **corsa** di ogni cursore e' ricavata dal corpo e dalla tecnica aperta (`uiRanges` in
+    `src/editor/fields.js`): l'altezza del bacino arriva al bacino della posa neutra (tori: 0,926 m), il
+    piede non si alza piu' della gamba (0,856 m), un polso arriva fino a spalla piu' braccio teso, e i
+    punti sul tatami coprono l'estensione della tecnica allargata di un arto per lato. **Non sono limiti
+    anatomici** — quelli stanno in `src/rig/limits.js`, hanno una fonte e li applica il builder — sono i
+    limiti dell'interfaccia, e sono ricavati invece che fissati perche' un cursore con la corsa sbagliata
+    taglierebbe in silenzio una posa valida.
+  - **doppio clic su un cursore = azzeramento di quella componente**. Azzerare qui non vuol dire «metti
+    zero»: la componente torna **a com'era nella spec generata**, cioe' annulla la correzione a mano senza
+    cancellare il lavoro del generatore. Dove il generatore non aveva scritto niente torna al valore di
+    riposo dichiarato nel builder (l'alzata del piede e' 0, il verso del piede segue il bacino); dove il
+    riposo «non e' un numero» perche' lo decide il solutore — braccio rilassato, gomito, palmo, testa — il
+    campo viene tolto, e il pannello lo scrive invece di far sparire tre numeri senza spiegazione. Un
+    puntino accanto al nome della componente segna quelle corrette a mano, con dentro il valore a cui
+    tornerebbero. Il primo dei due clic puo' aver gia' spostato il cursore: la sua voce di annullamento si
+    fonde con l'azzeramento, cosi' un solo «Annulla» riporta al valore di partenza.
+
+  Per tutto quello che non ha un cursore (`on`, `fingers`, `slide`) c'e' il **JSON dell'attore**.
 - **step**: `+ keyframe` copia quello corrente a meta' strada verso il successivo, `− keyframe` lo
   toglie, e si cambiano tempo, etichetta e `minor`. Le frecce ← → scorrono i keyframe uno per uno,
   compresi i passaggi intermedi.
@@ -545,7 +570,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 92 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 97 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in

@@ -248,11 +248,67 @@ try {
     input.value = '12';
     input.dispatchEvent(new Event('change', { bubbles: true }));
     while (ed.pending) await new Promise((r) => setTimeout(r, 50));
-    return { key: document.activeElement?.dataset?.editorKey, yaw: ed.spec.keyframes[ed.kf].tori.yaw };
+    // Dopo la ricompilazione il pannello e' stato ricostruito: `input` e' un nodo morto, e leggere da
+    // quello darebbe il valore di prima della correzione. Si ricerca quello vivo.
+    const vivo = document.querySelector('[data-editor-key="tori.yaw"]');
+    return {
+      key: document.activeElement?.dataset?.editorKey,
+      yaw: ed.spec.keyframes[ed.kf].tori.yaw,
+      tipo: vivo?.type,
+      min: Number(vivo?.min),
+      max: Number(vivo?.max),
+      step: Number(vivo?.step),
+      mostrato: vivo?.parentElement?.querySelector('.ed-num')?.textContent,
+    };
   });
-  check(keepFocus.yaw === 12, 'una correzione scritta a mano nella casella entra nella spec', `yaw=${keepFocus.yaw}`);
-  check(keepFocus.key === 'tori.yaw', 'dopo il ricalcolo il fuoco resta nella casella in cui si scriveva',
+  check(keepFocus.yaw === 12, 'una correzione scritta a mano nel cursore entra nella spec', `yaw=${keepFocus.yaw}`);
+  check(keepFocus.key === 'tori.yaw', 'dopo il ricalcolo il fuoco resta nel cursore su cui si stava',
     String(keepFocus.key));
+  // I campi sono cursori, non caselle da digitare: la corsa deve contenere il valore, altrimenti il
+  // cursore lo taglierebbe in silenzio, che e' il modo peggiore di perdere una correzione.
+  check(keepFocus.tipo === 'range' && keepFocus.min <= 12 && keepFocus.max >= 12,
+    'i campi numerici sono cursori, con una corsa che contiene il valore scritto',
+    `${keepFocus.tipo} da ${keepFocus.min} a ${keepFocus.max}, passo ${keepFocus.step}`);
+  check(keepFocus.mostrato === '12', 'accanto al cursore c\'e\' il valore vero della spec',
+    String(keepFocus.mostrato));
+
+  // 4b-bis. Doppio clic sul cursore = torna a com'era nella spec generata. Si fa col mouse VERO e con
+  // 220 ms fra i due clic, cioe' alla velocita' di una mano: il primo clic scrive, la scrittura ridisegna
+  // il pannello e il cursore diventa un altro nodo, quindi un editor che si fidasse dell'evento
+  // `dblclick` qui fallirebbe — e passerebbe lo stesso se i due clic fossero attaccati, come li manda
+  // `page.dblclick`. Si verifica anche che un solo «Annulla» riporti al valore di partenza e non a quello
+  // toccato per sbaglio dal primo clic.
+  const prima = await page.evaluate(() => {
+    const ed = window.__app.editor;
+    return { generato: ed.generatedKeyframe()?.tori?.yaw ?? 0, corrente: ed.spec.keyframes[ed.kf].tori.yaw };
+  });
+  const dove = await page.evaluate(() => {
+    const r = document.querySelector('[data-editor-key="tori.yaw"]').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  await page.mouse.click(dove.x, dove.y);
+  await new Promise((r) => setTimeout(r, 220));
+  await page.mouse.click(dove.x, dove.y);
+  await page.waitForFunction(() => !window.__app.editor.pending, null, { timeout: 120000 });
+  const azzerato = await page.evaluate(() => ({
+    yaw: window.__app.editor.spec.keyframes[window.__app.editor.kf].tori.yaw,
+    mostrato: document.querySelector('[data-editor-key="tori.yaw"]')
+      ?.parentElement?.querySelector('.ed-num')?.textContent,
+  }));
+  check(azzerato.yaw === prima.generato,
+    'doppio clic sul cursore: il parametro torna a com\'era nella spec generata',
+    `da ${prima.corrente} a ${azzerato.yaw} (generato ${prima.generato})`);
+  check(azzerato.mostrato === String(prima.generato), 'e il numero accanto segue l\'azzeramento',
+    String(azzerato.mostrato));
+  const dopoAnnulla = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.undoLast();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return ed.spec.keyframes[ed.kf].tori.yaw;
+  });
+  check(dopoAnnulla === prima.corrente,
+    'un solo «Annulla» dopo il doppio clic rimette il valore di prima, non quello toccato dal primo clic',
+    `yaw=${dopoAnnulla}, atteso ${prima.corrente}`);
 
   // 4d. il palmo: l'editor dice di quanto quello ottenuto si discosta da quello chiesto. Senza questo
   // numero si trascina la maniglia del palmo, la mano non si gira, e non si capisce perche' (misurato:
