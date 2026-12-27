@@ -145,6 +145,15 @@ generatore cambia quel keyframe sotto la correzione, la correzione **non** viene
 
 Nel pannello:
 
+- **dov'e'**: una **fascia orizzontale sotto la scena**, alta quanto si decide trascinandone il bordo
+  (doppio clic sul bordo: torna ai 280 px di partenza; la misura scelta resta nel browser). I campi ci
+  scorrono dentro **a colonne**, cosi' i quattro cursori di un piede stanno accanto agli altri invece che
+  in fila in una colonna stretta. La **scheda della tecnica** e' nella colonna a lato della scena, con la
+  fase in corso e i passaggi: in editing non sparisce piu'. Il pannello e' una riga della griglia della
+  pagina, non una finestra sopra la scena, quindi la scena si restringe da se' e non c'e' una seconda
+  misura da tenere in pari a mano (prima erano due volte «400 px» in due punti del CSS, e il canvas
+  copriva quello che aveva sotto appena una delle due sbagliava).
+
 - **maniglie nella scena**: una pallina per bacino, **testa**, **spalle**, **ginocchia**, piedi (o
   ginocchio a terra), bersaglio dei polsi, verso del gomito, verso del palmo e lato dell'arto su cui
   appoggia la mano (`on`): quattordici per attore. **Ci sono sempre
@@ -570,7 +579,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 97 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 105 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in

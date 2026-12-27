@@ -236,7 +236,10 @@ const chips = el('div', { id: 'chips' });
 // Fase in corso e da dove viene quello che mostra: `needs_reference` e `authored_demo` sono i due casi in
 // cui chi guarda deve sapere che non sta guardando una fonte (vedi EVIDENCE_LEVELS in rig/phases.js).
 const phaseLabel = el('div', { id: 'phase' });
-$('options').append(chips, phaseLabel);
+// Fase e passaggi stanno con la scheda della tecnica, nella colonna a lato: sono la stessa cosa — che
+// cosa si sta guardando — e in fondo alla pagina si prendevano cinque righe di altezza, quella che serve
+// alla scena ora che il pannello dell'editor e' una fascia in basso.
+$('passaggi').append(phaseLabel, chips);
 
 btnPlay.addEventListener('click', () => player.toggle());
 btnPrev.addEventListener('click', () => player.step(-1));
@@ -320,7 +323,7 @@ function select(entry) {
 }
 
 function renderInfo(entry, anim) {
-  const info = $('info');
+  const info = $('scheda');
   info.replaceChildren();
   if (!entry) return;
   const g = entry.glossary;
@@ -371,7 +374,6 @@ options.append(el('label', {}, pixelCheck, ' Pixelart'), resSel, el('span', { cl
 // la passa. Dove non c'e' dove salvare, l'editor non si apre e lo dice (vedi il controllo qui sotto):
 // prima, sulla versione pubblicata, portava a un pannello vuoto e muto.
 if (params.get('edit') !== '1') options.append(editBtn);
-options.append(chips);
 
 // ---------------------------------------------------------------- avvio
 fillAttacks();
@@ -383,6 +385,8 @@ if (params.get('edit') === '1' && authoring) {
   // rifa' mandare, cosi' uscendo dall'editor non si vede la versione vecchia.
   editor = new PoseEditor({
     stage, player, pixel, pixelCheck, actors: { tori, uke }, onBuilt: (key) => refreshAnimation(key),
+    // Il pannello e' una fascia della griglia della pagina, non una finestra sopra la scena.
+    host: $('app'),
   });
 }
 const wanted = params.get('anim'); // es. ?anim=combo/tachi.katate-dori-ai-hanmi.ikkyo&t=2.4

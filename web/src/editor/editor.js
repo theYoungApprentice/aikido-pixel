@@ -38,6 +38,10 @@ const API = `${import.meta.env.BASE_URL}api/authoring`;
 const V = typeof __VERSIONE__ === 'string' ? __VERSIONE__ : 'ignota';
 /** Dove il browser tiene la parola d'ordine dell'editor, quando il sito non ha Cloudflare Access davanti. */
 const TOKEN_KEY = 'aikido.editToken';
+/** Altezza della fascia del pannello, scelta trascinandone il bordo: resta quella al ricaricamento. */
+const ALTEZZA_KEY = 'aikido.editorAltezza';
+const ALTEZZA_DEFAULT = 280;
+const ALTEZZA_MIN = 92;
 const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chiesto
 // Soglie NOSTRE, non misurate: nelle fonti del progetto (refs/) non c'e' un'ampiezza validata per la
 // torsione fra spalle e bacino (c'e' solo la colonna cervicale, cioe' il collo) ne' per quanto la testa
@@ -62,7 +66,7 @@ const cifre = (step) => (step >= 1 ? 0 : (step >= 0.05 ? 2 : 3));
 const mostra = (v, step) => (v === null || v === undefined ? '—' : Number(v).toFixed(cifre(step)));
 
 export class PoseEditor {
-  constructor({ stage, player, pixel, pixelCheck, actors, onBuilt }) {
+  constructor({ stage, player, pixel, pixelCheck, actors, onBuilt, host }) {
     this.stage = stage;
     this.player = player;
     this.pixel = pixel;
@@ -105,9 +109,23 @@ export class PoseEditor {
       onCommit: (id, pos) => this.commitHandle(id, pos),
     });
     this.selectedHandle = null;
-    this.panel = el('div', { id: 'editor' });
-    document.body.append(this.panel);
+    // Scheletro fisso del pannello: il bordo da trascinare e la testata non si rifanno a ogni ridisegno,
+    // cosi' il trascinamento in corso non perde l'elemento sotto il dito. Solo il corpo si ricostruisce.
+    this.grip = el('div', {
+      className: 'ed-grip',
+      title: 'Trascina per cambiare l\'altezza del pannello (doppio clic: torna alla misura di partenza)',
+    });
+    this.grip.addEventListener('pointerdown', (e) => this.avviaRidimensiona(e));
+    this.head = el('div', { className: 'ed-head' });
+    this.body = el('div', { className: 'ed-corpo' });
+    this.panel = el('div', { id: 'editor' }, this.grip, this.head, this.body);
+    // Il pannello sta DENTRO la griglia della pagina, non sopra: cosi' la scena si restringe da se' e
+    // non c'e' una seconda misura da tenere in pari con la sua (prima erano due 400 px in due punti).
+    (host ?? document.body).append(this.panel);
     document.body.classList.add('editing');
+    this.setAltezza(Number((() => {
+      try { return localStorage.getItem(ALTEZZA_KEY); } catch { return null; }
+    })()) || ALTEZZA_DEFAULT);
     this.player.onChange(() => this.syncHandles());
     window.addEventListener('beforeunload', (e) => {
       if (!this.saved) e.preventDefault(); // correzioni non salvate: il browser chiede conferma
@@ -969,6 +987,45 @@ export class PoseEditor {
   }
 
   // ------------------------------------------------------------------ pannello
+  /**
+   * Altezza della fascia del pannello. Sta fra un minimo che lascia leggere la testata e un massimo che
+   * lascia vedere la scena: un pannello alto quanto la finestra si e' mangiato la cosa che si stava
+   * guardando. Cambiarla restringe `#view` nella griglia, e il ResizeObserver di stage.js rifa' la misura
+   * del canvas da se'.
+   */
+  setAltezza(px) {
+    const max = Math.max(ALTEZZA_MIN * 2, Math.round(window.innerHeight * 0.7));
+    this.altezza = Math.round(Math.min(max, Math.max(ALTEZZA_MIN, px)));
+    document.documentElement.style.setProperty('--ed-h', `${this.altezza}px`);
+  }
+
+  /** Trascinamento del bordo superiore. Doppio clic sul bordo: torna alla misura di partenza. */
+  avviaRidimensiona(e) {
+    e.preventDefault();
+    const ora = Date.now();
+    if (this.clicGrip && ora - this.clicGrip < 450) {
+      this.clicGrip = null;
+      this.setAltezza(ALTEZZA_DEFAULT);
+      return this.ricordaAltezza();
+    }
+    this.clicGrip = ora;
+    const y0 = e.clientY;
+    const h0 = this.panel.getBoundingClientRect().height;
+    const muovi = (ev) => this.setAltezza(h0 + (y0 - ev.clientY));
+    const molla = () => {
+      window.removeEventListener('pointermove', muovi);
+      window.removeEventListener('pointerup', molla);
+      this.ricordaAltezza();
+    };
+    window.addEventListener('pointermove', muovi);
+    window.addEventListener('pointerup', molla);
+    return undefined;
+  }
+
+  ricordaAltezza() {
+    try { localStorage.setItem(ALTEZZA_KEY, String(this.altezza)); } catch { /* finestra privata */ }
+  }
+
   draw(message = null) {
     if (message !== null) this.message = message;
     // Chi sta scrivendo in una casella continua a scriverci: il pannello si rifa' da capo a ogni
@@ -988,8 +1045,7 @@ export class PoseEditor {
       // congelato all'ultimo stato valido. Nessun messaggio, nessuna richiesta, niente da guardare: la
       // stessa faccia di un programma che non fa niente.
       const detto = `pannello non disegnato: ${String(e?.message ?? e)}`;
-      this.panel.replaceChildren(
-        el('div', { className: 'ed-head' }, el('strong', { textContent: 'Editor pose' })),
+      this.body.replaceChildren(
         el('p', { className: 'ed-msg', textContent: `${detto}. Gli altri comandi funzionano lo stesso.` }),
       );
       if (!this.drawRotto) {
@@ -1008,11 +1064,11 @@ export class PoseEditor {
   }
 
   drawPanel() {
-    const p = this.panel;
+    const p = this.body;
     p.replaceChildren();
-    p.append(el('div', { className: 'ed-head' },
+    this.head.replaceChildren(
       el('strong', { textContent: 'Editor pose' }),
-      el('span', { className: `ed-state ${this.saved ? 'ok' : 'dirty'}`, textContent: this.saved ? 'salvato' : 'da salvare' })));
+      el('span', { className: `ed-state ${this.saved ? 'ok' : 'dirty'}`, textContent: this.saved ? 'salvato' : 'da salvare' }));
 
     if (!this.spec) {
       p.append(el('p', { className: 'ed-msg', textContent: this.message ?? '' }));

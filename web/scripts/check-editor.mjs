@@ -92,24 +92,72 @@ try {
   check(info.panel, 'il pannello dell\'editor e\' montato');
   check(info.pixel === false, 'la pixelart resta spenta in editing (le maniglie si devono poter cliccare)');
 
-  // 1b. il pannello restringe la scena invece di coprirla: il canvas sta dentro #view e i comandi
-  // del viewer (trasporto, opzioni) restano cliccabili. Senza stage.resize() il canvas resta largo
-  // quanto prima e copre tutto quello che ha sotto.
+  // 1b. il pannello e' una FASCIA SOTTO la scena e la scheda della tecnica sta a LATO: la scena si
+  // restringe invece di finire coperta, e i comandi del viewer restano cliccabili. Senza stage.resize()
+  // il canvas resta grande quanto prima e copre quello che ha sotto.
   const layout = await page.evaluate(() => {
     const r = (s) => document.querySelector(s).getBoundingClientRect();
     const view = r('#view');
     const canvas = r('#view canvas');
     const ed = r('#editor');
+    const info = r('#info');
     return {
       canvasInView: Math.round(canvas.width) <= Math.round(view.width) + 1
         && Math.round(canvas.height) <= Math.round(view.height) + 1,
-      viewClear: Math.round(view.right) <= Math.round(ed.left) + 1,
+      sottoLaScena: Math.round(view.bottom) <= Math.round(ed.top) + 1,
+      fasciaLarga: Math.round(ed.width) >= Math.round(view.width),
+      schedaALato: Math.round(info.left) >= Math.round(view.right) - 1
+        && Math.round(info.top) < Math.round(view.bottom),
+      schedaPiena: info.width > 60 && info.height > 40 && !!document.querySelector('#info h2'),
+      // I passaggi stanno sotto la descrizione, nella stessa colonna: devono restare DENTRO la finestra,
+      // altrimenti per cliccarli bisognerebbe prima scorrere via la descrizione.
+      passaggiVisibili: (() => {
+        const b = document.querySelector('#passaggi #chips button');
+        if (!b) return false;
+        const q = b.getBoundingClientRect();
+        return q.top >= 0 && q.bottom <= window.innerHeight
+          && document.elementFromPoint(q.x + 10, q.y + 8)?.closest('#chips') !== null;
+      })(),
+      primoChip: Math.round(document.querySelector('#passaggi #chips button')?.getBoundingClientRect().top ?? -1),
       transportVisible: document.elementFromPoint(r('#transport').x + 20, r('#transport').y + 20)?.closest('#transport') !== null,
     };
   });
   check(layout.canvasInView, 'il canvas sta dentro la sua colonna (la scena si restringe)');
-  check(layout.viewClear, 'il pannello non copre la scena');
+  check(layout.sottoLaScena, 'il pannello e\' una fascia sotto la scena, non sopra');
+  check(layout.fasciaLarga, 'la fascia prende tutta la larghezza, cosi\' i cursori stanno a colonne');
+  check(layout.schedaALato, 'la scheda della tecnica sta a lato della scena');
+  check(layout.schedaPiena, 'e in editing resta scritta, invece di sparire');
+  check(layout.passaggiVisibili, 'i passaggi della tecnica restano cliccabili nella colonna',
+    `primo passaggio a ${layout.primoChip} px dal bordo alto della finestra`);
   check(layout.transportVisible, 'i comandi del viewer restano raggiungibili sotto la scena');
+
+  // 1c. l'altezza della fascia si cambia trascinandone il bordo, e resta quella scelta.
+  const grip = await page.evaluate(() => {
+    const r = document.querySelector('#editor .ed-grip').getBoundingClientRect();
+    return { x: r.x + r.width / 2, y: r.y + r.height / 2 };
+  });
+  const primaAlt = await page.evaluate(() => ({
+    ed: document.querySelector('#editor').getBoundingClientRect().height,
+    view: document.querySelector('#view').getBoundingClientRect().height,
+  }));
+  await page.mouse.move(grip.x, grip.y);
+  await page.mouse.down();
+  await page.mouse.move(grip.x, grip.y - 90, { steps: 8 });
+  await page.mouse.up();
+  const dopoAlt = await page.evaluate(() => ({
+    ed: document.querySelector('#editor').getBoundingClientRect().height,
+    view: document.querySelector('#view').getBoundingClientRect().height,
+    canvas: document.querySelector('#view canvas').getBoundingClientRect().height,
+    salvata: Number(localStorage.getItem('aikido.editorAltezza')),
+  }));
+  check(dopoAlt.ed >= primaAlt.ed + 60, 'trascinando il bordo la fascia dell\'editor si alza',
+    `da ${Math.round(primaAlt.ed)} a ${Math.round(dopoAlt.ed)} px`);
+  check(dopoAlt.view <= primaAlt.view - 60, 'e la scena si restringe di altrettanto',
+    `da ${Math.round(primaAlt.view)} a ${Math.round(dopoAlt.view)} px`);
+  check(Math.round(dopoAlt.canvas) <= Math.round(dopoAlt.view) + 1,
+    'il canvas segue la misura nuova senza coprire i comandi', `canvas ${Math.round(dopoAlt.canvas)} px`);
+  check(dopoAlt.salvata === Math.round(dopoAlt.ed), 'l\'altezza scelta resta scritta nel browser',
+    `${dopoAlt.salvata} px`);
 
   // 2. correzione di un campo numerico: la spec cambia e il corpo si muove davvero
   const moved = await page.evaluate(async () => {
