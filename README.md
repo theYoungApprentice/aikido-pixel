@@ -153,6 +153,14 @@ Nel pannello:
   pagina, non una finestra sopra la scena, quindi la scena si restringe da se' e non c'e' una seconda
   misura da tenere in pari a mano (prima erano due volte «400 px» in due punti del CSS, e il canvas
   copriva quello che aveva sotto appena una delle due sbagliava).
+- **si ripiega tutto quello che occupa spazio**, perche' ogni tanto serve guardare la scena e basta, e
+  uscire dall'editor vorrebbe dire ricaricare la pagina e ricompilare 27 pose: il tasto `▾` nella testata
+  riduce la fascia alla sola testata (37 px: la scena passa da 297 a 630 px), il bottone **Scheda** nelle
+  opzioni del viewer chiude la colonna (la scena da 980 a 1280 px), e un **clic sul titolo** della tecnica
+  ripiega la sola descrizione tenendo i passaggi — sono due cose con due usi, una da leggere e una da
+  cliccare. Misure prese dai controlli, non a occhio. Ogni stato resta nel browser, come l'altezza della
+  fascia: `localStorage`, non l'URL, perche' e' una preferenza di chi guarda e non una cosa da mandare a
+  qualcuno in un link (nell'URL restano tecnica, istante e vista, che invece si condividono).
 
 - **maniglie nella scena**: una pallina per bacino, **testa**, **spalle**, **ginocchia**, piedi (o
   ginocchio a terra), bersaglio dei polsi, verso del gomito, verso del palmo e lato dell'arto su cui
@@ -579,7 +587,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 105 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 111 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in

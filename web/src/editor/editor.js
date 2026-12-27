@@ -42,6 +42,8 @@ const TOKEN_KEY = 'aikido.editToken';
 const ALTEZZA_KEY = 'aikido.editorAltezza';
 const ALTEZZA_DEFAULT = 280;
 const ALTEZZA_MIN = 92;
+/** Fascia ripiegata: resta la sola testata, per guardare la scena senza chiudere l'editor. */
+const CHIUSO_KEY = 'aikido.editorChiuso';
 const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chiesto
 // Soglie NOSTRE, non misurate: nelle fonti del progetto (refs/) non c'e' un'ampiezza validata per la
 // torsione fra spalle e bacino (c'e' solo la colonna cervicale, cioe' il collo) ne' per quanto la testa
@@ -126,6 +128,9 @@ export class PoseEditor {
     this.setAltezza(Number((() => {
       try { return localStorage.getItem(ALTEZZA_KEY); } catch { return null; }
     })()) || ALTEZZA_DEFAULT);
+    this.piega((() => {
+      try { return localStorage.getItem(CHIUSO_KEY) === '1'; } catch { return false; }
+    })(), { disegna: false });
     this.player.onChange(() => this.syncHandles());
     window.addEventListener('beforeunload', (e) => {
       if (!this.saved) e.preventDefault(); // correzioni non salvate: il browser chiede conferma
@@ -1026,6 +1031,19 @@ export class PoseEditor {
     try { localStorage.setItem(ALTEZZA_KEY, String(this.altezza)); } catch { /* finestra privata */ }
   }
 
+  /**
+   * Ripiega la fascia sulla sola testata, e la riapre. Serve a guardare la scena senza uscire
+   * dall'editor: chiudere l'editor vorrebbe dire ricaricare la pagina e ricompilare 27 pose, mentre qui
+   * non si perde niente — le correzioni, la selezione e la compilazione restano dove sono.
+   */
+  piega(chiuso, { disegna = true } = {}) {
+    this.chiuso = chiuso;
+    this.panel.classList.toggle('ed-chiuso', chiuso);
+    this.grip.style.display = chiuso ? 'none' : ''; // con la fascia chiusa non c'e' altezza da trascinare
+    try { localStorage.setItem(CHIUSO_KEY, chiuso ? '1' : '0'); } catch { /* finestra privata */ }
+    if (disegna) this.draw();
+  }
+
   draw(message = null) {
     if (message !== null) this.message = message;
     // Chi sta scrivendo in una casella continua a scriverci: il pannello si rifa' da capo a ogni
@@ -1068,7 +1086,14 @@ export class PoseEditor {
     p.replaceChildren();
     this.head.replaceChildren(
       el('strong', { textContent: 'Editor pose' }),
-      el('span', { className: `ed-state ${this.saved ? 'ok' : 'dirty'}`, textContent: this.saved ? 'salvato' : 'da salvare' }));
+      el('span', { className: 'ed-dim', textContent: this.chiuso ? 'ripiegato' : '' }),
+      el('span', { className: `ed-state ${this.saved ? 'ok' : 'dirty'}`, textContent: this.saved ? 'salvato' : 'da salvare' }),
+      el('button', {
+        className: 'ed-piega',
+        textContent: this.chiuso ? '▴' : '▾',
+        title: this.chiuso ? 'Riapre il pannello' : 'Ripiega il pannello sulla sola testata, per guardare la scena',
+        onclick: () => this.piega(!this.chiuso),
+      }));
 
     if (!this.spec) {
       p.append(el('p', { className: 'ed-msg', textContent: this.message ?? '' }));

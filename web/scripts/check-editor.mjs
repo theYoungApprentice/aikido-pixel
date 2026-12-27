@@ -159,6 +159,59 @@ try {
   check(dopoAlt.salvata === Math.round(dopoAlt.ed), 'l\'altezza scelta resta scritta nel browser',
     `${dopoAlt.salvata} px`);
 
+  // 1d. tutto quello che occupa spazio si puo' ripiegare, e resta ripiegato: la fascia dell'editor sulla
+  // sola testata, la colonna della scheda per intero, la sola descrizione tenendo i passaggi. Senza, per
+  // guardare la scena intera bisognerebbe uscire dall'editor, cioe' ricaricare e ricompilare 27 pose.
+  const ripiega = await page.evaluate(async () => {
+    const h = () => document.querySelector('#view').getBoundingClientRect().height;
+    const w = () => document.querySelector('#view').getBoundingClientRect().width;
+    const ed = document.querySelector('#editor');
+    const prima = { alta: h(), larga: w() };
+    window.__app.editor.piega(true);
+    await new Promise((r) => setTimeout(r, 60));
+    const piegato = {
+      scena: h(),
+      fascia: ed.getBoundingClientRect().height,
+      testata: !!ed.querySelector('.ed-head strong'),
+      corpo: ed.querySelector('.ed-corpo').getBoundingClientRect().height,
+      salvato: localStorage.getItem('aikido.editorChiuso'),
+    };
+    window.__app.editor.piega(false);
+    await new Promise((r) => setTimeout(r, 60));
+    const riaperto = h();
+    // La colonna della scheda, dal bottone del viewer.
+    const bottone = [...document.querySelectorAll('#options button')].find((b) => b.textContent === 'Scheda');
+    bottone.click();
+    await new Promise((r) => setTimeout(r, 60));
+    const senzaScheda = { larga: w(), scheda: document.querySelector('#info').getBoundingClientRect().width };
+    bottone.click();
+    await new Promise((r) => setTimeout(r, 60));
+    // La sola descrizione: il titolo la ripiega e i passaggi restano.
+    document.querySelector('#info h2').click();
+    const soloPassaggi = {
+      titolo: !!document.querySelector('#info h2'),
+      testo: document.querySelector('#scheda p')?.getBoundingClientRect().height ?? 0,
+      passaggi: document.querySelector('#passaggi #chips button')?.getBoundingClientRect().height ?? 0,
+    };
+    document.querySelector('#info h2').click();
+    return { prima, piegato, riaperto, senzaScheda, soloPassaggi, larga: w() };
+  });
+  check(ripiega.piegato.scena >= ripiega.prima.alta + 100 && ripiega.piegato.corpo === 0,
+    'ripiegando la fascia l\'altezza torna alla scena, e resta la testata',
+    `scena da ${Math.round(ripiega.prima.alta)} a ${Math.round(ripiega.piegato.scena)} px, fascia ${Math.round(ripiega.piegato.fascia)} px`);
+  check(ripiega.piegato.testata && ripiega.piegato.salvato === '1',
+    'la testata resta leggibile e lo stato ripiegato e\' ricordato');
+  check(Math.round(ripiega.riaperto) === Math.round(ripiega.prima.alta),
+    'riaprendola la scena torna com\'era', `${Math.round(ripiega.riaperto)} px`);
+  check(ripiega.senzaScheda.scheda === 0 && ripiega.senzaScheda.larga > ripiega.prima.larga + 100,
+    'chiudendo la scheda la larghezza va alla scena',
+    `scena da ${Math.round(ripiega.prima.larga)} a ${Math.round(ripiega.senzaScheda.larga)} px`);
+  check(Math.round(ripiega.larga) === Math.round(ripiega.prima.larga), 'e riaprendola torna com\'era',
+    `${Math.round(ripiega.larga)} px`);
+  check(ripiega.soloPassaggi.titolo && ripiega.soloPassaggi.testo === 0 && ripiega.soloPassaggi.passaggi > 0,
+    'il titolo ripiega la sola descrizione: i passaggi restano',
+    `testo ${ripiega.soloPassaggi.testo} px, primo passaggio ${Math.round(ripiega.soloPassaggi.passaggi)} px`);
+
   // 2. correzione di un campo numerico: la spec cambia e il corpo si muove davvero
   const moved = await page.evaluate(async () => {
     const ed = window.__app.editor;

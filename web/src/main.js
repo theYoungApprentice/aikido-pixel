@@ -25,6 +25,17 @@ function el(tag, props = {}, ...children) {
 }
 const option = (value, text, extra = {}) => el('option', { value, textContent: text, ...extra });
 
+// ------------------------------------------------- preferenze di layout, ricordate dal browser
+// Che cosa sta aperto e che cosa no. Sta in localStorage e non nell'URL: e' una preferenza di chi
+// guarda, non una cosa da passare a qualcun altro con un link (l'URL continua a portare tecnica,
+// istante e vista, che invece si condividono).
+const UI_SCHEDA = 'aikido.ui.scheda';
+const UI_DESCRIZIONE = 'aikido.ui.descrizione';
+const ricorda = (k, v) => { try { localStorage.setItem(k, v ? '1' : '0'); } catch { /* finestra privata */ } };
+const ricordato = (k, def) => {
+  try { const v = localStorage.getItem(k); return v === null ? def : v === '1'; } catch { return def; }
+};
+
 // ---------------------------------------------------------------- scena
 const stage = new Stage($('view'));
 // I modelli stanno in public/: il percorso deve passare per il base di Vite, se no un'app servita in una
@@ -327,7 +338,8 @@ function renderInfo(entry, anim) {
   info.replaceChildren();
   if (!entry) return;
   const g = entry.glossary;
-  const title = el('h2', { textContent: anim?.title ?? entry.name });
+  const title = el('h2', { textContent: anim?.title ?? entry.name, title: 'Clic: apre e chiude la descrizione' });
+  title.addEventListener('click', () => pieghiDescrizione(!$('info').classList.contains('descrizione-chiusa')));
   if (g?.kanji) title.append(el('span', { className: 'kanji', textContent: g.kanji }));
   if (anim) title.append(el('span', { className: `badge ${anim.status}`, textContent: anim.status === 'reviewed' ? 'rivista' : 'bozza' }));
   info.append(title, el('p', { textContent: `Grado: ${entry.gradeLabel}` }));
@@ -368,8 +380,26 @@ const editBtn = el('button', {
 const contactsCheck = el('input', { type: 'checkbox', checked: false });
 contacts.setVisible(false);
 contactsCheck.addEventListener('change', () => contacts.setVisible(contactsCheck.checked));
+
+// Scheda della tecnica: si chiude per dare la larghezza alla scena, e resta chiusa al ricaricamento.
+// La descrizione si ripiega da sola, cliccando il titolo, cosi' si possono tenere i passaggi senza il
+// testo lungo: sono due cose con due usi diversi nella stessa colonna.
+const schedaBtn = el('button', {
+  textContent: 'Scheda',
+  title: 'Mostra o nasconde la colonna con descrizione e passaggi (clic sul titolo: solo la descrizione)',
+});
+function mostraScheda(aperta) {
+  $('app').classList.toggle('senza-scheda', !aperta);
+  schedaBtn.classList.toggle('on', aperta);
+  ricorda(UI_SCHEDA, aperta);
+}
+function pieghiDescrizione(chiusa) {
+  $('info').classList.toggle('descrizione-chiusa', chiusa);
+  ricorda(UI_DESCRIZIONE, chiusa);
+}
+schedaBtn.addEventListener('click', () => mostraScheda($('app').classList.contains('senza-scheda')));
 options.append(el('label', {}, pixelCheck, ' Pixelart'), resSel, el('span', { className: 'sep' }), ...viewButtons, zoomBtn,
-  el('label', {}, contactsCheck, ' Linee di contatto'), el('span', { className: 'sep' }));
+  el('label', {}, contactsCheck, ' Linee di contatto'), schedaBtn, el('span', { className: 'sep' }));
 // Il bottone c'e' sempre, perche' la porta dell'editor (edit.html) esiste sempre: e' Access a decidere chi
 // la passa. Dove non c'e' dove salvare, l'editor non si apre e lo dice (vedi il controllo qui sotto):
 // prima, sulla versione pubblicata, portava a un pannello vuoto e muto.
@@ -406,6 +436,9 @@ if (params.get('t')) player.seek(Number(params.get('t')));
 if (params.get('view')) stage.setView(params.get('view'));
 if (params.get('zoom') === 'hands') setFollow(true);
 if (pixelCheck.checked) pixel.enable();
+// Com'era lasciata l'ultima volta: scheda aperta e descrizione distesa, se non si e' mai toccato niente.
+mostraScheda(ricordato(UI_SCHEDA, true));
+pieghiDescrizione(ricordato(UI_DESCRIZIONE, false));
 // Chi arriva con ?edit=1 dove l'editor non puo' funzionare deve sapere perche', invece di trovarsi un
 // pannello che non risponde. L'avviso sta in `startupNotice` e non direttamente nella riga, perche'
 // altrimenti sparirebbe al primo cambio di tecnica.
