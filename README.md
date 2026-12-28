@@ -4,6 +4,9 @@ Visualizzatore pixelart delle tecniche di aikido (tori + uke), in 3D → pixelar
 Il programma del dojo e' lungo: si e' partiti dall'inizio e si va avanti. **Ambito coperto finora**:
 programma 6°–4° kyu di `../my-dojo/criteria.txt` (vedi "Stato" in fondo per il dettaglio).
 
+Chi mette le mani nel codice — persona o agente — parta da [`AGENTS.md`](AGENTS.md): ambiente, comandi con
+quanto costano davvero, come si verifica una modifica qui dentro e le trappole gia' pagate.
+
 ## Struttura
 
 - `data/source/` – copia archiviata del programma d'esame (`criteria.txt`) e del glossario del dojo
