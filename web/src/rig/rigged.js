@@ -25,8 +25,11 @@ const PANTALONE = 0.45;
 // Quanto scende la pelle del collo sotto l'osso `neck_01`: il colletto di un gi sta alla base del collo,
 // non sopra. Prima era 3,5 cm piu' in ALTO, e la gola restava coperta.
 const COLLETTO = 0.03;
-// Mezza larghezza della scollatura alla gola (m), che si chiude scendendo verso la cintura.
+// Mezza larghezza della scollatura alla gola (m), che si chiude scendendo.
 const SCOLLATURA = 0.075;
+// Dove finisce la V, sotto la linea delle spalle (m). La spalla e' l'inizio del petto: ancorata li' la
+// scollatura e' lunga 16 cm, mentre prima partiva dall'osso spine_02 ed erano 45, cioe' dalla pancia.
+const SCOLLATURA_GIU = 0.06;
 // Flessione massima delle dita lunghe (gradi): MCP, PIP, DIP.
 const FINGER_MAX = [90, 105, 75];
 const SPREAD_SLOT = { index: -1.5, middle: -0.5, ring: 0.5, pinky: 1.5 };
@@ -167,7 +170,9 @@ export class RiggedActor {
     const avanti = this.riposo.avanti;
     const lato = this.riposo.lato;
     const petto = this.riposo.petto;
-    const pettoY = petto.y;
+    // L'inizio del petto: la linea delle spalle, poco sotto. E' un punto del rig, non una frazione presa
+    // a occhio fra bacino e collo.
+    const pettoY = this.rest.lShoulder.y - SCOLLATURA_GIU;
     const d = new THREE.Vector3();
     const p = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {

@@ -389,7 +389,9 @@ try {
     return out;
   });
   for (const [nome, r] of Object.entries(scollatura)) {
-    check(r.n > 50 && r.davanti === r.n,
+    // La soglia e' bassa apposta: qui si verifica CHE la V ci sia e da che parte stia, non quanto sia
+    // lunga — quella e' una scelta estetica che si cambia (ed e' gia' cambiata due volte).
+    check(r.n > 20 && r.davanti === r.n,
       `la scollatura del gi di ${nome} e' dipinta sul petto, non sulla schiena`,
       `${r.n} vertici di pelle sul torace, ${r.davanti} davanti`);
   }

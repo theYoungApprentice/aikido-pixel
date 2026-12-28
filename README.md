@@ -53,18 +53,19 @@ finisce la stoffa**, e sono quattro confini, tre presi dalle ossa e non dai pesi
 | manica | frazione dell'avambraccio, lungo gomito → polso | `MANICA = 0.55` |
 | pantalone | frazione della gamba, lungo ginocchio → caviglia | `PANTALONE = 0.45` |
 | colletto | quanto scende la pelle del collo sotto `neck_01` | `COLLETTO = 0.03` |
-| scollatura | la V color pelle dal petto (`spine_02`) alla gola | `SCOLLATURA = 0.075` |
+| scollatura | la V color pelle, dalla gola fino a 6 cm sotto la linea delle spalle | `SCOLLATURA`, `SCOLLATURA_GIU` |
 
 Le frazioni sono **scelte nostre**, non misure, e il codice lo dice. Il davanti del corpo, che serve a
 mettere la V sul petto e non sulla schiena, si ricava dal rig (dalla caviglia alla punta del piede):
 un modello esportato girato finirebbe altrimenti dipinto dietro senza dirlo. Verificato in
 `check:editor` contando i vertici di pelle che stanno sulle ossa del torace — pelle lì può esserci solo
-per la scollatura: 113 su tori e 118 su uke, **tutti davanti**.
+per la scollatura: 52 su tori e 55 su uke, **tutti davanti**.
 
-Due versioni scartate, perché a schermo non reggevano: la V un tono più scura dello stesso gi (una
-macchia e basta) e la V che partiva dalla cintura invece che dal petto (un gi slacciato fino alla
-pancia). I vertici bassi del collo stanno dentro la V e vanno trattati come il torace, se no restano del
-colore del gi e fanno due macchie sulla gola.
+Tre versioni scartate, tutte perché a schermo non reggevano: la V un tono più scura dello stesso gi (una
+macchia e basta), la V che partiva dalla cintura, e quella che partiva dall'osso `spine_02` — che sembra
+il petto e invece sta a 1,03 m, cioè alla pancia: era lunga **45 cm**. Ancorata alla linea delle spalle
+(1,379 m) è lunga **16 cm**, e il petto comincia davvero lì. I vertici bassi del collo stanno dentro la V
+e vanno trattati come il torace, se no restano del colore del gi e fanno due macchie sulla gola.
 
 Il gi dei due attori si **sceglie dal viewer**, un menu per attore, e la scelta resta nel browser. I
 colori stanno in `GI_COLORI` (`src/pixel/palette.js`) e sono quelli della palette: si sceglie fra quelli,
