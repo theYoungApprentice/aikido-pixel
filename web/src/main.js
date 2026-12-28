@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { Stage } from './stage.js';
 import { RiggedActor, ContactLines } from './rig/rigged.js';
 import { PixelPass, RESOLUTIONS } from './pixel/pixelpass.js';
+import { GI_ATTORI } from './pixel/palette.js';
 import { restPoseAt } from './rig/skeleton.js';
 import { Player, SPEEDS } from './anim/player.js';
 import {
@@ -43,8 +44,8 @@ const stage = new Stage($('view'));
 // In sviluppo BASE_URL e' "/", quindi non cambia niente.
 const MODELLI = `${import.meta.env.BASE_URL}models/`;
 const [tori, uke] = await Promise.all([
-  RiggedActor.load(`${MODELLI}tori.glb`, { gi: 0xf1f2f6, name: 'tori' }), // gi bianco
-  RiggedActor.load(`${MODELLI}uke.glb`, { gi: 0x3a5a9a, name: 'uke' }), // gi blu per distinguere
+  RiggedActor.load(`${MODELLI}tori.glb`, { ...GI_ATTORI.tori, name: 'tori' }),
+  RiggedActor.load(`${MODELLI}uke.glb`, { ...GI_ATTORI.uke, name: 'uke' }),
 ]);
 const contacts = new ContactLines({ tori, uke });
 stage.add(tori.group);

@@ -313,6 +313,49 @@ try {
     'il tasto della maniglia e\' nella riga del suo campo e la seleziona',
     `${manigliaInRiga.titolo} -> ${manigliaInRiga.scelta}`);
 
+  // 3c. Il gi e' vernice: il risvolto del giaccone e' una V dipinta sul PETTO, e il davanti del corpo si
+  // ricava dal rig (caviglia -> punta del piede). Se i corpi venissero riesportati girati, la V finirebbe
+  // sulla schiena senza che niente lo dica: qui si contano i vertici e si guarda da che parte stanno.
+  const risvolto = await page.evaluate(() => {
+    const out = {};
+    for (const nome of ['tori', 'uke']) {
+      const A = window.__app[nome];
+      const geo = A.mesh.geometry;
+      const col = geo.attributes.color;
+      const pos = geo.attributes.position;
+      // Riferimenti della posa di RIPOSO, gli stessi di _colorize: i vertici sono in coordinate locali,
+      // e le ossa si sono gia' mosse altrove.
+      const avanti = A.rest.lToe.clone().sub(A.rest.lAnkle).setY(0).normalize();
+      const petto = A.rest.spine.clone();
+      const p = petto.clone();
+      // Il tono del risvolto e' quello meno diffuso fra i quattro usati: pelle, gi, risvolto, cintura.
+      const quanti = new Map();
+      for (let i = 0; i < col.count; i++) {
+        const k = `${col.getX(i)},${col.getY(i)},${col.getZ(i)}`;
+        quanti.set(k, (quanti.get(k) ?? 0) + 1);
+      }
+      const ordinati = [...quanti.entries()].sort((a, b) => b[1] - a[1]);
+      const tono = ordinati[2]?.[0]; // 0 = pelle, 1 = gi, 2 = risvolto, 3 = cintura
+      let n = 0;
+      let davanti = 0;
+      let yMin = Infinity;
+      for (let i = 0; i < col.count; i++) {
+        if (`${col.getX(i)},${col.getY(i)},${col.getZ(i)}` !== tono) continue;
+        p.fromBufferAttribute(pos, i);
+        n++;
+        if (p.clone().sub(petto).dot(avanti) > 0) davanti++;
+        yMin = Math.min(yMin, p.y);
+      }
+      out[nome] = { n, davanti, yMin: +yMin.toFixed(3), cintura: +A.rest.pelvis.y.toFixed(3) };
+    }
+    return out;
+  });
+  for (const [nome, r] of Object.entries(risvolto)) {
+    check(r.n > 50 && r.davanti === r.n && r.yMin > r.cintura,
+      `il risvolto del gi di ${nome} e' dipinto sul petto, non sulla schiena`,
+      `${r.n} vertici, ${r.davanti} davanti, dal basso a ${r.yMin} m (bacino ${r.cintura} m)`);
+  }
+
   // 4a. il trascinamento VERO: premere sulla freccia del gizmo, muovere il mouse, lasciare. E' il gesto
   // per cui l'editor esiste, quindi non basta chiamare la funzione che il gizmo richiama: qui si muove
   // il puntatore sul serio. Si cerca prima a quale altezza sullo schermo sta la freccia verticale

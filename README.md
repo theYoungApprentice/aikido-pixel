@@ -37,8 +37,34 @@ programma 6°–4° kyu di `../my-dojo/criteria.txt` (vedi "Stato" in fondo per 
 
 Il viewer orienta ogni osso a partire dai 18 giunti: torsione del busto distribuita sulle vertebre
 (la rotazione dei fianchi si vede), cerniera di gomito e ginocchio, palmo orientato (libero o
-sull'arto afferrato) con parte della pronazione sull'avambraccio. Il gi è colorato per vertice dai pesi
-di skinning (pelle su testa, mani, avambracci distali e piedi; cintura in vita).
+sull'arto afferrato) con parte della pronazione sull'avambraccio.
+
+### Il gi è vernice, non un vestito
+
+Non c'è nessun indumento nei `.glb`: il gi è la pelle colorata **per vertice** dai pesi di skinning
+(`_colorize` in `src/rig/rigged.js`). Alla risoluzione del viewer — figura da 80 px su 1,729 m di
+statura, cioè **2,16 cm per pixel** — un vestito modellato darebbe da uno a tre pixel di sagoma in più e
+niente altro: risvolti, pieghe e orli starebbero sotto il pixel. Quello che si può far leggere è **dove
+finisce la stoffa**, e sono quattro confini, tre presi dalle ossa e non dai pesi:
+
+| confine | come | dichiarato in |
+|---|---|---|
+| pelle di testa, mani, dita, piedi | l'osso intero | `rigged.js`, elenco dei nomi |
+| manica | frazione dell'avambraccio, lungo gomito → polso | `MANICA = 0.55` |
+| pantalone | frazione della gamba, lungo ginocchio → caviglia | `PANTALONE = 0.45` |
+| risvolto del giaccone | V sul petto, un tono più scura (la stoffa lì è doppia) | `GI_ATTORI[*].ombra` |
+
+Le due frazioni sono **scelte nostre**, non misure, e il codice lo dice. Il davanti del corpo, che serve
+a mettere la V sul petto e non sulla schiena, si ricava dal rig (dalla caviglia alla punta del piede):
+un modello esportato girato finirebbe altrimenti dipinto dietro senza dirlo. Verificato contando i
+vertici: 161 su tori e 167 su uke, **tutti davanti**, a 13 cm dall'asse della spina, fra la cintura e il
+collo.
+
+I colori dei due attori stanno in `GI_ATTORI` (`src/pixel/palette.js`), presi dalla palette: **tori in
+blu, uke in bianco**. Scrivere un colore fuori palette non servirebbe comunque a niente, perché il pass
+pixelart lo riporterebbe al più vicino — si finirebbe per guardare un colore diverso da quello scritto.
+Fino al 28/12/2026 era il contrario, e la pagina di presentazione raccontava già questa versione: delle
+due descrizioni una era sbagliata da mesi e nessuno se ne accorgeva, perché niente le confrontava.
 
 ## Mani
 
@@ -598,7 +624,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 119 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 121 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in

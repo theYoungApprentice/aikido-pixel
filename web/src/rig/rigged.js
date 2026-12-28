@@ -17,6 +17,11 @@ import { handRestAxes } from './handaxes.js';
 const DEG = Math.PI / 180;
 const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
 const FINGER_RADIUS = 0.008;
+// Dove finisce il gi, come frazione dell'osso: la manica lungo l'avambraccio (gomito -> polso), il
+// pantalone lungo la gamba (ginocchio -> caviglia). Sono scelte NOSTRE, non misure: servono a far leggere
+// la stoffa a 2,16 cm per pixel, dove di un vestito vero si vedrebbe soltanto dove finisce.
+const MANICA = 0.55;
+const PANTALONE = 0.45;
 // Flessione massima delle dita lunghe (gradi): MCP, PIP, DIP.
 const FINGER_MAX = [90, 105, 75];
 const SPREAD_SLOT = { index: -1.5, middle: -0.5, ring: 0.5, pinky: 1.5 };
@@ -58,7 +63,7 @@ export class RiggedActor {
     return new RiggedActor(gltf, options);
   }
 
-  constructor(gltf, { gi = 0xf1f2f6, skin = 0xe8b894, belt = 0x2a2a33, name = 'tori' } = {}) {
+  constructor(gltf, { gi = 0xf1f2f6, ombra = null, skin = 0xe8b894, belt = 0x2a2a33, name = 'tori' } = {}) {
     this.name = name;
     this.group = new THREE.Group();
     this.model = gltf.scene;
@@ -85,7 +90,7 @@ export class RiggedActor {
       this.armLen[k] = [this.rest[`${k}Elbow`].distanceTo(this.rest[`${k}Shoulder`]), this.rest[`${k}Wrist`].distanceTo(this.rest[`${k}Elbow`])];
     }
     this.pelvisParentInv = new THREE.Matrix4().copy(this.bones.pelvis.parent.matrixWorld).invert();
-    this._colorize({ gi, skin, belt });
+    this._colorize({ gi, ombra, skin, belt });
     this._prepareHands();
 
     this.shadow = new THREE.Mesh(
@@ -100,21 +105,43 @@ export class RiggedActor {
   }
 
   // ------------------------------------------------------------------ colori del gi
-  /** Colori per vertice dai pesi di skinning: pelle su testa, mani, avambracci distali e piedi; cintura in vita. */
-  _colorize({ gi, skin, belt }) {
+  /**
+   * Colori per vertice dai pesi di skinning. Il gi non e' un vestito: e' la pelle dipinta, e quello che
+   * si puo' far leggere e' soltanto DOVE finisce la stoffa e comincia la pelle. Alla risoluzione del
+   * viewer (figura da 80 px su 1,729 m, cioe' 2,16 cm per pixel) e' anche tutto quello che si vedrebbe
+   * di un vestito vero: una manica sta 3-6 cm fuori dall'avambraccio, cioe' da 1 a 3 pixel.
+   *
+   * Quattro confini, tre dei quali presi dalle ossa e non dai pesi:
+   * - pelle su testa, mani, dita e piedi (li' il peso basta: sono ossa intere);
+   * - manica a meta' avambraccio, misurata lungo gomito -> polso;
+   * - pantalone sotto il ginocchio, misurato lungo ginocchio -> caviglia;
+   * - risvolto del giaccone: una V sul petto, dipinta un tono piu' scura, perche' li' i due lembi si
+   *   sovrappongono. Il davanti si ricava dal rig (dalla caviglia alla punta del piede), non da un asse
+   *   fissato a mano: un rig esportato girato lo manderebbe sulla schiena senza dirlo.
+   */
+  _colorize({ gi, ombra, skin, belt }) {
     const geo = this.mesh.geometry;
     const pos = geo.attributes.position;
     const si = geo.attributes.skinIndex;
     const sw = geo.attributes.skinWeight;
     const names = this.mesh.skeleton.bones.map((b) => b.name);
     const cGi = new THREE.Color(gi);
+    const cOmbra = new THREE.Color(ombra ?? gi);
     const cSkin = new THREE.Color(skin);
     const cBelt = new THREE.Color(belt);
     const colors = new Float32Array(pos.count * 3);
     const elbowY = { l: this.rest.lElbow, r: this.rest.rElbow };
     const wristY = { l: this.rest.lWrist, r: this.rest.rWrist };
+    const kneeY = { l: this.rest.lKnee, r: this.rest.rKnee };
+    const ankleY = { l: this.rest.lAnkle, r: this.rest.rAnkle };
     const beltY = this.bones.spine_01.getWorldPosition(new THREE.Vector3()).y;
     const neckY = this.rest.neck.y;
+    // Da che parte guarda il corpo nella posa di riposo: dalla caviglia alla punta del piede, sul piano
+    // del tatami. Serve al risvolto, che va sul petto e non sulla schiena.
+    const avanti = this.rest.lToe.clone().sub(this.rest.lAnkle).setY(0).normalize();
+    const lato = new THREE.Vector3(0, 1, 0).cross(avanti).normalize();
+    const petto = this.bones.spine_02.getWorldPosition(new THREE.Vector3());
+    const d = new THREE.Vector3();
     const p = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
       let best = 0;
@@ -133,8 +160,23 @@ export class RiggedActor {
         const e = elbowY[s];
         const w = wristY[s];
         const t = p.clone().sub(e).dot(w.clone().sub(e)) / w.clone().sub(e).lengthSq();
-        if (t > 0.6) c = cSkin;
+        if (t > MANICA) c = cSkin;
+      } else if (n.startsWith('calf_')) {
+        // Pantalone sotto il ginocchio: il polpaccio nudo e' il modo in cui si legge che sono pantaloni,
+        // e sono quattro o cinque pixel, piu' di quanti ne darebbe la stoffa vera.
+        const s = n.endsWith('_l') ? 'l' : 'r';
+        const k = kneeY[s];
+        const a = ankleY[s];
+        const t = p.clone().sub(k).dot(a.clone().sub(k)) / a.clone().sub(k).lengthSq();
+        if (t > PANTALONE) c = cSkin;
       } else if (Math.abs(p.y - (beltY + 0.0)) < 0.035) c = cBelt;
+      else if (/^(spine_0[23]|clavicle_)/.test(n) && p.y > beltY && p.y < neckY) {
+        // Risvolto: la V che i due lembi del giaccone formano sul petto, larga alla gola e stretta alla
+        // cintura. E' solo un tono piu' scuro dello stesso gi, perche' li' la stoffa e' doppia.
+        d.copy(p).sub(petto);
+        const h = (p.y - beltY) / Math.max(neckY - beltY, 1e-6);
+        if (d.dot(avanti) > 0.02 && Math.abs(d.dot(lato)) < 0.02 + 0.07 * h) c = cOmbra;
+      }
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;
       colors[i * 3 + 2] = c.b;
