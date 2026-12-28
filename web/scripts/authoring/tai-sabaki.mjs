@@ -153,6 +153,19 @@ const MOVIMENTI = {
       { t: 0.9, id: 'end', label: 'Il sinistro e\' arretrato in diagonale: linea aperta di 45 gradi', turn: 45, shift: [0.25, -0.45], pivotR: 0, step: passo('l', 'dietro') },
     ],
   },
+  irimi: {
+    name: 'Irimi',
+    nota: 'Entrata diretta: il destro entra in avanti e appena FUORI LINEA, il bacino lo segue senza '
+      + 'girare. Non e\' un giro: e\' il passo che toglie il corpo dalla linea dell\'attacco andandogli '
+      + 'incontro, e da cui poi puo\' partire un tenkan (vedi irimi-tenkan, di cui questi sono i primi '
+      + 'due keyframe: gli stessi numeri, non una copia rifatta a occhio). '
+      + 'NOTA: non e\' una voce del programma d\'esame del dojo, quindi nel viewer compare fra le '
+      + 'varianti e non fra i movimenti: serve come pezzo da innestare nelle tecniche.',
+    passi: [
+      { t: 0, id: 'start', label: 'Migi-hanmi: destro avanti, bacino verso l\'attacco', turn: 0 },
+      { t: 0.6, id: 'end', label: 'Irimi: il destro entra in avanti e fuori linea, il bacino lo segue', turn: 0, shift: [-0.12, 0.5], step: passo('r', 'avanti') },
+    ],
+  },
   'irimi-tenkan': {
     name: 'Irimi-tenkan',
     nota: 'Prima irimi: il destro entra in avanti e appena fuori linea, il bacino avanza senza '

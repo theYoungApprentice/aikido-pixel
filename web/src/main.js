@@ -209,7 +209,7 @@ function fillItems() {
   items = items.filter((e) => !grade || e.grades?.includes(grade) || e.grade === grade);
   // Le varianti e le tracce di lavorazione (<id>.solved, <id>.cleanup) non stanno in tassonomia: senza
   // aggiungerle qui non sarebbero selezionabili, e chi le corregge non vedrebbe mai la propria correzione.
-  if (type === 'combo' && !grade) items = [...items, ...extras.filter((e) => e.kind === 'combo')];
+  if (!grade) items = [...items, ...extras.filter((e) => e.kind === type)];
   for (const e of items) itemSel.append(option(e.key, markAvail(e)));
   if (!items.length) itemSel.append(option('', '— nessuna voce —'));
   select(items[0] ?? null);

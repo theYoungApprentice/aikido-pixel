@@ -1,0 +1,191 @@
+{
+  "schemaVersion": 1,
+  "id": "irimi",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Irimi",
+  "note": "Entrata diretta: il destro entra in avanti e appena FUORI LINEA, il bacino lo segue senza girare. Non e' un giro: e' il passo che toglie il corpo dalla linea dell'attacco andandogli incontro, e da cui poi puo' partire un tenkan (vedi irimi-tenkan, di cui questi sono i primi due keyframe: gli stessi numeri, non una copia rifatta a occhio). NOTA: non e' una voce del programma d'esame del dojo, quindi nel viewer compare fra le varianti e non fra i movimenti: serve come pezzo da innestare nelle tecniche. BOZZA generata da web/scripts/authoring/tai-sabaki.mjs: la pedana non viene da un video ne' da una lezione, va rivista con l'istruttore e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "id": "start",
+      "label": "Migi-hanmi: destro avanti, bacino verso l'attacco",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.2,
+            0.25,
+            0,
+            -8
+          ],
+          "l": [
+            0.22,
+            -0.13,
+            0,
+            45
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0,
+            0.05,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.1,
+            1.04,
+            0.371
+          ],
+          "l": [
+            0.05,
+            0.98,
+            0.25
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0.15
+          ],
+          "l": [
+            0.3,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              1,
+              0,
+              0
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -1,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    },
+    {
+      "t": 0.6,
+      "id": "end",
+      "label": "Irimi: il destro entra in avanti e fuori linea, il bacino lo segue",
+      "tori": {
+        "root": [
+          -0.12,
+          0.5
+        ],
+        "yaw": 0,
+        "hip": 0.86,
+        "lean": [
+          4,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.32,
+            0.75,
+            0,
+            -8
+          ],
+          "l": [
+            0.22,
+            -0.13,
+            0,
+            45
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.05,
+            1
+          ],
+          "l": [
+            0,
+            0.05,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.22,
+            1.04,
+            0.871
+          ],
+          "l": [
+            -0.07,
+            0.98,
+            0.75
+          ]
+        },
+        "elbow": {
+          "r": [
+            0,
+            -1,
+            0.15
+          ],
+          "l": [
+            0.3,
+            -1,
+            0
+          ]
+        },
+        "hand": {
+          "r": {
+            "state": "open",
+            "palm": [
+              1,
+              0,
+              0
+            ]
+          },
+          "l": {
+            "state": "open",
+            "palm": [
+              -1,
+              0,
+              0
+            ]
+          }
+        }
+      }
+    }
+  ],
+  "camera": [
+    3.2,
+    2.2,
+    3.2
+  ]
+}

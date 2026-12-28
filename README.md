@@ -104,8 +104,17 @@ nascosto, nell'editor si corregge come una tecnica a due. Serve per i movimenti 
 soli, e per costruire una posizione una volta e riusarla.
 
 I cinque tai sabaki finora coperti ci sono gia', generati da `web/scripts/authoring/tai-sabaki.mjs`
-(`npm run build:poses` per compilarli): **Tenkan, Kaiten, Tenshin, Irimi-tenkan, Ushiro-tenkan**. Irimi da
-solo non e' una voce del programma: e' il keyframe `irimi` dentro irimi-tenkan.
+(`npm run build:poses` per compilarli): **Tenkan, Kaiten, Tenshin, Irimi-tenkan, Ushiro-tenkan**. Dal
+dicembre c'e' anche **Irimi** da solo, che sono i primi due keyframe dell'irimi-tenkan — gli stessi numeri,
+non una copia rifatta a occhio (un test lo verifica). Non e' una voce del programma d'esame del dojo, e la
+tassonomia la genera `tools/build_taxonomy.py` dal `criteria.txt` del dojo, non noi: quindi l'irimi compare
+nel viewer fra le **varianti** e non fra i movimenti. Serve come pezzo da innestare nelle tecniche.
+
+Isolarlo lo ha messo alla prova, e un difetto e' saltato fuori: l'entrata avanza di **51,4 cm** con il
+piede dietro dichiarato piantato, ma la gamba e' lunga 85,6 cm e all'arrivo anca-caviglia misura 85,5 — al
+limite — quindi il solutore **alza la caviglia a 20,2 cm** invece dei 7,1 di quando si sta in piedi. Il
+difetto e' dell'irimi-tenkan e c'era da sempre; nessun controllo lo prende, perche' l'alzata dichiarata non
+viene confrontata con quella ottenuta. Vedi `refs/problemi_e_soluzioni.md`, sezione 14.
 
 Ogni movimento e' una tabella di passi — quale piede si muove, dove arriva, di quanto gira il bacino —
 con due primitive che evitano di indovinare dove finisce il corpo:
@@ -751,7 +760,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   rimando). GitHub Pages serve solo la pagina di presentazione e il suo bottone porta a
   <https://aikido-pixel.pages.dev/>; quella copia era ferma al suo ultimo build e dava per vivo del codice
   vecchio.
-- `npm test`: **179 test su 185 passano**. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+- `npm test`: **182 test su 188 passano**. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
   tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
   `refs/problemi_e_soluzioni.md` sezione 4. (Un settimo, «un giunto sotto il pavimento», va in timeout a 5 s

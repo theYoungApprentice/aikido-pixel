@@ -608,3 +608,39 @@ Le due cose imparate:
 - **Deduplicare è due modifiche, non una.** Spostare le definizioni e cambiare il comportamento vanno
   fatti in due passi, con un diff vuoto in mezzo. Mescolati, un numero che cambia non si sa più se è
   l'effetto voluto o uno scivolone nel trasporto.
+
+## 14. Il piede dichiarato piantato che se ne va per aria
+
+Tirando fuori l'`irimi` come movimento a se' — sono i primi due keyframe dell'`irimi-tenkan`, che lo
+dichiara gia' tale nella sua nota — e' saltato fuori un difetto che nell'irimi-tenkan c'era da sempre e
+che nessuno vedeva, perche' nel movimento intero il passo e' seguito da un giro che distrae.
+
+Misurato sulla posa compilata (le due pose dell'`irimi` sono IDENTICHE ai primi due keyframe
+dell'`irimi-tenkan`, quindi il difetto e' suo, non del nuovo movimento):
+
+    gamba di tori (coscia + gamba):  85,6 cm
+    kf0  t=0    anca-caviglia sinistra 80,2 cm   caviglia a  7,1 cm da terra (in piedi: 7,1)
+    kf1  t=0.6  anca-caviglia sinistra 85,5 cm   caviglia a 20,2 cm da terra
+
+Il bacino avanza di **51,4 cm** mentre la spec dichiara il piede sinistro **piantato** (alzata 0 in tutti e
+due i keyframe). A quella distanza la gamba dietro e' tesa al limite — 85,5 contro 85,6 cm — e il solutore
+se la cava nell'unico modo che gli resta: **alza la caviglia di 13 cm**. Il piede che la spec dice fermo a
+terra finisce per aria.
+
+Niente lo segnala. `build:poses` controlla la portata dei POLSI, le gambe incrociate, i giunti sotto il
+tatami e le compenetrazioni; un piede dichiarato piantato che il solutore solleva per far arrivare la gamba
+non e' fra i suoi controlli. La regola `planted` delle fasi lo prenderebbe, ma i cinque tai sabaki non hanno
+fasi, quindi su di loro non c'e' niente che guardi.
+
+Due cose da fare, nessuna delle quali e' codice:
+
+- decidere con l'istruttore se l'entrata e' davvero di mezzo metro con il piede dietro fermo (e allora il
+  piede dietro **scivola**, e va dichiarato), oppure se il passo e' piu' corto di cosi';
+- aggiungere il controllo che manca: alzata dichiarata 0 contro altezza della caviglia ottenuta. E' la
+  stessa forma degli avvisi gia' esistenti (chiesto contro ottenuto) e vale per tutte le spec, non solo
+  per quelle con le fasi.
+
+La cosa imparata: **isolare un pezzo lo mette alla prova.** Dentro un movimento piu' lungo, mezzo metro di
+entrata con la gamba dietro tesa al millimetro passava inosservato; da solo, su due keyframe, salta
+all'occhio alla prima misura. Vale come argomento a favore dello spezzare i movimenti composti nei loro
+pezzi nominabili, al di la' del riuso.

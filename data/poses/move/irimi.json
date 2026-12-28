@@ -1,0 +1,253 @@
+{
+  "schemaVersion": 1,
+  "id": "irimi",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Irimi",
+  "note": "Entrata diretta: il destro entra in avanti e appena FUORI LINEA, il bacino lo segue senza girare. Non e' un giro: e' il passo che toglie il corpo dalla linea dell'attacco andandogli incontro, e da cui poi puo' partire un tenkan (vedi irimi-tenkan, di cui questi sono i primi due keyframe: gli stessi numeri, non una copia rifatta a occhio). NOTA: non e' una voce del programma d'esame del dojo, quindi nel viewer compare fra le varianti e non fra i movimenti: serve come pezzo da innestare nelle tecniche. BOZZA generata da web/scripts/authoring/tai-sabaki.mjs: la pedana non viene da un video ne' da una lezione, va rivista con l'istruttore e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "label": "Migi-hanmi: destro avanti, bacino verso l'attacco",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.86,
+            0
+          ],
+          "spine": [
+            0,
+            1.076,
+            0.015
+          ],
+          "neck": [
+            0,
+            1.419,
+            0.039
+          ],
+          "head": [
+            0,
+            1.518,
+            0.071
+          ],
+          "lShoulder": [
+            0.191,
+            1.312,
+            0.077
+          ],
+          "lElbow": [
+            0.198,
+            1.063,
+            0.046
+          ],
+          "lWrist": [
+            0.049,
+            0.978,
+            0.25
+          ],
+          "rShoulder": [
+            -0.191,
+            1.312,
+            0.077
+          ],
+          "rElbow": [
+            -0.188,
+            1.065,
+            0.121
+          ],
+          "rWrist": [
+            -0.099,
+            1.038,
+            0.371
+          ],
+          "lHip": [
+            0.109,
+            0.854,
+            0
+          ],
+          "lKnee": [
+            0.168,
+            0.449,
+            0.084
+          ],
+          "lAnkle": [
+            0.221,
+            0.071,
+            -0.13
+          ],
+          "lToe": [
+            0.309,
+            0.008,
+            -0.041
+          ],
+          "rHip": [
+            -0.109,
+            0.854,
+            0
+          ],
+          "rKnee": [
+            -0.15,
+            0.505,
+            0.226
+          ],
+          "rAnkle": [
+            -0.201,
+            0.071,
+            0.25
+          ],
+          "rToe": [
+            -0.218,
+            0.008,
+            0.374
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -1,
+              0,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.6,
+      "label": "Irimi: il destro entra in avanti e fuori linea, il bacino lo segue",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            -0.12,
+            0.86,
+            0.5
+          ],
+          "spine": [
+            -0.12,
+            1.076,
+            0.515
+          ],
+          "neck": [
+            -0.12,
+            1.419,
+            0.539
+          ],
+          "head": [
+            -0.12,
+            1.518,
+            0.571
+          ],
+          "lShoulder": [
+            0.071,
+            1.312,
+            0.577
+          ],
+          "lElbow": [
+            0.078,
+            1.063,
+            0.546
+          ],
+          "lWrist": [
+            -0.071,
+            0.978,
+            0.75
+          ],
+          "rShoulder": [
+            -0.311,
+            1.312,
+            0.577
+          ],
+          "rElbow": [
+            -0.308,
+            1.065,
+            0.621
+          ],
+          "rWrist": [
+            -0.219,
+            1.038,
+            0.871
+          ],
+          "lHip": [
+            -0.011,
+            0.854,
+            0.5
+          ],
+          "lKnee": [
+            0.086,
+            0.526,
+            0.26
+          ],
+          "lAnkle": [
+            0.182,
+            0.202,
+            -0.018
+          ],
+          "lToe": [
+            0.271,
+            0.139,
+            0.071
+          ],
+          "rHip": [
+            -0.229,
+            0.854,
+            0.5
+          ],
+          "rKnee": [
+            -0.27,
+            0.505,
+            0.726
+          ],
+          "rAnkle": [
+            -0.321,
+            0.071,
+            0.75
+          ],
+          "rToe": [
+            -0.338,
+            0.008,
+            0.874
+          ]
+        },
+        "hands": {
+          "l": {
+            "state": "open",
+            "palm": [
+              -1,
+              0,
+              0
+            ]
+          },
+          "r": {
+            "state": "open",
+            "palm": [
+              1,
+              0,
+              0
+            ]
+          }
+        }
+      },
+      "contacts": []
+    }
+  ],
+  "camera": [
+    3.2,
+    2.2,
+    3.2
+  ]
+}
