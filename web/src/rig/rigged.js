@@ -167,6 +167,7 @@ export class RiggedActor {
     const avanti = this.riposo.avanti;
     const lato = this.riposo.lato;
     const petto = this.riposo.petto;
+    const pettoY = petto.y;
     const d = new THREE.Vector3();
     const p = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
@@ -181,8 +182,7 @@ export class RiggedActor {
       let c = cGi;
       if (/^(head|hand_|thumb|index|middle|ring|pinky|foot_|ball_)/.test(n)) c = cSkin;
       else if (n === 'neck_01' && p.y > neckY - COLLETTO) c = cSkin;
-      else if (n.startsWith('lowerarm_')) {
-        const s = n.endsWith('_l') ? 'l' : 'r';
+      else if (n.startsWith('lowerarm_')) {        const s = n.endsWith('_l') ? 'l' : 'r';
         const e = elbowY[s];
         const w = wristY[s];
         const t = p.clone().sub(e).dot(w.clone().sub(e)) / w.clone().sub(e).lengthSq();
@@ -196,12 +196,13 @@ export class RiggedActor {
         const t = p.clone().sub(k).dot(a.clone().sub(k)) / a.clone().sub(k).lengthSq();
         if (t > PANTALONE) c = cSkin;
       } else if (Math.abs(p.y - (beltY + 0.0)) < 0.035) c = cBelt;
-      else if (/^(spine_0[23]|clavicle_)/.test(n) && p.y > beltY && p.y < neckY) {
-        // Scollatura: la V che i due lembi del giaccone lasciano aperta sul petto, larga alla gola e
-        // chiusa verso la cintura. E' color pelle e si attacca al collo scoperto: un gi aperto si legge
-        // da li'. Dipingerla un tono piu' scura, come prima, faceva solo una macchia.
+      else if (/^(spine_0[23]|clavicle_|neck_01)/.test(n) && p.y > pettoY && p.y < neckY) {
+        // Scollatura: la V che i due lembi del giaccone lasciano aperta. Comincia al petto (l'osso
+        // spine_02) e non alla cintura: scendendo fin la' sembrava un gi slacciato fino alla pancia.
+        // `neck_01` e' nell'elenco perche' i vertici bassi del collo stanno dentro la V: lasciati fuori
+        // restavano del colore del gi e facevano due macchie sulla gola.
         d.copy(p).sub(petto);
-        const h = (p.y - beltY) / Math.max(neckY - beltY, 1e-6);
+        const h = (p.y - pettoY) / Math.max(neckY - pettoY, 1e-6);
         if (d.dot(avanti) > 0.02 && Math.abs(d.dot(lato)) < SCOLLATURA * h) c = cSkin;
       }
       colors[i * 3] = c.r;

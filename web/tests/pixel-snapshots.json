@@ -1,22 +1,22 @@
 {
   "ikkyo-t0-fig64": {
     "w": 800,
-    "h": 596,
-    "sha256": "aca4e80eab64d5c11da757af345dec4cbd21ceee4424be71000c18505fa4e27b"
+    "h": 594,
+    "sha256": "efd22aa8f08326019fb16494ddceed8d620ebf263270c5f24cd986ed54d2f70e"
   },
   "ikkyo-t2.4-fig80": {
     "w": 800,
-    "h": 596,
-    "sha256": "9a7e203243390d3f7315709baaad9e6af6fbd9f227a7250368fddc6c941f7e1b"
+    "h": 594,
+    "sha256": "6e234cdd8cfed11113e0af012a022835fd47b17adc4aaa5fed5c74aec2fd28ea"
   },
   "ikkyo-t3.6-fig96": {
     "w": 800,
-    "h": 596,
-    "sha256": "30be58f091520832bfcc1a62c9e8c4c1e6a73a146b2347aa25a235d20a993eea"
+    "h": 594,
+    "sha256": "88eb0cefcdf931bb3cf467c0e250f0f00223aeea2660a02fc4aed9ecc2699bec"
   },
   "ikkyo-t4.8-fig80": {
     "w": 800,
-    "h": 596,
-    "sha256": "a757ed1c240d4a67f8464ba7fe7642857e782fe6150efd2d4a46bbac6ecce333"
+    "h": 594,
+    "sha256": "0ee93b7f33f8318537683eb0d3c43188decb0b0076bdb95333a62da7f06275a2"
   }
 }

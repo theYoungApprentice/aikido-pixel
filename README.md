@@ -53,22 +53,24 @@ finisce la stoffa**, e sono quattro confini, tre presi dalle ossa e non dai pesi
 | manica | frazione dell'avambraccio, lungo gomito → polso | `MANICA = 0.55` |
 | pantalone | frazione della gamba, lungo ginocchio → caviglia | `PANTALONE = 0.45` |
 | colletto | quanto scende la pelle del collo sotto `neck_01` | `COLLETTO = 0.03` |
-| scollatura | la V color pelle che i lembi lasciano aperta sul petto | `SCOLLATURA = 0.075` |
+| scollatura | la V color pelle dal petto (`spine_02`) alla gola | `SCOLLATURA = 0.075` |
 
 Le frazioni sono **scelte nostre**, non misure, e il codice lo dice. Il davanti del corpo, che serve a
 mettere la V sul petto e non sulla schiena, si ricava dal rig (dalla caviglia alla punta del piede):
 un modello esportato girato finirebbe altrimenti dipinto dietro senza dirlo. Verificato in
 `check:editor` contando i vertici di pelle che stanno sulle ossa del torace — pelle lì può esserci solo
-per la scollatura: 127 su tori e 128 su uke, **tutti davanti**.
+per la scollatura: 113 su tori e 118 su uke, **tutti davanti**.
 
-Prima la V era dello stesso gi un tono più scuro, per dire che lì la stoffa è doppia: a schermo era una
-macchia e basta. Color pelle, attaccata al collo scoperto, si legge come un gi aperto.
+Due versioni scartate, perché a schermo non reggevano: la V un tono più scura dello stesso gi (una
+macchia e basta) e la V che partiva dalla cintura invece che dal petto (un gi slacciato fino alla
+pancia). I vertici bassi del collo stanno dentro la V e vanno trattati come il torace, se no restano del
+colore del gi e fanno due macchie sulla gola.
 
-I colori dei due attori stanno in `GI_COLORI` / `GI_ATTORI` (`src/pixel/palette.js`), presi dalla
-palette: **tori in blu, uke in bianco**, e il bottone **Gi** nel viewer li scambia (la scelta resta nel
-browser). Scrivere un colore fuori palette non servirebbe comunque a niente, perché il pass pixelart lo
-riporterebbe al più vicino — si finirebbe per guardare un colore diverso da quello scritto. Fino al
-28/12/2026 era il contrario, e la pagina di presentazione raccontava già questa versione: delle due
+Il gi dei due attori si **sceglie dal viewer**, un menu per attore, e la scelta resta nel browser. I
+colori stanno in `GI_COLORI` (`src/pixel/palette.js`) e sono quelli della palette: si sceglie fra quelli,
+non una tinta nuova. Un colore fuori palette verrebbe riportato al più vicino dal pass pixelart, quindi
+si finirebbe per guardare altro. Di partenza: **tori in blu, uke in bianco** (`GI_ATTORI`); fino al
+28/12/2026 era il contrario, e la pagina di presentazione raccontava già questa versione — delle due
 descrizioni una era sbagliata da mesi e nessuno se ne accorgeva, perché niente le confrontava.
 
 I riferimenti geometrici (altezza della cintura, punto del petto, direzione del davanti) si prendono
@@ -635,7 +637,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 121 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 122 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in

@@ -313,6 +313,36 @@ try {
     'il tasto della maniglia e\' nella riga del suo campo e la seleziona',
     `${manigliaInRiga.titolo} -> ${manigliaInRiga.scelta}`);
 
+  // 3c-bis. Il gi si sceglie dal viewer, e la ricolorazione deve dare lo stesso risultato del
+  // caricamento: e' la strada in cui i riferimenti geometrici erano gia' stati letti a corpo in posa.
+  // Il controllo della scollatura qui sotto gira DOPO questo scambio, quindi lo mette alla prova.
+  const sceltaGi = await page.evaluate(() => {
+    const sel = document.querySelector('#transport select[title="Gi di tori"]');
+    if (!sel) return { c: false };
+    const prima = window.__app.tori.colori.gi;
+    const chiave = () => {
+      const col = window.__app.tori.mesh.geometry.attributes.color;
+      const q = new Map();
+      for (let i = 0; i < col.count; i++) {
+        const k = `${col.getX(i)},${col.getY(i)},${col.getZ(i)}`;
+        q.set(k, (q.get(k) ?? 0) + 1);
+      }
+      return [...q.entries()].sort((a, b) => b[1] - a[1])[1][0]; // 0 = pelle, 1 = gi
+    };
+    const giPrima = chiave();
+    sel.value = 'bianco';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    const dopo = window.__app.tori.colori.gi;
+    const giDopo = chiave();
+    sel.value = 'blu';
+    sel.dispatchEvent(new Event('change', { bubbles: true }));
+    return { c: true, prima, dopo, tornato: window.__app.tori.colori.gi, cambiato: giPrima !== giDopo };
+  });
+  check(sceltaGi.c && sceltaGi.prima !== sceltaGi.dopo && sceltaGi.cambiato
+    && sceltaGi.tornato === sceltaGi.prima,
+    'il gi si sceglie dal menu del viewer, e i vertici cambiano davvero colore',
+    `${sceltaGi.prima} -> ${sceltaGi.dopo} -> ${sceltaGi.tornato}`);
+
   // 3c. Il gi e' vernice: la scollatura e' la V color pelle che i lembi del giaccone lasciano aperta sul
   // PETTO, e il davanti del corpo si ricava dal rig (caviglia -> punta del piede). Se i corpi venissero
   // riesportati girati, la V finirebbe sulla schiena senza che niente lo dica: qui si contano i vertici
