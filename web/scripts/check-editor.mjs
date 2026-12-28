@@ -143,6 +143,92 @@ try {
   check(righe.interruttoriNelTrasporto.includes('Scheda'),
     'gli interruttori sono passati sulla riga del trasporto', righe.interruttoriNelTrasporto.join(' '));
 
+  // 1b-bis. Il programma d'esame INTERO, dal 6o kyu al 4o dan: si sceglie il livello e si vede l'elenco
+  // delle sue tecniche, senza passare gli attacchi a uno a uno. I conteggi non sono scritti a mano qui:
+  // si confrontano con la tassonomia caricata nella pagina, cosi' il controllo non invecchia quando il
+  // dojo cambia il programma — invecchiato, direbbe che e' tutto a posto guardando i numeri sbagliati.
+  const programma = await page.evaluate(async () => {
+    const cat = await import('/src/catalog.js');
+    const sel = (id) => document.querySelector(`#selectors select[title="${id}"]`);
+    const voci = (s) => [...s.options].map((o) => o.textContent);
+    const scegli = (s, v) => { s.value = v; s.dispatchEvent(new Event('change')); };
+    const out = { gradi: voci(sel('Grado')), perGrado: [], tassonomia: {} };
+    out.tassonomia = {
+      gradi: cat.grades.map((g) => g.id),
+      combo: cat.combos.length,
+      pratiche: cat.practices.length,
+    };
+    scegli(sel('Tipo'), 'combo');
+    for (const g of cat.grades) {
+      scegli(sel('Grado'), g.id);
+      scegli(sel('Attacco'), ''); // "tutti gli attacchi"
+      out.perGrado.push({
+        grado: g.id,
+        // Solo le voci vere: quando un grado non ha tecniche il menu porta un segnaposto senza valore.
+        elencate: [...sel('Tecnica / voce').options].filter((o) => o.value).length,
+        primaVoceAttacchi: sel('Attacco').options[0]?.textContent ?? '(nessuna opzione)',
+      });
+    }
+    scegli(sel('Grado'), '');
+    scegli(sel('Tipo'), 'practice');
+    out.pratiche = {
+      elencate: sel('Tecnica / voce').options.length,
+      attese: cat.practices.length,
+      esempio: sel('Tecnica / voce').options[0]?.textContent ?? '',
+      attaccoNascosto: sel('Attacco').hidden,
+    };
+    // Una voce con le armi: si seleziona, mostra il contenuto, e l'editor NON si apre su di lei.
+    const itemSel = sel('Tecnica / voce');
+    const armi = [...itemSel.options].find((o) => o.value.includes('buki-waza'));
+    if (armi) {
+      itemSel.value = armi.value;
+      itemSel.dispatchEvent(new Event('change'));
+      await new Promise((r) => setTimeout(r, 300));
+      out.armi = {
+        voce: armi.textContent,
+        righeContenuto: document.querySelectorAll('#scheda ul li').length,
+        diceCheNonSiAnima: /non ancora rappresentabile/.test(document.querySelector('#scheda').textContent),
+        editorAperto: !!window.__app.editor?.spec || !!window.__app.editor?.missing,
+      };
+    }
+    return out;
+  });
+  check(programma.gradi.length === programma.tassonomia.gradi.length + 1 && programma.gradi[0].includes('Tutti'),
+    'il selettore ha tutti i gradi del programma piu\' la voce «tutti»',
+    `${programma.gradi.length} voci: ${programma.gradi.join(', ')}`);
+  // Invariante, non un numero scritto a mano: ogni combinazione del programma sta in un grado e in uno
+  // solo (verificato: la somma fa il totale), quindi sommando quelle elencate grado per grado si deve
+  // ritrovare tutto il programma. Un grado mancante dal menu, o un filtro che perde voci, lo rompe.
+  const somma = programma.perGrado.reduce((n, r) => n + r.elencate, 0);
+  check(somma === programma.tassonomia.combo && somma > 0,
+    'scegliendo un livello si vede l\'elenco di TUTTE le sue tecniche, non quelle di un attacco alla volta',
+    `${somma} su ${programma.tassonomia.combo} — ${programma.perGrado.map((r) => `${r.grado}:${r.elencate}`).join(' ')}`);
+  check(programma.perGrado.every((r) => r.primaVoceAttacchi.includes('tutti gli attacchi')),
+    'e l\'elenco degli attacchi comincia con «tutti»',
+    programma.perGrado.map((r) => `${r.grado} "${r.primaVoceAttacchi}"`).join(' | '));
+  check(programma.pratiche.elencate === programma.pratiche.attese && programma.pratiche.attese > 0,
+    'armi, pratica libera e tanto-dori sono voci in elenco',
+    `${programma.pratiche.elencate} voci, es. "${programma.pratiche.esempio}"`);
+  check(programma.armi?.righeContenuto > 0 && programma.armi?.diceCheNonSiAnima,
+    'una voce con le armi mostra il contenuto del programma e dice che non si anima ancora',
+    `${programma.armi?.voce}: ${programma.armi?.righeContenuto} righe`);
+  check(programma.armi?.editorAperto === false,
+    'e l\'editor non si apre su di lei (non e\' un tipo di spec, lo direbbe il server a cose fatte)');
+
+  // Si rimette la tecnica di prova: i controlli che seguono lavorano sull'editor aperto sull'ikkyo, e
+  // questo blocco lo ha portato su una voce con le armi, che un editor non ce l'ha.
+  await page.evaluate((anim) => {
+    const sel = (t) => document.querySelector(`#selectors select[title="${t}"]`);
+    const scegli = (s, v) => { s.value = v; s.dispatchEvent(new Event('change')); };
+    scegli(sel('Tipo'), 'combo');
+    scegli(sel('Grado'), '');
+    scegli(sel('Attacco'), 'tachi.katate-dori-ai-hanmi');
+    const item = sel('Tecnica / voce');
+    item.value = `combo/${anim.split('/')[1]}`;
+    item.dispatchEvent(new Event('change'));
+  }, ANIM);
+  await ready();
+
   // 1b-ter. I comandi dell'editor sono una fascia orizzontale sopra i campi, non una colonna accanto.
   // Salva, Compila, Annulla e Verifica stanno sulla riga del titolo, cosi' quello che resta ci sta in
   // una riga sola: e' tutto spazio che va alla scena.

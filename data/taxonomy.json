@@ -5,7 +5,14 @@
   "scope": [
     "kyu6",
     "kyu5",
-    "kyu4"
+    "kyu4",
+    "kyu3",
+    "kyu2",
+    "kyu1",
+    "dan1",
+    "dan2",
+    "dan3",
+    "dan4"
   ],
   "grades": [
     {
@@ -21,6 +28,41 @@
     {
       "id": "kyu4",
       "kind": "kyu",
+      "number": 4
+    },
+    {
+      "id": "kyu3",
+      "kind": "kyu",
+      "number": 3
+    },
+    {
+      "id": "kyu2",
+      "kind": "kyu",
+      "number": 2
+    },
+    {
+      "id": "kyu1",
+      "kind": "kyu",
+      "number": 1
+    },
+    {
+      "id": "dan1",
+      "kind": "dan",
+      "number": 1
+    },
+    {
+      "id": "dan2",
+      "kind": "dan",
+      "number": 2
+    },
+    {
+      "id": "dan3",
+      "kind": "dan",
+      "number": 3
+    },
+    {
+      "id": "dan4",
+      "kind": "dan",
       "number": 4
     }
   ],
@@ -139,7 +181,12 @@
       "grade": "kyu6",
       "grades": [
         "kyu6",
-        "kyu4"
+        "kyu4",
+        "kyu3",
+        "kyu2",
+        "kyu1",
+        "dan1",
+        "dan2"
       ],
       "glossary": {
         "termine": "Shōmen-uchi",
@@ -154,7 +201,8 @@
       "type": "strike",
       "grade": "kyu6",
       "grades": [
-        "kyu6"
+        "kyu6",
+        "kyu3"
       ],
       "glossary": {
         "termine": "Yokomen-uchi",
@@ -230,7 +278,9 @@
       "type": "grab",
       "grade": "kyu5",
       "grades": [
-        "kyu5"
+        "kyu5",
+        "kyu2",
+        "kyu1"
       ],
       "glossary": {
         "termine": "Ryōtedori",
@@ -245,7 +295,82 @@
       "type": "kick",
       "grade": "kyu4",
       "grades": [
-        "kyu4"
+        "kyu4",
+        "kyu1"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "morote-dori",
+      "name": "Morote-dori",
+      "type": "grab",
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "ushiro-ryote-dori",
+      "name": "Ushiro ryote-dori",
+      "type": "grab",
+      "grade": "kyu2",
+      "grades": [
+        "kyu2",
+        "kyu1",
+        "dan1"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "chudan-tsuki",
+      "name": "Chudan-tsuki",
+      "type": "strike",
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ],
+      "glossary": null
+    },
+    {
+      "id": "jodan-tsuki",
+      "name": "Jodan-tsuki",
+      "type": "strike",
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ],
+      "glossary": {
+        "termine": "Jōdantsuki",
+        "kanji": "上段突き",
+        "significato": "Affondo o colpo a livello alto, con spada o jō verso testa o collo, oppure pugno al viso.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "katate-dori",
+      "name": "Katate-dori",
+      "type": "grab",
+      "grade": "dan1",
+      "grades": [
+        "dan1",
+        "dan2",
+        "dan3"
+      ],
+      "glossary": {
+        "termine": "Katatedori",
+        "kanji": "片手取り",
+        "significato": "Presa con una mano.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "kata-dori-men-uchi",
+      "name": "Kata-dori men-uchi",
+      "type": "grab",
+      "grade": "dan2",
+      "grades": [
+        "dan2"
       ],
       "glossary": null
     }
@@ -315,6 +440,71 @@
       "id": "nikkyo",
       "name": "Nikkyo",
       "glossary": null
+    },
+    {
+      "id": "udekimenage",
+      "name": "Udekimenage",
+      "glossary": null
+    },
+    {
+      "id": "sankyo",
+      "name": "Sankyo",
+      "glossary": {
+        "termine": "Sankyō",
+        "kanji": "三教",
+        "significato": "“Terzo insegnamento”; terza tecnica del programma osaewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "kaitennage",
+      "name": "Kaitennage",
+      "glossary": {
+        "termine": "Kaitennage",
+        "kanji": "回転投げ",
+        "significato": "Proiezione rotatoria; kaiten significa girare. Parte del programma nagewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "tenchinage",
+      "name": "Tenchinage",
+      "glossary": {
+        "termine": "Tenchinage",
+        "kanji": "天地投げ",
+        "significato": "“Proiezione di cielo e terra”; parte del programma nagewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "yonkyo",
+      "name": "Yonkyo",
+      "glossary": {
+        "termine": "Yonkyō",
+        "kanji": "四教",
+        "significato": "“Quarto insegnamento”; quarta tecnica del programma osaewaza.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "kokyunage",
+      "name": "Kokyunage",
+      "glossary": {
+        "termine": "Kokyūnage",
+        "kanji": "呼吸投げ",
+        "significato": "“Proiezione del respiro”; parte di nagewaza. Uke può essere proiettato avanti o indietro, nelle varianti omote e ura.",
+        "match": "exact"
+      }
+    },
+    {
+      "id": "sumiotoshi",
+      "name": "Sumiotoshi",
+      "glossary": {
+        "termine": "Sumiotoshi",
+        "kanji": "隅落とし",
+        "significato": "“Proiezione nell’angolo”; parte del programma nagewaza.",
+        "match": "exact"
+      }
     }
   ],
   "combinations": [
@@ -427,6 +617,761 @@
       "grades": [
         "kyu4"
       ]
+    },
+    {
+      "id": "tachi.shomen-uchi.nikkyo",
+      "position": "tachi",
+      "attack": "shomen-uchi",
+      "technique": "nikkyo",
+      "variant": null,
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ]
+    },
+    {
+      "id": "tachi.yokomen-uchi.ikkyo",
+      "position": "tachi",
+      "attack": "yokomen-uchi",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ]
+    },
+    {
+      "id": "tachi.yokomen-uchi.iriminage",
+      "position": "tachi",
+      "attack": "yokomen-uchi",
+      "technique": "iriminage",
+      "variant": null,
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ]
+    },
+    {
+      "id": "tachi.yokomen-uchi.kotegaeshi",
+      "position": "tachi",
+      "attack": "yokomen-uchi",
+      "technique": "kotegaeshi",
+      "variant": null,
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ]
+    },
+    {
+      "id": "tachi.yokomen-uchi.shihonage",
+      "position": "tachi",
+      "attack": "yokomen-uchi",
+      "technique": "shihonage",
+      "variant": null,
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ]
+    },
+    {
+      "id": "tachi.yokomen-uchi.udekimenage",
+      "position": "tachi",
+      "attack": "yokomen-uchi",
+      "technique": "udekimenage",
+      "variant": null,
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ]
+    },
+    {
+      "id": "suwari.shomen-uchi.ikkyo",
+      "position": "suwari",
+      "attack": "shomen-uchi",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ]
+    },
+    {
+      "id": "tachi.shomen-uchi.sankyo",
+      "position": "tachi",
+      "attack": "shomen-uchi",
+      "technique": "sankyo",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.shomen-uchi.kaitennage",
+      "position": "tachi",
+      "attack": "shomen-uchi",
+      "technique": "kaitennage",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.ryote-dori.ikkyo",
+      "position": "tachi",
+      "attack": "ryote-dori",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.ryote-dori.tenchinage",
+      "position": "tachi",
+      "attack": "ryote-dori",
+      "technique": "tenchinage",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.ryote-dori.kotegaeshi",
+      "position": "tachi",
+      "attack": "ryote-dori",
+      "technique": "kotegaeshi",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.ryote-dori.udekimenage",
+      "position": "tachi",
+      "attack": "ryote-dori",
+      "technique": "udekimenage",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.morote-dori.ikkyo",
+      "position": "tachi",
+      "attack": "morote-dori",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.morote-dori.naname-kokyunage",
+      "position": "tachi",
+      "attack": "morote-dori",
+      "technique": "naname-kokyunage",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.ikkyo",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.shihonage",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "shihonage",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "suwari.shomen-uchi.nikkyo",
+      "position": "suwari",
+      "attack": "shomen-uchi",
+      "technique": "nikkyo",
+      "variant": null,
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ]
+    },
+    {
+      "id": "tachi.shomen-uchi.yonkyo",
+      "position": "tachi",
+      "attack": "shomen-uchi",
+      "technique": "yonkyo",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.chudan-tsuki.iriminage",
+      "position": "tachi",
+      "attack": "chudan-tsuki",
+      "technique": "iriminage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.chudan-tsuki.kotegaeshi",
+      "position": "tachi",
+      "attack": "chudan-tsuki",
+      "technique": "kotegaeshi",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.chudan-tsuki.naname-kokyunage",
+      "position": "tachi",
+      "attack": "chudan-tsuki",
+      "technique": "naname-kokyunage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.jodan-tsuki.ikkyo",
+      "position": "tachi",
+      "attack": "jodan-tsuki",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.jodan-tsuki.kaitennage",
+      "position": "tachi",
+      "attack": "jodan-tsuki",
+      "technique": "kaitennage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.jodan-tsuki.shihonage",
+      "position": "tachi",
+      "attack": "jodan-tsuki",
+      "technique": "shihonage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.ryote-dori.sankyo",
+      "position": "tachi",
+      "attack": "ryote-dori",
+      "technique": "sankyo",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.ryote-dori.shihonage",
+      "position": "tachi",
+      "attack": "ryote-dori",
+      "technique": "shihonage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.mae-geri.iriminage",
+      "position": "tachi",
+      "attack": "mae-geri",
+      "technique": "iriminage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.kotegaeshi",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "kotegaeshi",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.nikkyo",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "nikkyo",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.iriminage",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "iriminage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.kokyunage",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "kokyunage",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "suwari.shomen-uchi.sankyo",
+      "position": "suwari",
+      "attack": "shomen-uchi",
+      "technique": "sankyo",
+      "variant": null,
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.udekimenage",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "udekimenage",
+      "variant": null,
+      "grade": "dan1",
+      "grades": [
+        "dan1"
+      ]
+    },
+    {
+      "id": "tachi.ushiro-ryote-dori.sankyo",
+      "position": "tachi",
+      "attack": "ushiro-ryote-dori",
+      "technique": "sankyo",
+      "variant": null,
+      "grade": "dan1",
+      "grades": [
+        "dan1"
+      ]
+    },
+    {
+      "id": "suwari.shomen-uchi.yonkyo",
+      "position": "suwari",
+      "attack": "shomen-uchi",
+      "technique": "yonkyo",
+      "variant": null,
+      "grade": "dan1",
+      "grades": [
+        "dan1"
+      ]
+    },
+    {
+      "id": "hanmi-handachi.katate-dori.shihonage",
+      "position": "hanmi-handachi",
+      "attack": "katate-dori",
+      "technique": "shihonage",
+      "variant": null,
+      "grade": "dan1",
+      "grades": [
+        "dan1"
+      ]
+    },
+    {
+      "id": "tachi.kata-dori-men-uchi.ikkyo",
+      "position": "tachi",
+      "attack": "kata-dori-men-uchi",
+      "technique": "ikkyo",
+      "variant": null,
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ]
+    },
+    {
+      "id": "tachi.kata-dori-men-uchi.kotegaeshi",
+      "position": "tachi",
+      "attack": "kata-dori-men-uchi",
+      "technique": "kotegaeshi",
+      "variant": null,
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ]
+    },
+    {
+      "id": "tachi.kata-dori-men-uchi.sumiotoshi",
+      "position": "tachi",
+      "attack": "kata-dori-men-uchi",
+      "technique": "sumiotoshi",
+      "variant": null,
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ]
+    },
+    {
+      "id": "hanmi-handachi.katate-dori.kaitennage",
+      "position": "hanmi-handachi",
+      "attack": "katate-dori",
+      "technique": "kaitennage",
+      "variant": null,
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ]
+    },
+    {
+      "id": "hanmi-handachi.katate-dori.kokyunage",
+      "position": "hanmi-handachi",
+      "attack": "katate-dori",
+      "technique": "kokyunage",
+      "variant": null,
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ]
+    }
+  ],
+  "practices": [
+    {
+      "id": "jiyu-waza.kyu3.jiyuwazakatatedorigyakuhanmi",
+      "name": "JIYU-WAZA: Katate-Dori Gyaku-Hanmi",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "kyu3",
+      "grades": [
+        "kyu3"
+      ],
+      "content": [
+        "Katate-Dori Gyaku-Hanmi"
+      ]
+    },
+    {
+      "id": "jiyu-waza.kyu2.jiyuwazashomenuchi",
+      "name": "JIYU-WAZA: Shomen-uchi",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "kyu2",
+      "grades": [
+        "kyu2"
+      ],
+      "content": [
+        "Shomen-uchi"
+      ]
+    },
+    {
+      "id": "jiyu-waza.kyu1.jiyuwazayokomenuchi",
+      "name": "JIYU-WAZA: Yokomen-Uchi",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "kyu1",
+      "grades": [
+        "kyu1"
+      ],
+      "content": [
+        "Yokomen-Uchi"
+      ]
+    },
+    {
+      "id": "jiyu-waza.dan1.jiyuwazajodantsuki",
+      "name": "JIYU-WAZA: Jodan Tsuki",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "dan1",
+      "grades": [
+        "dan1"
+      ],
+      "content": [
+        "Jodan Tsuki"
+      ]
+    },
+    {
+      "id": "buki-waza.dan1.bukiwazajotsukigohon",
+      "name": "BUKI-WAZA: JO – TSUKI GOHON",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan1",
+      "grades": [
+        "dan1"
+      ],
+      "content": [
+        "JO",
+        "TSUKI GOHON",
+        "Choku Tsuki Kaeshi",
+        "Tsuki",
+        "Ushiro Tsuki",
+        "Tsuki Gedan Gaeshi",
+        "Tsuki Jodan Gaeshi"
+      ]
+    },
+    {
+      "id": "buki-waza.dan1.bukiwazakenkamae",
+      "name": "BUKI-WAZA: KEN – KAMAE",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan1",
+      "grades": [
+        "dan1"
+      ],
+      "content": [
+        "KEN",
+        "KAMAE:",
+        "Seigan Kamae",
+        "Jodan Kamae",
+        "Hasso Kamae",
+        "Waki Kamae",
+        "Mu Kamae"
+      ]
+    },
+    {
+      "id": "jiyu-waza.dan2.suwariwazashomenuchijiyuwaza",
+      "name": "SUWARI-WAZA SHOMEN-UCHI: Jiyu-Waza",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ],
+      "content": [
+        "Jiyu-Waza"
+      ]
+    },
+    {
+      "id": "jiyu-waza.dan2.jiyuwazaattacchiasceltadallacommissione",
+      "name": "JIYU-WAZA: Attacchi a scelta dalla commissione",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ],
+      "content": [
+        "Attacchi a scelta dalla commissione"
+      ]
+    },
+    {
+      "id": "buki-waza.dan2.bukiwazajouchikomigohon",
+      "name": "BUKI-WAZA: JO – UCHIKOMI GOHON",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ],
+      "content": [
+        "JO",
+        "UCHIKOMI GOHON:",
+        "Shomen Uchikomi",
+        "Renzoku Uchikomi",
+        "Menuchi Gedan Gaeshi",
+        "Menuchi Ushiro Tsuki",
+        "Gyaku Yokomen Ushiro Tsuki"
+      ]
+    },
+    {
+      "id": "buki-waza.dan2.bukiwazakensuburishomeuchi",
+      "name": "BUKI-WAZA: KEN – SUBURI: Shome-Uchi",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ],
+      "content": [
+        "KEN",
+        "SUBURI: Shome-Uchi",
+        "Kesa Giri",
+        "Tsuki",
+        "Shiho Giri"
+      ]
+    },
+    {
+      "id": "tanto-dori.dan2.tantodoritsukijiyuwaza",
+      "name": "TANTO-DORI: TSUKI: Jiyu-Waza",
+      "category": "tanto-dori",
+      "categoryLabel": "difesa da coltello",
+      "grade": "dan2",
+      "grades": [
+        "dan2"
+      ],
+      "content": [
+        "TSUKI: Jiyu-Waza"
+      ]
+    },
+    {
+      "id": "jiyu-waza.dan3.hanmihandachiwazakatatedorijiyuwaza",
+      "name": "HANMI HANDACHI-WAZA KATATE-DORI: Jiyu-Waza",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "dan3",
+      "grades": [
+        "dan3"
+      ],
+      "content": [
+        "Jiyu-Waza"
+      ]
+    },
+    {
+      "id": "jiyu-waza.dan3.jiyuwazafutaridori",
+      "name": "JIYU-WAZA: Futari-Dori",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "dan3",
+      "grades": [
+        "dan3"
+      ],
+      "content": [
+        "Futari-Dori"
+      ]
+    },
+    {
+      "id": "buki-waza.dan3.bukiwazajokatatesanbonkatategedangaeshi",
+      "name": "BUKI-WAZA JO: KATATESANBON: Katate gedan Gaeshi",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan3",
+      "grades": [
+        "dan3"
+      ],
+      "content": [
+        "KATATESANBON: Katate gedan Gaeshi",
+        "Katate Toma Uchi",
+        "Katate Hachi No Ji Gaeshi"
+      ]
+    },
+    {
+      "id": "buki-waza.dan3.bukiwazajohassogaeshigohon",
+      "name": "BUKI-WAZA JO: HASSO GAESHI GOHON",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan3",
+      "grades": [
+        "dan3"
+      ],
+      "content": [
+        "HASSO GAESHI GOHON:",
+        "Hasso Gaeshi Uchi",
+        "Hasso Gaeshi Tsuki",
+        "Hasso Gaeshi Ushiro Tsuki",
+        "Hasso Gaeshi Ushiro Uchi",
+        "Hasso Gaeshi Ushiro Barai"
+      ]
+    },
+    {
+      "id": "buki-waza.dan3.bukiwazaken4deai",
+      "name": "BUKI-WAZA KEN: 4 De-Ai",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan3",
+      "grades": [
+        "dan3"
+      ],
+      "content": [
+        "4 De-Ai"
+      ]
+    },
+    {
+      "id": "jiyu-waza.dan4.jiyuwazarandori",
+      "name": "JIYU-WAZA: Randori",
+      "category": "jiyu-waza",
+      "categoryLabel": "pratica libera",
+      "grade": "dan4",
+      "grades": [
+        "dan4"
+      ],
+      "content": [
+        "Randori"
+      ]
+    },
+    {
+      "id": "tanto-dori.dan4.tantodoriyokomenuchigyakutejiyuwaza",
+      "name": "TANTO-DORI YOKOMEN-UCHI GYAKUTE: Jiyu-Waza",
+      "category": "tanto-dori",
+      "categoryLabel": "difesa da coltello",
+      "grade": "dan4",
+      "grades": [
+        "dan4"
+      ],
+      "content": [
+        "Jiyu-Waza"
+      ]
+    },
+    {
+      "id": "buki-waza.dan4.bukiwazajonagaregaeshinihonhidarinagareg",
+      "name": "BUKI-WAZA JO: NAGARE GAESHI NIHON: Hidari Nagare Gaeshi Uchi",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan4",
+      "grades": [
+        "dan4"
+      ],
+      "content": [
+        "NAGARE GAESHI NIHON: Hidari Nagare Gaeshi Uchi",
+        "Migi Nagare Gaeshi Tsuki",
+        "Jo Dori"
+      ]
+    },
+    {
+      "id": "buki-waza.dan4.bukiwazakenshomenuchijiyuwaza",
+      "name": "BUKI-WAZA KEN: SHOMEN-UCHI: Jiyu-Waza",
+      "category": "buki-waza",
+      "categoryLabel": "armi",
+      "grade": "dan4",
+      "grades": [
+        "dan4"
+      ],
+      "content": [
+        "SHOMEN-UCHI: Jiyu-Waza"
+      ]
     }
   ],
   "skipped": [
@@ -437,6 +1382,14 @@
         "Norme di comportamento"
       ],
       "reason": "etichetta, non rappresentabile come movimento"
+    },
+    {
+      "grade": "dan4",
+      "section": "TEORIA",
+      "items": [
+        "La Commissione Potrà Chiedere Di Sviluppare Un Tema Come Farebbe In Una Classe Al Dojo"
+      ],
+      "reason": "prova orale, non rappresentabile come movimento"
     }
   ]
 }

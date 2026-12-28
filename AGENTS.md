@@ -52,7 +52,7 @@ Le durate sono misurate su questa macchina, non stimate.
 |---|---|---|
 | `npx vite` | server di sviluppo: viewer su `/`, editor con `?edit=1`, API di authoring inclusa | — |
 | `npm test` | 188 test unitari | **~5 min**, 6 rossi **noti** (vedi sotto) |
-| `npm run check:editor` | 135 controlli dell'editor in Chromium headless | **~3 min** |
+| `npm run check:editor` | 141 controlli dell'editor e del viewer in Chromium headless | **~3 min** |
 | `npm run check:pixel` | palette + snapshot del rendering; `--update` per rigenerarli | ~1 min |
 | `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 11 controlli | ~2 min |
 | `npm run build:poses` | compila le spec in `data/poses/` (avvisi di geometria) | minuti |
@@ -131,6 +131,13 @@ Non è stile: ognuna di queste regole è stata pagata con tempo perso, e la lezi
   (`GUARD_FLEX = 75°`) da cui deriva la posizione della mano, e si calcola **per attore** (tori e uke
   hanno ossa diverse). Non riscriverla dentro un generatore: è già successo, e la copia che stava nel file
   dal nome più autorevole era la peggiore delle due. Sezione 13.
+- **Il programma d'esame è un documento di registrazione, non un nostro catalogo.** `data/taxonomy.json`
+  lo genera `tools/build_taxonomy.py` dal `criteria.txt` del dojo: scriverci dentro dall'applicazione vuol
+  dire perdere la modifica alla prima rigenerazione. Copre tutto, dal 6° kyu al 4° dan; le voci che non
+  sappiamo animare (armi, pratica libera) ci stanno lo stesso, segnate «non disponibile».
+- **Un'eccezione dentro un gestore di evento non si vede.** È successo due volte: `drawPanel()` che
+  spegneva due bottoni (sezione 11) e `fillAttacks()` che svuotava un menu a ogni scelta di grado
+  (sezione 15). La funzione si ferma, l'interfaccia resta a metà, e da fuori sembra che non ci sia niente.
 - **Deduplicare va fatto in due passi, con un diff vuoto in mezzo.** Prima si spostano le definizioni e si
   verifica che la spec rigenerata sia **identica byte per byte**; solo dopo si cambia il comportamento.
   Mescolati, un numero che cambia non si sa più se è l'effetto voluto o uno scivolone nel trasporto.

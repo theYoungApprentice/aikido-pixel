@@ -6,7 +6,7 @@ import { GI_ATTORI, GI_COLORI } from './pixel/palette.js';
 import { restPoseAt } from './rig/skeleton.js';
 import { Player, SPEEDS } from './anim/player.js';
 import {
-  animations, attackList, attacksWithTechniques, combos, extras, grades, moves, setAnimation,
+  animations, attackList, attacksWithTechniques, combos, extras, grades, moves, practices, setAnimation,
 } from './catalog.js';
 
 const params = new URLSearchParams(location.search);
@@ -186,7 +186,10 @@ function setFollow(on) {
 // ---------------------------------------------------------------- selettori
 const selectors = $('selectors');
 const typeSel = el('select', { title: 'Tipo' },
-  option('combo', 'Tecniche'), option('move', 'Movimenti base'), option('attack', 'Attacchi'));
+  option('combo', 'Tecniche'), option('move', 'Movimenti base'), option('attack', 'Attacchi'),
+  // Armi, pratica libera e difesa da coltello: voci del programma che non sono una tecnica fra due
+  // persone. Stanno in elenco perche' il programma e' quello, non quello che sappiamo animare.
+  option('practice', 'Armi e pratica libera'));
 const gradeSel = el('select', { title: 'Grado' }, option('', 'Tutti i gradi'),
   ...grades.map((g) => option(g.id, g.label)));
 const attackSel = el('select', { title: 'Attacco' });
@@ -202,11 +205,19 @@ function fillItems() {
   itemSel.replaceChildren();
   let items;
   if (type === 'combo') {
-    items = combos.filter((c) => `${c.position}.${c.attackId}` === attackSel.value);
+    // Attacco vuoto = tutti: scegliendo un grado si vuole l'elenco delle sue tecniche, non quelle di un
+    // attacco alla volta. Prima bisognava passare gli attacchi a uno a uno per sapere cosa c'era dentro.
+    items = attackSel.value
+      ? combos.filter((c) => `${c.position}.${c.attackId}` === attackSel.value)
+      : combos;
+  } else if (type === 'move') {
+    items = moves;
+  } else if (type === 'practice') {
+    items = practices;
   } else {
-    items = (type === 'move' ? moves : attackList);
+    items = attackList;
   }
-  items = items.filter((e) => !grade || e.grades?.includes(grade) || e.grade === grade);
+  items = items.filter((e) => !grade || e.grades.includes(grade));
   // Le varianti e le tracce di lavorazione (<id>.solved, <id>.cleanup) non stanno in tassonomia: senza
   // aggiungerle qui non sarebbero selezionabili, e chi le corregge non vedrebbe mai la propria correzione.
   if (!grade) items = [...items, ...extras.filter((e) => e.kind === type)];
@@ -221,6 +232,7 @@ function fillAttacks() {
   const list = attacksWithTechniques().filter(
     (a) => !grade || combos.some((c) => `${c.position}.${c.attackId}` === a.key && c.grades.includes(grade)),
   );
+  attackSel.append(option('', `— tutti gli attacchi (${list.length}) —`));
   for (const a of list) attackSel.append(option(a.key, a.name));
 }
 
@@ -228,7 +240,7 @@ typeSel.addEventListener('change', () => { fillAttacks(); fillItems(); });
 gradeSel.addEventListener('change', () => { fillAttacks(); fillItems(); });
 attackSel.addEventListener('change', fillItems);
 itemSel.addEventListener('change', () => {
-  const all = [...combos, ...moves, ...attackList, ...extras];
+  const all = [...combos, ...moves, ...attackList, ...practices, ...extras];
   select(all.find((e) => e.key === itemSel.value) ?? null);
 });
 
@@ -330,7 +342,9 @@ function select(entry) {
     ? 'Animazione non ancora disponibile (verrà prodotta nel Task 8).' : startupNotice;
   renderInfo(entry, anim);
   render();
-  editor?.open(entry);
+  // `practice` non e' un tipo di spec (schema.js: combo | move | attack): l'editor non ha niente da
+  // aprirci e non deve offrire di crearla, o il salvataggio finirebbe rifiutato dal server a cose fatte.
+  editor?.open(entry?.kind === 'practice' ? null : entry);
   if (entry) void syncAnimation(entry);
 }
 
@@ -349,6 +363,17 @@ function renderInfo(entry, anim) {
     info.append(el('p', { textContent: `${g.significato}${related}` }));
   }
   if (anim?.note) info.append(el('p', { textContent: anim.note }));
+  // Voce con le armi o di pratica libera: si mostra il contenuto COME STA nel programma d'esame, dicendo
+  // che e' testo non interpretato. Mettere una voce in elenco e poi non dire niente di cosa contiene la
+  // renderebbe un titolo vuoto; dirla interpretata sarebbe peggio, perche' non lo e'.
+  if (entry.kind === 'practice') {
+    info.append(el('p', {
+      textContent: `${entry.categoryLabel ?? 'voce del programma'}: non ancora rappresentabile come `
+        + 'animazione. Il testo qui sotto e\' quello del programma, riportato e non interpretato.' }));
+    if (entry.content?.length) {
+      info.append(el('ul', {}, ...entry.content.map((x) => el('li', { textContent: x }))));
+    }
+  }
 }
 
 // ---------------------------------------------------------------- opzioni di vista
@@ -455,7 +480,7 @@ if (params.get('edit') === '1' && authoring) {
   });
 }
 const wanted = params.get('anim'); // es. ?anim=combo/tachi.katate-dori-ai-hanmi.ikkyo&t=2.4
-const all = [...combos, ...moves, ...attackList, ...extras];
+const all = [...combos, ...moves, ...attackList, ...practices, ...extras];
 const initial = all.find((e) => e.key === wanted) ?? all.find((e) => e.available) ?? null;
 if (initial) {
   typeSel.value = initial.kind;

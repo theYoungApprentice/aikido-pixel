@@ -31,8 +31,12 @@ DEFAULT_OUT = ROOT / "data" / "taxonomy.json"
 
 SCHEMA_VERSION = 1
 
-# Ambito: gradi inclusi nel prototipo, in ordine di programma.
-SCOPE = [("kyu", 6), ("kyu", 5), ("kyu", 4)]
+# Ambito: TUTTO il programma d'esame, dal 6o kyu al 4o dan, in ordine.
+# Fino a dicembre erano i primi tre gradi ("gradi inclusi nel prototipo"): la restrizione stava qui e il
+# file del dojo conteneva gia' tutto il resto. Le voci dei gradi alti ci sono anche dove non sappiamo
+# ancora animarle: una voce in elenco segnata "non disponibile" dice la verita', una voce assente no.
+SCOPE = [("kyu", 6), ("kyu", 5), ("kyu", 4), ("kyu", 3), ("kyu", 2), ("kyu", 1),
+         ("dan", 1), ("dan", 2), ("dan", 3), ("dan", 4)]
 ROMAN = {"I": 1, "II": 2, "III": 3, "IV": 4, "V": 5, "VI": 6}
 
 
@@ -67,6 +71,15 @@ TECHNIQUES = {
     "shihonage": ("shihonage", "Shihonage"),
     "nanamekokyunage": ("naname-kokyunage", "Naname Kokyunage"),
     "kokyuho": ("kokyu-ho", "Kokyu-ho"),
+    # dal 3o kyu in su
+    "udekimenage": ("udekimenage", "Udekimenage"),
+    "sankyo": ("sankyo", "Sankyo"),
+    "yonkyo": ("yonkyo", "Yonkyo"),
+    "kaitennage": ("kaitennage", "Kaitennage"),
+    "tenchinage": ("tenchinage", "Tenchinage"),
+    "sumiotoshi": ("sumiotoshi", "Sumiotoshi"),
+    "kokyunage": ("kokyunage", "Kokyunage"),
+    "kotegeshi": ("kotegaeshi", "Kotegaeshi"),  # refuso presente in criteria.txt (II dan)
 }
 # Attacchi: (id, nome, tipo)
 ATTACKS = {
@@ -78,6 +91,15 @@ ATTACKS = {
     "katatedoriaihanmi": ("katate-dori-ai-hanmi", "Katate-dori ai-hanmi", "grab"),
     "katatedorigyakuhanmi": ("katate-dori-gyaku-hanmi", "Katate-dori gyaku-hanmi", "grab"),
     "ryotedori": ("ryote-dori", "Ryote-dori", "grab"),
+    # dal 2o kyu in su
+    "morotedori": ("morote-dori", "Morote-dori", "grab"),
+    "ushiroryotedori": ("ushiro-ryote-dori", "Ushiro ryote-dori", "grab"),
+    "chudantsuki": ("chudan-tsuki", "Chudan-tsuki", "strike"),
+    "jodantsuki": ("jodan-tsuki", "Jodan-tsuki", "strike"),
+    "katadorimenuchi": ("kata-dori-men-uchi", "Kata-dori men-uchi", "grab"),
+    # Katate-dori senza hanmi: in hanmi-handachi il programma non lo specifica (uke e' in piedi, tori
+    # in ginocchio, e la distinzione ai-hanmi/gyaku-hanmi li' non si pone come in piedi).
+    "katatedori": ("katate-dori", "Katate-dori", "grab"),
 }
 
 # Termini del glossario usati come ripiego quando manca la voce esatta.
@@ -169,6 +191,76 @@ def _gl(entry: dict, match: str) -> dict:
     }
 
 
+# Sezioni del programma che NON sono una tecnica fra due persone, e che per ora si registrano e basta.
+# Scelta dichiarata: una voce in elenco segnata "non disponibile" dice la verita' sul programma, una voce
+# assente la nasconde. Il contenuto si conserva COME STA nel file, senza interpretarlo: le righe delle
+# armi mescolano l'arma (JO, KEN), il nome della forma e i singoli movimenti, e fingere di averle capite
+# produrrebbe un elenco plausibile e sbagliato. Si modelleranno quando si sapra' come.
+PRACTICE = {
+    "bukiwaza": ("buki-waza", "armi"),
+    "buziwaza": ("buki-waza", "armi"),  # refuso presente in criteria.txt (III dan)
+    "jiyuwaza": ("jiyu-waza", "pratica libera"),
+    "tantodori": ("tanto-dori", "difesa da coltello"),
+}
+
+
+def practice_category(hkey: str):
+    """La categoria di una sezione non modellabile, o None. Confronta per PREFISSO: le intestazioni
+    portano appresso l'arma o l'attacco (`BUKI-WAZA JO`, `TANTO-DORI YOKOMEN-UCHI GYAKUTE`)."""
+    for key, value in PRACTICE.items():
+        if hkey.startswith(key):
+            return value
+    return None
+
+
+def split_attack_technique(item: str, ctx: str):
+    """"Shomen-Uchi Sankyo" -> (attacco, tecnica). Serve dove l'intestazione e' la sola posizione
+    (`SUWARI-WAZA:`, I kyu) e attacco e tecnica stanno insieme nella voce."""
+    parti = item.split()
+    for i in range(len(parti) - 1, 0, -1):
+        akey, tkey = compact(" ".join(parti[:i])), compact(" ".join(parti[i:]))
+        if akey in ATTACKS and tkey in TECHNIQUES:
+            return ATTACKS[akey], TECHNIQUES[tkey]
+    raise ParseError(f"Voce '{item}' in '{ctx}': non la so leggere come attacco + tecnica")
+
+
+WEAPONS = {"jo", "ken"}
+
+
+def practice_name(head: str, items: list[str]) -> str:
+    """Nome leggibile di una voce non modellabile.
+
+    Due accorgimenti, tutti e due per difetti visti nel risultato: il refuso `BUZI-WAZA` del file si
+    corregge nel nome (come gia' si fa per `Mae Uemi`) ma NON nel contenuto, che resta il testo del
+    programma; e dove la prima voce e' solo l'arma si tira dentro anche la seconda, che e' il nome della
+    forma — altrimenti a I e II dan ci sono due «BUKI-WAZA: JO» diversi che si chiamano uguale.
+    """
+    testa = re.sub(r"(?i)^buzi-waza", "BUKI-WAZA", head.strip()).rstrip(":")
+    coda = []
+    for item in items[:2]:
+        coda.append(item.strip().rstrip(":"))
+        if compact(item) not in WEAPONS:
+            break
+    return f"{testa}: {' – '.join(coda)}" if coda else testa
+
+
+def _add_practice(practices, cat, head, items, label):
+    kind, etichetta = cat
+    nome = practice_name(head, items)
+    pid = f"{kind}.{label}.{re.sub(r'[^a-z0-9]+', '-', compact(nome)[:40])}".strip("-")
+    n = 2
+    base = pid
+    while any(x["id"] == pid for x in practices):
+        pid = f"{base}-{n}"
+        n += 1
+    practices.append({
+        "id": pid, "name": nome, "category": kind, "categoryLabel": etichetta,
+        "grade": label, "grades": [label],
+        # Contenuto NON interpretato: e' il testo del programma, spezzato solo sui trattini.
+        "content": list(items),
+    })
+
+
 def build(criteria_path: Path, glossary_path: Path) -> dict:
     blocks = split_grade_blocks(criteria_path.read_text(encoding="utf-8"))
     glossary = load_glossary(glossary_path)
@@ -178,6 +270,7 @@ def build(criteria_path: Path, glossary_path: Path) -> dict:
     techniques: dict[str, dict] = {}
     combos: dict[str, dict] = {}
     skipped: list[dict] = []
+    practices: list[dict] = []
     grades: list[dict] = []
 
     def grade_label(kind: str, n: int) -> str:
@@ -211,15 +304,49 @@ def build(criteria_path: Path, glossary_path: Path) -> dict:
                     aid, name, atype = lookup(ATTACKS, item, head)
                     _add_attack(attacks, aid, name, atype, label, glossary)
                 continue
-            # Sezione tecnica: "[SUWARI-WAZA ]ATTACCO"
+            if hkey == "teoria":
+                skipped.append({"grade": label, "section": head, "items": items,
+                                "reason": "prova orale, non rappresentabile come movimento"})
+                continue
+            cat = practice_category(hkey)
+            if cat:
+                _add_practice(practices, cat, head, items, label)
+                continue
+            # Sezione tecnica: "[SUWARI-WAZA |HANMI HANDACHI-WAZA ]ATTACCO"
             position = "tachi"
             attack_head = head
             if hkey.startswith("suwariwaza"):
                 position = "suwari"
                 attack_head = re.sub(r"(?i)^suwari-?waza\s*", "", head)
+            elif hkey.startswith("hanmiha"):  # handachi, e il refuso "hamdachi" del file
+                position = "hanmi-handachi"
+                attack_head = re.sub(r"(?i)^hanmi\s+ha[mn]dachi-?waza\s*", "", head)
+            if not attack_head:
+                # "SUWARI-WAZA: Shomen-Uchi Sankyo": attacco e tecnica stanno insieme nella voce.
+                for item in items:
+                    (aid, aname, atype), (tid, tname) = split_attack_technique(item, head)
+                    _add_attack(attacks, aid, aname, atype, label, glossary)
+                    techniques.setdefault(tid, {
+                        "id": tid, "name": tname,
+                        "glossary": glossary_ref(tid, tname, glossary),
+                    })
+                    cid = f"{position}.{aid}.{tid}"
+                    e = combos.setdefault(cid, {
+                        "id": cid, "position": position, "attack": aid, "technique": tid,
+                        "variant": None, "grade": label, "grades": [],
+                    })
+                    if label not in e["grades"]:
+                        e["grades"].append(label)
+                continue
             aid, aname, atype = lookup(ATTACKS, attack_head, head)
             _add_attack(attacks, aid, aname, atype, label, glossary)
             for item in items:
+                # "SUWARI-WAZA SHOMEN-UCHI: Jiyu-Waza": l'attacco e la posizione sono dichiarati, ma la
+                # tecnica e' libera. Non e' una tecnica con un nome: e' pratica libera, e va registrata
+                # come tale invece di inventare una tecnica che si chiama "jiyu-waza".
+                if compact(item) == "jiyuwaza":
+                    _add_practice(practices, PRACTICE["jiyuwaza"], head, items, label)
+                    continue
                 tid, tname = lookup(TECHNIQUES, item, head)
                 techniques.setdefault(tid, {
                     "id": tid, "name": tname,
@@ -243,6 +370,7 @@ def build(criteria_path: Path, glossary_path: Path) -> dict:
         "attacks": list(attacks.values()),
         "techniques": list(techniques.values()),
         "combinations": list(combos.values()),
+        "practices": practices,
         "skipped": skipped,
     }
 

@@ -644,3 +644,43 @@ La cosa imparata: **isolare un pezzo lo mette alla prova.** Dentro un movimento 
 entrata con la gamba dietro tesa al millimetro passava inosservato; da solo, su due keyframe, salta
 all'occhio alla prima misura. Vale come argomento a favore dello spezzare i movimenti composti nei loro
 pezzi nominabili, al di la' del riuso.
+
+## 15. Scegliere un grado svuotava il menu degli attacchi, e nessuno se n'era accorto
+
+Allargando la tassonomia a tutto il programma d'esame (dal 4° kyu al 4° dan) serviva un controllo che
+provasse il giro vero: scegli il livello, vedi l'elenco delle sue tecniche. Il controllo nuovo ha trovato
+subito una cosa che con l'allargamento non c'entrava niente.
+
+`web/src/catalog.js` costruisce le voci del viewer con `entry()`, che copiava `grade` (il grado) ma **non**
+`grades` (l'elenco dei gradi in cui la voce compare). E `fillAttacks()` in `main.js` filtrava così:
+
+    combos.some((c) => `${c.position}.${c.attackId}` === a.key && c.grades.includes(grade))
+
+`c.grades` era `undefined`, quindi `undefined.includes(...)` sollevava un `TypeError` **ogni volta che si
+sceglieva un grado**. L'eccezione moriva dentro il gestore dell'evento — niente in pagina, nessun errore
+visibile — e il gestore si fermava lì: il menu degli attacchi restava vuoto e `fillItems()` non veniva
+nemmeno chiamata. Da sempre, e anche con i tre gradi di prima.
+
+Perché nessuno l'aveva visto: il viewer si apre su «tutti i gradi», dove `grade` è stringa vuota e il
+cortocircuito `!grade ||` non arriva mai a valutare `c.grades`. Bastava non toccare quel menu. E
+`fillItems()` usava una forma difensiva diversa per la stessa cosa (`e.grades?.includes(grade) ||
+e.grade === grade`), quindi li' non scoppiava: **due letture dello stesso campo scritte in due modi
+diversi**, una delle quali sbagliata.
+
+Rimedio: `grades` c'e' sempre sull'entry (`raw.grades ?? (raw.grade ? [raw.grade] : [])`), e i due filtri
+ora leggono quel campo allo stesso modo. Il controllo che lo ha trovato e' nei 141 di `check:editor`, e
+confronta i conteggi con un'invariante invece che con numeri scritti a mano: ogni combinazione sta in un
+grado e in uno solo, quindi la somma delle tecniche elencate grado per grado deve fare il programma intero
+(52 su 52). Scritto con i numeri a mano, sarebbe da riscrivere a ogni cambio del programma del dojo — e un
+controllo invecchiato direbbe che va tutto bene guardando i numeri sbagliati.
+
+Tre cose, le prime due gia' viste in altra forma nei capitoli 11 e 12:
+
+- **Un'eccezione dentro un gestore di evento non si vede.** Nel capitolo 11 era `drawPanel()` che moriva e
+  spegneva due bottoni; qui e' `fillAttacks()` che muore e svuota un menu. Stessa forma: la funzione si
+  ferma, l'interfaccia resta a meta', e da fuori sembra solo che «non ci sia niente».
+- **Due letture dello stesso dato scritte in due modi sono un difetto in attesa.** Una delle due e'
+  sbagliata e l'altra la copre, finche' non si passa dalla strada sbagliata.
+- **Un campo "a volte lista, a volte no" e' una trappola.** `grade` singolo e `grades` lista descrivono la
+  stessa cosa: tenerne due, di cui uno facoltativo, garantisce che prima o poi qualcuno legga quello che
+  non c'e'. Ora la lista c'e' sempre, anche quando contiene un elemento solo.

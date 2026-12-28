@@ -40,6 +40,11 @@ function entry(kind, raw, extra) {
     key, kind, id: raw.id,
     available: animations.has(key),
     grade: raw.grade,
+    // I gradi in cui la voce compare. Ci vuole la lista e non solo `grade`: chi filtra per grado
+    // chiedeva `grades` e trovava `undefined`, e `undefined.includes(...)` solleva. Effetto: scegliere un
+    // grado nel viewer svuotava il menu degli attacchi, da sempre e in silenzio (l'eccezione moriva
+    // dentro il gestore dell'evento). Qui la lista c'e' sempre, anche quando contiene un grado solo.
+    grades: raw.grades ?? (raw.grade ? [raw.grade] : []),
     gradeLabel: gradeLabel(raw.grade),
     glossary: raw.glossary ?? null,
     ...extra,
@@ -62,6 +67,24 @@ export const combos = taxonomy.combinations.map((c) => {
 
 export const moves = taxonomy.moves.map((m) => entry('move', m, { name: m.name, category: m.category }));
 export const attackList = taxonomy.attacks.map((a) => entry('attack', a, { name: a.name }));
+
+/**
+ * Voci del programma che NON sono una tecnica fra due persone: armi (buki-waza), pratica libera
+ * (jiyu-waza), difesa da coltello (tanto-dori). Stanno in elenco e basta.
+ *
+ * Perche' in elenco e non fuori: il viewer mostra il programma d'esame, e un programma a cui mancano le
+ * voci che non sappiamo ancora animare non e' il programma — e' quello che sappiamo fare. `available`
+ * resta false, quindi compaiono come «non disponibile» esattamente come una tecnica ancora da costruire.
+ * Il contenuto (`content`) e' il testo del programma non interpretato: per le forme con le armi il file
+ * del dojo mescola arma, nome della forma e singoli movimenti, e fingere di averli capiti darebbe un
+ * elenco plausibile e sbagliato.
+ */
+export const practices = (taxonomy.practices ?? []).map((pr) => entry('practice', pr, {
+  name: pr.name,
+  category: pr.category,
+  categoryLabel: pr.categoryLabel,
+  content: pr.content ?? [],
+}));
 
 /**
  * Animazioni presenti in data/poses che NON sono voci di tassonomia: varianti e tracce di lavorazione

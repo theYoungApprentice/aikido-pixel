@@ -11,7 +11,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_taxonomy as bt  # noqa: E402
 import validate as v  # noqa: E402
 
-EXPECTED_COMBOS = {
+# Le combinazioni dei primi tre gradi, le uniche riviste con l'istruttore: qui si pretende che ci siano
+# ancora tutte e con lo stesso id. Non si elencano le 52 dell'intero programma, perche' un elenco lungo
+# copiato dall'uscita non verifica niente — direbbe solo che l'uscita e' uguale a se stessa — e andrebbe
+# riscritto a ogni cambio del programma del dojo. Per il resto ci sono le invarianti piu' sotto.
+COMBOS_KYU_6_4 = {
     "tachi.katate-dori-ai-hanmi.ikkyo",
     "tachi.katate-dori-ai-hanmi.iriminage",
     "tachi.katate-dori-gyaku-hanmi.ikkyo",
@@ -38,8 +42,34 @@ class TaxonomyTest(unittest.TestCase):
     def test_schema_valido(self):
         self.assertEqual(v.validate_taxonomy(self.tax), [])
 
-    def test_combinazioni_attese(self):
-        self.assertEqual({c["id"] for c in self.tax["combinations"]}, EXPECTED_COMBOS)
+    def test_combinazioni_dei_primi_tre_gradi(self):
+        ids = {c["id"] for c in self.tax["combinations"]}
+        self.assertTrue(COMBOS_KYU_6_4 <= ids, COMBOS_KYU_6_4 - ids)
+
+    def test_tutto_il_programma_e_nell_ambito(self):
+        """Ogni grado del file del dojo finisce in tassonomia, e nessuna voce porta un grado di fuori."""
+        attesi = [f"{k}{n}" for k, n in bt.SCOPE]
+        self.assertEqual([g["id"] for g in self.tax["grades"]], attesi)
+        gradi = set(attesi)
+        for key in ("combinations", "moves", "practices"):
+            for e in self.tax[key]:
+                self.assertIn(e["grade"], gradi, f"{key} {e['id']}")
+                self.assertTrue(set(e["grades"]) <= gradi, f"{key} {e['id']}")
+
+    def test_posizioni_note(self):
+        posizioni = {c["position"] for c in self.tax["combinations"]}
+        self.assertTrue(posizioni <= {"tachi", "suwari", "hanmi-handachi"}, posizioni)
+
+    def test_pratiche_non_modellabili(self):
+        """Armi, pratica libera e tanto-dori: voci in elenco, con il testo del programma conservato."""
+        categorie = {p["category"] for p in self.tax["practices"]}
+        self.assertTrue(categorie <= {"buki-waza", "jiyu-waza", "tanto-dori"}, categorie)
+        for p in self.tax["practices"]:
+            self.assertTrue(p["content"], p["id"])
+            # Il refuso `BUZI-WAZA` del file si corregge nel NOME ma non nel contenuto.
+            self.assertNotIn("BUZI", p["name"])
+        # Non devono essere diventate tecniche: "jiyu-waza" non e' una tecnica con un nome.
+        self.assertNotIn("jiyu-waza", {t["id"] for t in self.tax["techniques"]})
 
     def test_movimenti_attesi(self):
         self.assertEqual({m["id"] for m in self.tax["moves"]}, EXPECTED_MOVES)

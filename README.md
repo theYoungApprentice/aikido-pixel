@@ -12,7 +12,8 @@ quanto costano davvero, come si verifica una modifica qui dentro e le trappole g
 - `data/source/` – copia archiviata del programma d'esame (`criteria.txt`) e del glossario del dojo
   Musubi: gli originali stanno in `../my-dojo`, che non viaggia con questo repository. Senza la copia, chi
   clona il progetto non puo' rigenerare la tassonomia (e i test dei `tools/` non partono).
-- `data/taxonomy.json` – tassonomia generata (attacchi, tecniche, movimenti base, combinazioni) con link al glossario.
+- `data/taxonomy.json` – tassonomia generata (attacchi, tecniche, movimenti base, combinazioni, voci con
+  le armi e di pratica libera) con link al glossario.
 - `data/bodies/<tori|uke>.json` – misure di riposo dei due corpi (18 giunti, mano), estratte dai modelli.
 - `data/authoring/<tipo>/<id>.spec.json` – sorgente compatta delle animazioni (bacino, piedi, ginocchia, polsi, prese).
   Ikkyo omote e' generato da `web/scripts/authoring/ikkyo-omote.mjs` (piedi scritti nel riferimento del bacino): modificare li'.
@@ -148,6 +149,64 @@ marcati "solo"), il keyframe, e si importa sull'attore selezionato in due modi.
 
 L'import **sostituisce** la posa dell'attore (i campi che aveva e la posa nuova no vanno a null) e
 rinomina gli attori citati negli appoggi, cosi' una mano appoggiata non finisce appoggiata a se stessa.
+
+## Il programma d'esame, tutto
+
+Dal dicembre la tassonomia copre il programma **intero del dojo, dal 6° kyu al 4° dan**: 10 gradi, 52
+combinazioni, 14 attacchi, 14 tecniche, 9 movimenti base, più 20 voci con le armi o di pratica libera.
+Prima si fermava al 4° kyu con 10 combinazioni, e la restrizione stava in una riga sola di
+`tools/build_taxonomy.py` (`SCOPE`, commentata «gradi inclusi nel prototipo»): il `criteria.txt` del dojo
+conteneva già tutto il resto.
+
+Nel viewer si sceglie il **livello** e si ottiene l'elenco delle sue tecniche. L'attacco ha una voce
+**«tutti gli attacchi»**, che è il modo di vedere tutto un livello in un colpo solo: prima bisognava
+passare gli attacchi a uno a uno per sapere cosa c'era dentro. Il grado ha la voce «tutti i gradi».
+
+| grado | tecniche | | grado | tecniche |
+|---|---|---|---|---|
+| 6° kyu | 2 | | 1° kyu | 15 |
+| 5° kyu | 5 | | 1° dan | 4 |
+| 4° kyu | 3 | | 2° dan | 5 |
+| 3° kyu | 7 | | 3° dan | 0 (solo armi e pratica libera) |
+| 2° kyu | 11 | | 4° dan | 0 (idem) |
+
+### Le voci che non sono una tecnica fra due persone
+
+Armi (`buki-waza`), pratica libera (`jiyu-waza`) e difesa da coltello (`tanto-dori`) stanno **in elenco**,
+sotto il tipo «Armi e pratica libera», e sono sempre marcate «non disponibile». Il perché: il viewer mostra
+il programma d'esame, e un programma a cui mancano le voci che non sappiamo animare non è il programma, è
+quello che sappiamo fare.
+
+Di ciascuna si mostra il **contenuto come sta nel file del dojo**, dicendo che è testo riportato e non
+interpretato. Non è pigrizia: le righe delle armi mescolano l'arma (`JO`, `KEN`), il nome della forma
+(`TSUKI GOHON`, `SUBURI`) e i singoli movimenti, su più righe e con i trattini usati in tre modi diversi.
+Spezzarle in voci strutturate darebbe un elenco plausibile e sbagliato — e qui un elenco sbagliato sul
+programma d'esame è peggio di nessun elenco.
+
+L'editor non si apre su queste voci: `practice` non è un tipo di spec (`schema.js`: `combo`, `move`,
+`attack`), quindi offrire «crea la spec» finirebbe in un rifiuto del server a cose fatte.
+
+Due voci restano fuori anche dall'elenco, in `skipped` con la ragione scritta: `REISHIKI` (norme di
+comportamento) e `TEORIA` (prova orale del 4° dan). Non sono movimenti in nessun senso.
+
+### Allargare ancora, o riallineare al dojo
+
+Il programma è un **documento di registrazione**: lo genera `tools/build_taxonomy.py` dal `criteria.txt`
+del dojo, non lo scriviamo noi. Quando il dojo lo cambia, si rigenera (`--criteria ../my-dojo/criteria.txt`)
+e `warn_if_stale` avvisa se la copia in `data/source/` è invecchiata.
+
+Quello che rende sicuro allargare è che il parser **rifiuta ad alta voce**: `lookup` solleva `ParseError`
+su qualunque nome non conosca, invece di indovinarlo o saltarlo. Allarghi, lanci, leggi che cosa non sa,
+lo nomini nelle tabelle (`TECHNIQUES`, `ATTACKS`), rilanci. Un giro per lacuna, e non ci si ritrova con un
+programma a cui mancano voci senza accorgersene. Arrivare dal 4° kyu al 4° dan è costato 5 nomi di tecnica,
+5 di attacco e tre forme di sezione nuove (la terza posizione `hanmi-handachi`, `SUWARI-WAZA` con attacco e
+tecnica nella stessa voce, e le sezioni non modellabili).
+
+**Creare una voce che nel programma non c'è** non si fa dall'editor, e non è una svista: scriverebbe in
+`taxonomy.json`, che la prima rigenerazione cancellerebbe — lo stesso rapporto che c'è fra una spec generata
+e le sue correzioni. La via è quella usata per l'irimi: una spec con il suo id, che compare fra le
+**varianti**. Se l'id segue la convenzione del generatore (`posizione.attacco.tecnica`), il giorno che la
+voce entra nel programma la trova già fatta, senza spostare niente.
 
 ## Editor manuale delle pose (dal browser)
 
@@ -726,9 +785,10 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
 ## Stato
 
 - Task 1–4 completati; corpo e mani rifatti su modello riggato (MPFB) dopo la revisione dell'istruttore.
-- **Copertura**, due conteggi separati (`python3 tools/validate.py`): 34 voci del programma d'esame (kyu 6-4)
-  trascritte nel catalogo, 6 su 19 animabili hanno un file di pose, 0 riviste dall'istruttore. Un catalogo
-  pieno non è un repertorio animato, e un file di pose non è un movimento corretto.
+- **Copertura**, due conteggi separati (`python3 tools/validate.py`): 89 voci del programma d'esame
+  (**dal 6° kyu al 4° dan**) trascritte nel catalogo, 6 su 61 animabili hanno un file di pose, 0 riviste
+  dall'istruttore. Un catalogo pieno non è un repertorio animato, e un file di pose non è un movimento
+  corretto.
 - Cinque movimenti base (tai sabaki del 6° kyu) a soggetto singolo, bozze da rivedere: vedi "Movimenti base".
 - Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 27 keyframe, di cui 9
   principali, con fasi e regole) e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni
