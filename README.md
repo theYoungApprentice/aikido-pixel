@@ -52,19 +52,30 @@ finisce la stoffa**, e sono quattro confini, tre presi dalle ossa e non dai pesi
 | pelle di testa, mani, dita, piedi | l'osso intero | `rigged.js`, elenco dei nomi |
 | manica | frazione dell'avambraccio, lungo gomito → polso | `MANICA = 0.55` |
 | pantalone | frazione della gamba, lungo ginocchio → caviglia | `PANTALONE = 0.45` |
-| risvolto del giaccone | V sul petto, un tono più scura (la stoffa lì è doppia) | `GI_ATTORI[*].ombra` |
+| colletto | quanto scende la pelle del collo sotto `neck_01` | `COLLETTO = 0.03` |
+| scollatura | la V color pelle che i lembi lasciano aperta sul petto | `SCOLLATURA = 0.075` |
 
-Le due frazioni sono **scelte nostre**, non misure, e il codice lo dice. Il davanti del corpo, che serve
-a mettere la V sul petto e non sulla schiena, si ricava dal rig (dalla caviglia alla punta del piede):
-un modello esportato girato finirebbe altrimenti dipinto dietro senza dirlo. Verificato contando i
-vertici: 161 su tori e 167 su uke, **tutti davanti**, a 13 cm dall'asse della spina, fra la cintura e il
-collo.
+Le frazioni sono **scelte nostre**, non misure, e il codice lo dice. Il davanti del corpo, che serve a
+mettere la V sul petto e non sulla schiena, si ricava dal rig (dalla caviglia alla punta del piede):
+un modello esportato girato finirebbe altrimenti dipinto dietro senza dirlo. Verificato in
+`check:editor` contando i vertici di pelle che stanno sulle ossa del torace — pelle lì può esserci solo
+per la scollatura: 127 su tori e 128 su uke, **tutti davanti**.
 
-I colori dei due attori stanno in `GI_ATTORI` (`src/pixel/palette.js`), presi dalla palette: **tori in
-blu, uke in bianco**. Scrivere un colore fuori palette non servirebbe comunque a niente, perché il pass
-pixelart lo riporterebbe al più vicino — si finirebbe per guardare un colore diverso da quello scritto.
-Fino al 28/12/2026 era il contrario, e la pagina di presentazione raccontava già questa versione: delle
-due descrizioni una era sbagliata da mesi e nessuno se ne accorgeva, perché niente le confrontava.
+Prima la V era dello stesso gi un tono più scuro, per dire che lì la stoffa è doppia: a schermo era una
+macchia e basta. Color pelle, attaccata al collo scoperto, si legge come un gi aperto.
+
+I colori dei due attori stanno in `GI_COLORI` / `GI_ATTORI` (`src/pixel/palette.js`), presi dalla
+palette: **tori in blu, uke in bianco**, e il bottone **Gi** nel viewer li scambia (la scelta resta nel
+browser). Scrivere un colore fuori palette non servirebbe comunque a niente, perché il pass pixelart lo
+riporterebbe al più vicino — si finirebbe per guardare un colore diverso da quello scritto. Fino al
+28/12/2026 era il contrario, e la pagina di presentazione raccontava già questa versione: delle due
+descrizioni una era sbagliata da mesi e nessuno se ne accorgeva, perché niente le confrontava.
+
+I riferimenti geometrici (altezza della cintura, punto del petto, direzione del davanti) si prendono
+**una volta sola**, nella posa di riposo. `_colorize` viene richiamata quando si cambia colore, cioè a
+corpo già in posa, e un osso letto in quel momento darebbe un'altezza qualunque: è successo, e il
+controllo della scollatura l'ha preso cinque minuti dopo essere stato scritto — 115 vertici finiti sulla
+schiena di tori e la scollatura di uke sparita del tutto.
 
 ## Mani
 

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { Stage } from './stage.js';
 import { RiggedActor, ContactLines } from './rig/rigged.js';
 import { PixelPass, RESOLUTIONS } from './pixel/pixelpass.js';
-import { GI_ATTORI } from './pixel/palette.js';
+import { GI_ATTORI, GI_COLORI } from './pixel/palette.js';
 import { restPoseAt } from './rig/skeleton.js';
 import { Player, SPEEDS } from './anim/player.js';
 import {
@@ -44,8 +44,8 @@ const stage = new Stage($('view'));
 // In sviluppo BASE_URL e' "/", quindi non cambia niente.
 const MODELLI = `${import.meta.env.BASE_URL}models/`;
 const [tori, uke] = await Promise.all([
-  RiggedActor.load(`${MODELLI}tori.glb`, { ...GI_ATTORI.tori, name: 'tori' }),
-  RiggedActor.load(`${MODELLI}uke.glb`, { ...GI_ATTORI.uke, name: 'uke' }),
+  RiggedActor.load(`${MODELLI}tori.glb`, { gi: GI_COLORI[GI_ATTORI.tori], name: 'tori' }),
+  RiggedActor.load(`${MODELLI}uke.glb`, { gi: GI_COLORI[GI_ATTORI.uke], name: 'uke' }),
 ]);
 const contacts = new ContactLines({ tori, uke });
 stage.add(tori.group);
@@ -400,10 +400,27 @@ function pieghiDescrizione(chiusa) {
   ricorda(UI_DESCRIZIONE, chiusa);
 }
 schedaBtn.addEventListener('click', () => mostraScheda($('app').classList.contains('senza-scheda')));
+
+// Chi porta il gi bianco e chi il blu: il bottone li scambia, e la scelta resta nel browser. I colori
+// restano quelli della palette (vedi GI_COLORI): qui si sceglie chi ha quale, non una tinta nuova.
+const UI_GI = 'aikido.ui.giScambiati';
+const giBtn = el('button', { title: 'Scambia il gi di tori e uke' });
+function applicaGi(scambiati, { ricordalo = true } = {}) {
+  const chi = scambiati
+    ? { tori: GI_ATTORI.uke, uke: GI_ATTORI.tori }
+    : { tori: GI_ATTORI.tori, uke: GI_ATTORI.uke };
+  tori.setGi({ gi: GI_COLORI[chi.tori] });
+  uke.setGi({ gi: GI_COLORI[chi.uke] });
+  giBtn.textContent = `Gi: tori ${chi.tori}`;
+  giBtn.dataset.scambiati = scambiati ? '1' : '0';
+  if (ricordalo) ricorda(UI_GI, scambiati);
+  render();
+}
+giBtn.addEventListener('click', () => applicaGi(giBtn.dataset.scambiati !== '1'));
 // Vista e inquadratura con i selettori; interruttori e porta dell'editor con il trasporto.
 selectors.append(el('span', { className: 'sep' }), ...viewButtons, zoomBtn);
 transport.append(el('span', { className: 'sep' }), el('label', {}, pixelCheck, ' Pixelart'), resSel,
-  el('label', {}, contactsCheck, ' Linee di contatto'), schedaBtn);
+  el('label', {}, contactsCheck, ' Linee di contatto'), schedaBtn, giBtn);
 // Il bottone c'e' sempre, perche' la porta dell'editor (edit.html) esiste sempre: e' Access a decidere chi
 // la passa. Dove non c'e' dove salvare, l'editor non si apre e lo dice (vedi il controllo qui sotto):
 // prima, sulla versione pubblicata, portava a un pannello vuoto e muto.
@@ -443,6 +460,7 @@ if (pixelCheck.checked) pixel.enable();
 // Com'era lasciata l'ultima volta: scheda aperta e descrizione distesa, se non si e' mai toccato niente.
 mostraScheda(ricordato(UI_SCHEDA, true));
 pieghiDescrizione(ricordato(UI_DESCRIZIONE, false));
+applicaGi(ricordato(UI_GI, false), { ricordalo: false });
 // Chi arriva con ?edit=1 dove l'editor non puo' funzionare deve sapere perche', invece di trovarsi un
 // pannello che non risponde. L'avviso sta in `startupNotice` e non direttamente nella riga, perche'
 // altrimenti sparirebbe al primo cambio di tecnica.

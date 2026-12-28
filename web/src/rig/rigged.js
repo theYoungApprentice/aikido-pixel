@@ -22,6 +22,11 @@ const FINGER_RADIUS = 0.008;
 // la stoffa a 2,16 cm per pixel, dove di un vestito vero si vedrebbe soltanto dove finisce.
 const MANICA = 0.55;
 const PANTALONE = 0.45;
+// Quanto scende la pelle del collo sotto l'osso `neck_01`: il colletto di un gi sta alla base del collo,
+// non sopra. Prima era 3,5 cm piu' in ALTO, e la gola restava coperta.
+const COLLETTO = 0.03;
+// Mezza larghezza della scollatura alla gola (m), che si chiude scendendo verso la cintura.
+const SCOLLATURA = 0.075;
 // Flessione massima delle dita lunghe (gradi): MCP, PIP, DIP.
 const FINGER_MAX = [90, 105, 75];
 const SPREAD_SLOT = { index: -1.5, middle: -0.5, ring: 0.5, pinky: 1.5 };
@@ -63,7 +68,7 @@ export class RiggedActor {
     return new RiggedActor(gltf, options);
   }
 
-  constructor(gltf, { gi = 0xf1f2f6, ombra = null, skin = 0xe8b894, belt = 0x2a2a33, name = 'tori' } = {}) {
+  constructor(gltf, { gi = 0xf1f2f6, skin = 0xe8b894, belt = 0x2a2a33, name = 'tori' } = {}) {
     this.name = name;
     this.group = new THREE.Group();
     this.model = gltf.scene;
@@ -90,7 +95,19 @@ export class RiggedActor {
       this.armLen[k] = [this.rest[`${k}Elbow`].distanceTo(this.rest[`${k}Shoulder`]), this.rest[`${k}Wrist`].distanceTo(this.rest[`${k}Elbow`])];
     }
     this.pelvisParentInv = new THREE.Matrix4().copy(this.bones.pelvis.parent.matrixWorld).invert();
-    this._colorize({ gi, ombra, skin, belt });
+    // Riferimenti geometrici della posa di RIPOSO, presi una volta sola: `_colorize` puo' essere
+    // richiamata a corpo gia' in posa (quando si cambia il colore del gi), e un osso letto in quel
+    // momento darebbe un'altezza qualunque. E' gia' successo: la cintura e la scollatura finivano dove
+    // capitava, e su un attore sparivano del tutto.
+    this.riposo = {
+      cinturaY: this.bones.spine_01.getWorldPosition(new THREE.Vector3()).y,
+      petto: this.bones.spine_02.getWorldPosition(new THREE.Vector3()),
+      // Da che parte guarda il corpo: dalla caviglia alla punta del piede, sul piano del tatami.
+      avanti: this.rest.lToe.clone().sub(this.rest.lAnkle).setY(0).normalize(),
+    };
+    this.riposo.lato = new THREE.Vector3(0, 1, 0).cross(this.riposo.avanti).normalize();
+    this.colori = { gi, skin, belt };
+    this._colorize(this.colori);
     this._prepareHands();
 
     this.shadow = new THREE.Mesh(
@@ -106,6 +123,18 @@ export class RiggedActor {
 
   // ------------------------------------------------------------------ colori del gi
   /**
+   * Cambia il colore del gi a corpo gia' caricato. I confini non si ricalcolano «a occhio»: si rifa'
+   * la stessa classificazione di partenza, che costa un giro su 13 380 vertici e si vede subito. Serve
+   * perche' chi guarda deve poter scegliere chi e' bianco e chi e' blu senza ricaricare la pagina — e
+   * perche' i confini sono presi dalla posa di RIPOSO, che non cambia mai, quindi il risultato e'
+   * identico a quello del caricamento.
+   */
+  setGi(colori) {
+    this.colori = { ...this.colori, ...colori };
+    this._colorize(this.colori);
+  }
+
+  /**
    * Colori per vertice dai pesi di skinning. Il gi non e' un vestito: e' la pelle dipinta, e quello che
    * si puo' far leggere e' soltanto DOVE finisce la stoffa e comincia la pelle. Alla risoluzione del
    * viewer (figura da 80 px su 1,729 m, cioe' 2,16 cm per pixel) e' anche tutto quello che si vedrebbe
@@ -115,18 +144,17 @@ export class RiggedActor {
    * - pelle su testa, mani, dita e piedi (li' il peso basta: sono ossa intere);
    * - manica a meta' avambraccio, misurata lungo gomito -> polso;
    * - pantalone sotto il ginocchio, misurato lungo ginocchio -> caviglia;
-   * - risvolto del giaccone: una V sul petto, dipinta un tono piu' scura, perche' li' i due lembi si
-   *   sovrappongono. Il davanti si ricava dal rig (dalla caviglia alla punta del piede), non da un asse
-   *   fissato a mano: un rig esportato girato lo manderebbe sulla schiena senza dirlo.
+   * - scollatura: la V che i due lembi del giaccone lasciano aperta sul petto, color pelle, attaccata al
+   *   collo scoperto. Il davanti si ricava dal rig (dalla caviglia alla punta del piede), non da un asse
+   *   fissato a mano: un rig esportato girato la manderebbe sulla schiena senza dirlo.
    */
-  _colorize({ gi, ombra, skin, belt }) {
+  _colorize({ gi, skin, belt }) {
     const geo = this.mesh.geometry;
     const pos = geo.attributes.position;
     const si = geo.attributes.skinIndex;
     const sw = geo.attributes.skinWeight;
     const names = this.mesh.skeleton.bones.map((b) => b.name);
     const cGi = new THREE.Color(gi);
-    const cOmbra = new THREE.Color(ombra ?? gi);
     const cSkin = new THREE.Color(skin);
     const cBelt = new THREE.Color(belt);
     const colors = new Float32Array(pos.count * 3);
@@ -134,13 +162,11 @@ export class RiggedActor {
     const wristY = { l: this.rest.lWrist, r: this.rest.rWrist };
     const kneeY = { l: this.rest.lKnee, r: this.rest.rKnee };
     const ankleY = { l: this.rest.lAnkle, r: this.rest.rAnkle };
-    const beltY = this.bones.spine_01.getWorldPosition(new THREE.Vector3()).y;
+    const beltY = this.riposo.cinturaY;
     const neckY = this.rest.neck.y;
-    // Da che parte guarda il corpo nella posa di riposo: dalla caviglia alla punta del piede, sul piano
-    // del tatami. Serve al risvolto, che va sul petto e non sulla schiena.
-    const avanti = this.rest.lToe.clone().sub(this.rest.lAnkle).setY(0).normalize();
-    const lato = new THREE.Vector3(0, 1, 0).cross(avanti).normalize();
-    const petto = this.bones.spine_02.getWorldPosition(new THREE.Vector3());
+    const avanti = this.riposo.avanti;
+    const lato = this.riposo.lato;
+    const petto = this.riposo.petto;
     const d = new THREE.Vector3();
     const p = new THREE.Vector3();
     for (let i = 0; i < pos.count; i++) {
@@ -154,7 +180,7 @@ export class RiggedActor {
       p.fromBufferAttribute(pos, i);
       let c = cGi;
       if (/^(head|hand_|thumb|index|middle|ring|pinky|foot_|ball_)/.test(n)) c = cSkin;
-      else if (n === 'neck_01' && p.y > neckY + 0.035) c = cSkin;
+      else if (n === 'neck_01' && p.y > neckY - COLLETTO) c = cSkin;
       else if (n.startsWith('lowerarm_')) {
         const s = n.endsWith('_l') ? 'l' : 'r';
         const e = elbowY[s];
@@ -171,11 +197,12 @@ export class RiggedActor {
         if (t > PANTALONE) c = cSkin;
       } else if (Math.abs(p.y - (beltY + 0.0)) < 0.035) c = cBelt;
       else if (/^(spine_0[23]|clavicle_)/.test(n) && p.y > beltY && p.y < neckY) {
-        // Risvolto: la V che i due lembi del giaccone formano sul petto, larga alla gola e stretta alla
-        // cintura. E' solo un tono piu' scuro dello stesso gi, perche' li' la stoffa e' doppia.
+        // Scollatura: la V che i due lembi del giaccone lasciano aperta sul petto, larga alla gola e
+        // chiusa verso la cintura. E' color pelle e si attacca al collo scoperto: un gi aperto si legge
+        // da li'. Dipingerla un tono piu' scura, come prima, faceva solo una macchia.
         d.copy(p).sub(petto);
         const h = (p.y - beltY) / Math.max(neckY - beltY, 1e-6);
-        if (d.dot(avanti) > 0.02 && Math.abs(d.dot(lato)) < 0.02 + 0.07 * h) c = cOmbra;
+        if (d.dot(avanti) > 0.02 && Math.abs(d.dot(lato)) < SCOLLATURA * h) c = cSkin;
       }
       colors[i * 3] = c.r;
       colors[i * 3 + 1] = c.g;

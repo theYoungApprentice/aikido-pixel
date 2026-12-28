@@ -313,47 +313,55 @@ try {
     'il tasto della maniglia e\' nella riga del suo campo e la seleziona',
     `${manigliaInRiga.titolo} -> ${manigliaInRiga.scelta}`);
 
-  // 3c. Il gi e' vernice: il risvolto del giaccone e' una V dipinta sul PETTO, e il davanti del corpo si
-  // ricava dal rig (caviglia -> punta del piede). Se i corpi venissero riesportati girati, la V finirebbe
-  // sulla schiena senza che niente lo dica: qui si contano i vertici e si guarda da che parte stanno.
-  const risvolto = await page.evaluate(() => {
+  // 3c. Il gi e' vernice: la scollatura e' la V color pelle che i lembi del giaccone lasciano aperta sul
+  // PETTO, e il davanti del corpo si ricava dal rig (caviglia -> punta del piede). Se i corpi venissero
+  // riesportati girati, la V finirebbe sulla schiena senza che niente lo dica: qui si contano i vertici
+  // di pelle che stanno sulle ossa del torace — pelle li' puo' esserci solo per la scollatura — e si
+  // guarda da che parte stanno.
+  const scollatura = await page.evaluate(() => {
     const out = {};
     for (const nome of ['tori', 'uke']) {
       const A = window.__app[nome];
       const geo = A.mesh.geometry;
       const col = geo.attributes.color;
       const pos = geo.attributes.position;
-      // Riferimenti della posa di RIPOSO, gli stessi di _colorize: i vertici sono in coordinate locali,
-      // e le ossa si sono gia' mosse altrove.
+      const si = geo.attributes.skinIndex;
+      const sw = geo.attributes.skinWeight;
+      const names = A.mesh.skeleton.bones.map((b) => b.name);
+      const osso = (i) => {
+        let best = 0;
+        let bw = -1;
+        for (let k = 0; k < 4; k++) {
+          const w = sw.getComponent(i, k);
+          if (w > bw) { bw = w; best = si.getComponent(i, k); }
+        }
+        return names[best];
+      };
+      const chiave = (i) => `${col.getX(i)},${col.getY(i)},${col.getZ(i)}`;
+      // Il colore della pelle si prende da un vertice che e' pelle per forza: la testa.
+      let pelle = null;
+      for (let i = 0; i < col.count && pelle === null; i++) if (osso(i) === 'head') pelle = chiave(i);
+      // Riferimenti della posa di RIPOSO, gli stessi di _colorize: i vertici sono in coordinate locali e
+      // le ossa, a questo punto, si sono gia' mosse in posa.
       const avanti = A.rest.lToe.clone().sub(A.rest.lAnkle).setY(0).normalize();
       const petto = A.rest.spine.clone();
       const p = petto.clone();
-      // Il tono del risvolto e' quello meno diffuso fra i quattro usati: pelle, gi, risvolto, cintura.
-      const quanti = new Map();
-      for (let i = 0; i < col.count; i++) {
-        const k = `${col.getX(i)},${col.getY(i)},${col.getZ(i)}`;
-        quanti.set(k, (quanti.get(k) ?? 0) + 1);
-      }
-      const ordinati = [...quanti.entries()].sort((a, b) => b[1] - a[1]);
-      const tono = ordinati[2]?.[0]; // 0 = pelle, 1 = gi, 2 = risvolto, 3 = cintura
       let n = 0;
       let davanti = 0;
-      let yMin = Infinity;
       for (let i = 0; i < col.count; i++) {
-        if (`${col.getX(i)},${col.getY(i)},${col.getZ(i)}` !== tono) continue;
+        if (chiave(i) !== pelle || !/^(spine_0[23]|clavicle_)/.test(osso(i))) continue;
         p.fromBufferAttribute(pos, i);
         n++;
         if (p.clone().sub(petto).dot(avanti) > 0) davanti++;
-        yMin = Math.min(yMin, p.y);
       }
-      out[nome] = { n, davanti, yMin: +yMin.toFixed(3), cintura: +A.rest.pelvis.y.toFixed(3) };
+      out[nome] = { n, davanti };
     }
     return out;
   });
-  for (const [nome, r] of Object.entries(risvolto)) {
-    check(r.n > 50 && r.davanti === r.n && r.yMin > r.cintura,
-      `il risvolto del gi di ${nome} e' dipinto sul petto, non sulla schiena`,
-      `${r.n} vertici, ${r.davanti} davanti, dal basso a ${r.yMin} m (bacino ${r.cintura} m)`);
+  for (const [nome, r] of Object.entries(scollatura)) {
+    check(r.n > 50 && r.davanti === r.n,
+      `la scollatura del gi di ${nome} e' dipinta sul petto, non sulla schiena`,
+      `${r.n} vertici di pelle sul torace, ${r.davanti} davanti`);
   }
 
   // 4a. il trascinamento VERO: premere sulla freccia del gizmo, muovere il mouse, lasciare. E' il gesto

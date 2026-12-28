@@ -21,17 +21,15 @@ export const PALETTE = {
 /**
  * Il gi dei due attori, preso dalla palette e non scritto a mano: un colore fuori palette verrebbe
  * comunque riportato al piu' vicino dal pass pixelart, e si finirebbe per guardare un colore diverso da
- * quello scritto nel codice.
+ * quello scritto nel codice. Dal viewer si sceglie chi porta quale (bottone «Gi»), e la scelta resta nel
+ * browser: qui c'e' solo quella di partenza.
  *
  * Tori in blu, uke in bianco. Prima era il contrario, e la pagina di presentazione raccontava gia' questa
  * versione («tori in blu tiene il polso di uke in bianco»): delle due descrizioni una era sbagliata da
- * mesi e nessuno se ne accorgeva, perche' niente le confrontava. Per scambiarli di nuovo bastano queste
- * due righe. `ombra` e' lo stesso gi un tono piu' scuro, per il risvolto del giaccone.
+ * mesi e nessuno se ne accorgeva, perche' niente le confrontava.
  */
-export const GI_ATTORI = {
-  tori: { gi: PALETTE.giBlue[2], ombra: PALETTE.giBlue[1] },
-  uke: { gi: PALETTE.giWhite[4], ombra: PALETTE.giWhite[3] },
-};
+export const GI_COLORI = { bianco: PALETTE.giWhite[4], blu: PALETTE.giBlue[2] };
+export const GI_ATTORI = { tori: 'blu', uke: 'bianco' };
 
 /** Elenco piatto dei colori esadecimali, in ordine stabile. */
 export const PALETTE_HEX = [
