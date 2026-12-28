@@ -27,6 +27,11 @@ import {
   r3, frame, at, at3, foot, pivot, midStep, timeline, writeSpec, ukeR_onToriWrist,
 } from './lib.mjs';
 import { buildActorPose } from '../../src/rig/builder.js';
+// La guardia NON si riscrive qui: sta in src/rig/stance.js, con accanto l'indicazione dell'istruttore da
+// cui vengono questi numeri. Questo generatore la richiama per nome nei keyframe in cui l'attore e' in
+// guardia, e ne importa i pezzi (raggio della sfera della guardia, ginocchio sul piede, posto dei piedi)
+// per le pose che ci si costruiscono sopra - l'uscita e il giro partono dalla stessa piega di gomito.
+import { GUARD_FLEX, POSTO, guardRadius, kneeOverFoot, palmDir } from '../../src/rig/stance.js';
 import { gripHandFrame, resolveGrip } from '../../src/rig/grip.js';
 import { wristAngles, ARM_LIMITS } from '../../src/rig/arm.js';
 import { bodyFor } from '../../src/rig/skeleton.js';
@@ -155,12 +160,12 @@ const edgePalm = (toriPose, ukePose, fr, up = 0.3) => {
 let T = frame([0, -0.45], HARA_YAW);
 // Il piede davanti punta quasi in avanti (in hanmi): se parte girato verso l'interno, i ~90 gradi di
 // rotazione del giro portano la gamba oltre la rotazione d'anca possibile (misurato, vedi legRotation).
-const tR0 = foot(T, -0.2, 0.25, -8);
+const tR0 = foot(T, POSTO.avanti.r.lat, POSTO.avanti.r.fwd, POSTO.avanti.r.yaw);
 // Il piede dietro e' aperto di 45 gradi, non 90: a 90 la guardia e la gamba dietro risultano troppo aperte
 // e la gamba fa una torsione irreale (indicazione dell'istruttore, dopo aver visto i 90). I «circa 90 gradi»
 // che aveva indicato sono la ROTAZIONE del piede davanti e della gamba piegata durante il giro, non
 // l'apertura del piede dietro in guardia.
-const tL0 = foot(T, 0.22, -0.13, 45); // il piede dietro non sta troppo indietro (indicazione dell'istruttore)
+const tL0 = foot(T, POSTO.dietro.l.lat, POSTO.dietro.l.fwd, POSTO.dietro.l.yaw);
 // GUARDIA (ai-hanmi, indicazione dell'istruttore; esempio: aikidocaceres.wordpress.com/2014/02/15/kamae, ma piu' alta):
 // - destra (avanti): mano tra cintura e ombelico, a due palmi dal corpo, gomito piegato 100-110 gradi (angolo
 //   interno tra braccio e avambraccio, cioe' 70-80 di flessione), mano parallela al pavimento e di taglio:
@@ -170,12 +175,9 @@ const tL0 = foot(T, 0.22, -0.13, 45); // il piede dietro non sta troppo indietro
 // e' teso), punta in basso e non torna verso il corpo; il braccio si muove tutto insieme, trascinato dal bacino.
 // Si dispone quindi il polso su una sfera attorno alla spalla destra, di raggio pari alla distanza spalla-polso della
 // guardia, in una direzione d = [lat, su, avanti] nel riferimento del bacino (lat = verso sinistra).
-const GUARD_FLEX = 75; // gradi di flessione (0 = teso): angolo interno 105
-const GUARD_R = (() => {
-  const l = bodyFor('tori').boneLength;
-  const a = l.rElbow, b = l.rWrist, c = Math.cos(GUARD_FLEX * Math.PI / 180);
-  return Math.sqrt(a * a + b * b + 2 * a * b * c);
-})();
+// Raggio della sfera della guardia per il corpo di tori: la piega del gomito e' GUARD_FLEX, dichiarata in
+// stance.js e usata anche come REGOLA della fase (il "braccio di gesso" piu' sotto la tiene a +-10 gradi).
+const GUARD_R = guardRadius('tori');
 const toriStand = (fr, extra = {}) => ({ root: fr.root, yaw: fr.yaw, hip: 0.86, lean: [4, 0], twist: -10, ...extra });
 /**
  * Direzione verso cui punta il ginocchio: quella in cui GUARDA IL PIEDE (stessa forma del valore di default
@@ -189,10 +191,7 @@ const toriStand = (fr, extra = {}) => ({ root: fr.root, yaw: fr.yaw, hip: 0.86, 
 // della gamba, dentro il massimo osservato di 55, Roaas 1982). Serviva dividerla solo con il piede a 90, che
 // portava la torsione a 89 gradi; quella divisione faceva pero' apparire il ginocchio puntato verso l'esterno
 // piu' del naturale, ed e' uno dei difetti che l'istruttore ha segnalato.
-const kneeOverFoot = (f, fr, share = 1, up = 0.05) => {
-  const a = (((fr.yaw + ((f[3] ?? 0) - fr.yaw) * share) * Math.PI) / 180);
-  return [r3(Math.sin(a)), up, r3(Math.cos(a))];
-};
+// `kneeOverFoot` sta in stance.js: il ginocchio segue il piede anche fuori dalla guardia.
 const KNEE_SHARE_BACK = 1; // il ginocchio dietro segue il piede: con 45 gradi di apertura ci sta nei limiti
 const toriKnees = (feet, fr) => ({ r: kneeOverFoot(feet.r, fr), l: kneeOverFoot(feet.l, fr, KNEE_SHARE_BACK) });
 const unit = (v) => { const l = Math.hypot(...v); return v.map((x) => x / l); };
@@ -217,7 +216,7 @@ const guardR = (fr, extra = {}, lat = -0.1, y = 1.04) => {
 /** Coordinate [lat, avanti, y] di un punto del mondo nel riferimento del bacino. */
 const inPelvis = (fr, p) => [r3((p[0] - fr.root[0]) * fr.l[0] + (p[2] - fr.root[1]) * fr.l[1]), r3((p[0] - fr.root[0]) * fr.f[0] + (p[2] - fr.root[1]) * fr.f[1]), r3(p[1])];
 /** Direzione del palmo nel riferimento del bacino: a = [lat, su, avanti]. */
-const palmDir = (fr, a) => [r3(fr.l[0] * a[0] + fr.f[0] * a[2]), a[1], r3(fr.l[1] * a[0] + fr.f[1] * a[2])];
+// `palmDir` sta in stance.js.
 // Direzioni del polso rispetto alla spalla destra [lat, su, avanti]: l'arco della mano che si libera.
 // Arco della mano che si libera: direzioni del polso rispetto alla spalla destra [lat, su, avanti].
 /** Interpolazione sferica tra due direzioni (niente scorciatoie in linea retta: la mano gira attorno). */
@@ -243,14 +242,21 @@ const toriReadyElbow = (fr) => ({ r: [r3(-fr.l[0] * 0.3), -1, r3(-fr.l[1] * 0.3)
 const guardL = (fr, extra = {}) => at3(fr, 0.05, 0.25, r3(0.98 + ((extra.hip ?? 0.86) - 0.86)));
 
 
+/**
+ * Tori in guardia, per RIFERIMENTO: i campi vengono da `guardia-migi` in src/rig/stance.js, non da qui.
+ * Verificato che e' la stessa posa fino all'ultimo millimetro (src/rig/stance.test.js): prima questi tre
+ * keyframe la riscrivevano per esteso, dieci campi uguali a quelli della guardia canonica.
+ */
+const toriGuardia = (fr) => ({ posa: 'guardia-migi', root: fr.root, yaw: fr.yaw });
+
 // Uke parte a distanza (ma-ai) e arriva con un passo lungo: prima il destro (avanti), poi il sinistro.
 let U = frame([0.02, 1.0], UKE_START_YAW);
 const uR_far = foot(U, -0.2, 0.25, -20);
 const uL_far = foot(U, 0.22, -0.26, 50);
 const ukeStand = (fr, lean, twist, extra = {}) => ({ root: fr.root, yaw: fr.yaw, hip: 0.86, lean: [lean, 0], twist, ...extra });
 
-kf(0, 'Ma-ai: tori in guardia (ai-hanmi), destra avanti di taglio, sinistra davanti al centro',
-  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }, T), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
+kf(0, 'Ma-ai: tori in guardia (ai-hanmi), destra avanti aperta, sinistra davanti al centro',
+  toriGuardia(T),
   ukeStand(U, 4, -8, { feet: { r: uR_far, l: uL_far }, hand: { r: 'open', l: 'open' } }));
 
 const Ug = frame([0, 0.4], UKE_START_YAW);
@@ -258,12 +264,12 @@ const uR0 = foot(Ug, -0.2, 0.25, -20);
 const uL0 = foot(Ug, 0.22, -0.26, 50);
 U = frame([0.01, 0.68], UKE_START_YAW);
 kf(at_t(-0.25), 'Uke entra: il piede destro avanza',
-  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }, T), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
+  toriGuardia(T),
   ukeStand(U, 10, -8, { feet: { r: midStep(uR_far, uR0, 0.07, 0.6), l: uL_far }, hands: { r: at3(T, -0.12, 0.62, 0.9) },
     hand: { r: 'open', l: 'open' } }), { minor: true });
 
 kf(T0, 'Presa: uke afferra il polso destro di tori',
-  toriStand(T, { ...GUARD, feet: { r: tR0, l: tL0 }, knee: toriKnees({ r: tR0, l: tL0 }, T), hands: { r: guardR(T), l: guardL(T) }, elbow: toriGuardElbow(T), hand: toriReadyHand(T) }),
+  toriGuardia(T),
   ukeStand(Ug, 16, -10, { feet: { r: uR0, l: uL0 }, elbow: { r: [0, -1, 0] }, hand: { r: ukeR_onToriWrist, l: 'open' } }));
 
 // ------------------------------------------------------------------ 1. uscita: taisabaki in avanti e di lato

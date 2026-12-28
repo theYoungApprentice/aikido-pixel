@@ -23,11 +23,11 @@ import { validateAnimation } from '../rig/schema.js';
 import { checkInvariants } from '../rig/phases.js';
 import { HAND_STATES } from '../rig/handposes.js';
 import { bodyFor } from '../rig/skeleton.js';
-import { blankSpec } from '../rig/stance.js';
+import { blankSpec, expandActorSpec, expandKeyframe, expandSpec, POSE_BASE, POSE_BASE_NOMI } from '../rig/stance.js';
 import { Handles } from './handles.js';
 import { ACTOR_FIELDS, CREATABLE, handlesFor, measOf, neutralComp, uiRanges } from './fields.js';
 import { HALF_TURN, mirrorActorSpec, reflection, rotation } from './mirror.js';
-import { getPath, patchFor, round, setPath } from './specpath.js';
+import { getPath, parsePath, patchFor, round, setPath } from './specpath.js';
 
 const REACH_WARN = 0.03; // m: oltre questo il polso non arriva al bersaglio (come build:poses)
 // Indirizzo del server di authoring, relativo al base dell'app: servita da una sottocartella (es.
@@ -51,6 +51,10 @@ const PALM_WARN = 15; // gradi: oltre questo il palmo ottenuto non e' quello chi
 // l'editor avvisa e lascia fare, come fa build:poses con le gambe.
 const TWIST_WARN = 45; // gradi di rotazione delle spalle rispetto al bacino
 const HEAD_WARN = 60; // gradi fra la direzione della testa e l'asse del busto
+
+// I due campi che una posa base non puo' dare, perche' sono quelli che riceve: dove sta il bacino e da
+// che parte guarda. Restano sempre scritti nel keyframe (vedi POSE_BASE in src/rig/stance.js).
+const ANCORA = ['root', 'yaw'];
 
 function el(tag, props = {}, ...children) {
   const node = Object.assign(document.createElement(tag), props);
@@ -154,6 +158,8 @@ export class PoseEditor {
     this.baseSpec = null;
     this.edits = null;
     this.spec = null;
+    this.rawSpec = null;
+    this.posaError = null;
     this.anim = null;
     this.compiled = null;
     this.ranges = null;
@@ -215,7 +221,20 @@ export class PoseEditor {
   recompile({ from = 0 } = {}) {
     const prevKeys = this.keys ?? [];
     const applied = applyEdits(this.baseSpec, this.edits);
-    this.spec = applied.spec;
+    // Due viste della stessa spec: `rawSpec` com'e' scritta, con i riferimenti alle pose base ancora per
+    // nome, e `spec` con quei riferimenti risolti. Il pannello, le maniglie e il compilatore usano la
+    // seconda, perche' lavorano sui numeri; chi deve sapere da dove viene un valore (il titolo del campo,
+    // l'azzeramento, la copia di un keyframe) usa la prima.
+    this.rawSpec = applied.spec;
+    try {
+      this.spec = expandSpec(applied.spec);
+      this.posaError = null;
+    } catch (e) {
+      // Un nome di posa sbagliato arriva solo da "Applica JSON": si dice e si va avanti con la spec
+      // com'e', invece di lasciare l'editor senza pannello.
+      this.spec = applied.spec;
+      this.posaError = e?.message ?? String(e);
+    }
     this.keys = applied.keys;
     this.orphans = applied.orphans;
     // La corsa dei cursori si calcola una volta per tecnica aperta, non a ogni ridisegno: ricavarla
@@ -316,6 +335,10 @@ export class PoseEditor {
   }
 
   get keyframe() { return this.spec?.keyframes[this.kf] ?? null; }
+  /** Il keyframe corrente come e' SCRITTO: i riferimenti alle pose base non sono ancora risolti. */
+  get rawKeyframe() { return this.rawSpec?.keyframes[this.kf] ?? null; }
+  /** Nome della posa base da cui l'attore corrente eredita in questo keyframe, o null. */
+  get posaBase() { return this.rawKeyframe?.[this.actor]?.posa ?? null; }
   get key() { return this.keys?.[this.kf] ?? null; }
   /** Posa compilata del keyframe corrente (null finche' non e' pronta). */
   get compiledKf() { return this.compiled?.keyframes[this.kf] ?? null; }
@@ -356,6 +379,55 @@ export class PoseEditor {
 
   /** Scrive un campo dell'attore corrente. */
   writeActor(path, value) { this.write(`${this.actor}.${path}`, value); }
+
+  /**
+   * TOGLIE un campo dalle correzioni, invece di metterlo a `null`. Sono due cose diverse e vanno tenute
+   * distinte: `null` vuol dire «questo campo non c'e'», e lo toglie anche alla posa base da cui il
+   * keyframe eredita; cancellarlo vuol dire «non lo correggo piu'», e lo fa tornare a venire da dove
+   * veniva prima, cioe' dalla spec generata o dalla posa base.
+   *
+   * Il percorso si ferma all'array (`tori.feet.r`, mai `tori.feet.r.2`): dentro un array la patch porta
+   * sempre il punto intero (vedi `patchFor`), quindi una componente sola non e' una foglia da cancellare.
+   *
+   * Non spinge l'annullamento e non ricompila: lo fa chi chiama, una volta sola anche per piu' campi.
+   */
+  dropFromEdits(path) {
+    const keys = parsePath(path);
+    const drop = (node, i) => {
+      if (node === null || node === undefined || typeof node !== 'object') return node;
+      const k = keys[i];
+      if (!(k in node)) return node;
+      const out = { ...node };
+      if (i + 1 < keys.length) {
+        const child = drop(node[k], i + 1);
+        if (child === node[k]) return node;
+        if (child === undefined) delete out[k]; else out[k] = child;
+      } else {
+        delete out[k];
+      }
+      // Un ramo rimasto vuoto sparisce: una patch `{"tori":{}}` direbbe che il keyframe e' corretto
+      // quando non lo e' piu'.
+      return Object.keys(out).length ? out : undefined;
+    };
+    const i = this.insertIndex;
+    if (i >= 0) this.edits.insert[i] = drop(this.edits.insert[i], 0) ?? {};
+    else {
+      const next = drop(this.edits.patch[this.key] ?? {}, 0);
+      if (next === undefined) delete this.edits.patch[this.key];
+      else this.edits.patch[this.key] = next;
+    }
+  }
+
+  /** Toglie un campo dalle correzioni e ricompila. */
+  clearPath(path) {
+    this.pushUndo();
+    this.lastWrite = { path, at: Date.now() };
+    this.dropFromEdits(path);
+    this.recompile({ from: this.kf });
+  }
+
+  /** Toglie un campo dell'attore corrente dalle correzioni. */
+  clearActorPath(path) { this.clearPath(`${this.actor}.${path}`); }
 
   /**
    * I campi che in questo keyframe risultano corretti a mano, come percorsi dalla radice del keyframe
@@ -455,19 +527,44 @@ export class PoseEditor {
 
   /**
    * Sostituisce la posa di un attore nel keyframe corrente. Sostituisce, non fonde: i campi che aveva e
-   * che la posa nuova non ha vengono messi a null (per il builder null e assente sono la stessa cosa).
-   * Senza, resterebbero in piedi pezzi della posa vecchia - un piede inginocchiato, una mano appoggiata -
-   * e il risultato non sarebbe ne' la posa nuova ne' quella di prima.
+   * che la posa nuova non ha se ne vanno. Senza, resterebbero in piedi pezzi della posa vecchia - un piede
+   * inginocchiato, una mano appoggiata - e il risultato non sarebbe ne' la posa nuova ne' quella di prima.
+   *
+   * Se ne vanno in due modi diversi, e la differenza conta quando la posa nuova fa riferimento a una posa
+   * base. Un campo che sta nelle CORREZIONI si cancella, cosi' il posto lo prende la posa base; uno scritto
+   * dal GENERATORE si puo' solo mettere a `null`, e li' la posa base non lo copre piu' (le correzioni non
+   * sanno togliere quello che il generatore scrive). Prima si guardava la posa nuova come e' scritta, non
+   * espansa, quindi sostituire con un riferimento lasciava in piedi la posa vecchia e il riferimento non
+   * faceva niente: una posa «sostituita» che resta quella di prima.
    */
   replaceActorPose(actor, copy) {
-    const dst = this.spec.keyframes[this.kf][actor] ?? {};
-    const writes = Object.entries(copy).map(([k, v]) => ({ path: `${actor}.${k}`, value: v }));
-    for (const k of Object.keys(dst)) {
-      if (!(k in copy)) writes.push({ path: `${actor}.${k}`, value: null });
+    let espansa = copy;
+    try {
+      espansa = expandActorSpec(copy, { actor, dove: `${this.key} ${actor}` });
+    } catch (e) {
+      return this.draw(`Posa non applicata: ${e?.message ?? e}`);
     }
+    const scritti = this.rawSpec?.keyframes[this.kf]?.[actor] ?? this.spec.keyframes[this.kf][actor] ?? {};
+    const inserito = this.insertIndex >= 0;
+    const writes = Object.entries(copy).map(([k, v]) => ({ path: `${actor}.${k}`, value: v }));
+    const vanno = Object.keys(scritti).filter((k) => !(k in copy) && !(k in espansa));
+    const cancella = Object.keys(scritti).filter((k) => !(k in copy) && (k in espansa));
+    for (const k of vanno) writes.push({ path: `${actor}.${k}`, value: null });
     this.pushUndo();
     this.applyWrites(writes);
+    // I campi che la posa base rimpiazza si CANCELLANO (vedi sopra): azzerarli li toglierebbe anche a lei.
+    const persi = [];
+    for (const k of cancella) {
+      if (inserito || getPath(this.baseSpec?.keyframes.find((x) => kfKey(x) === this.key)?.[actor] ?? {}, k) === undefined) {
+        this.dropFromEdits(`${actor}.${k}`);
+      } else persi.push(k);
+    }
     this.recompile({ from: this.kf });
+    if (persi.length) {
+      return this.draw(`Posa messa su ${actor}, ma ${persi.length} campi restano quelli di prima perche' li`
+        + ` scrive il generatore e le correzioni non sanno toglierli: ${persi.join(', ')}.`);
+    }
+    return undefined;
   }
 
   /**
@@ -587,7 +684,53 @@ export class PoseEditor {
    */
   generatedKeyframe() {
     if (!this.baseSpec || this.key === null) return null;
-    return this.baseSpec.keyframes.find((kf) => kfKey(kf) === this.key) ?? null;
+    const kf = this.baseSpec.keyframes.find((k) => kfKey(k) === this.key) ?? null;
+    // Espanso come la spec fusa: il riferimento dell'azzeramento dev'essere un numero da confrontare, e
+    // per un campo che eredita quel numero e' quello della posa base.
+    try {
+      return expandKeyframe(kf, this.baseSpec.actors, this.key);
+    } catch {
+      return kf;
+    }
+  }
+
+  /**
+   * Il valore a cui un campo torna quando si annulla la correzione: quello della spec generata se questo
+   * keyframe ce l'ha, altrimenti quello della posa base.
+   *
+   * La seconda strada serve ai keyframe AGGIUNTI A MANO, che nella spec generata non esistono: senza,
+   * l'azzeramento cadeva sul valore di riposo del builder e scriveva un numero che nessuno aveva chiesto
+   * (misurato dal controllo: bacino a 0,896 m invece degli 0,86 della guardia).
+   */
+  valoreRiferimento(path) {
+    const gen = getPath(this.generatedKeyframe()?.[this.actor] ?? {}, path);
+    if (gen !== undefined && gen !== null) return gen;
+    const posa = this.posaBase;
+    if (!posa) return undefined;
+    const a = this.keyframe?.[this.actor] ?? {};
+    return getPath(POSE_BASE[posa].campi({ root: a.root ?? [0, 0], yaw: a.yaw ?? 0, actor: this.actor }), path);
+  }
+
+  /**
+   * La posa base da cui un campo VERREBBE se non lo correggesse nessuno, o null. Guarda solo la spec
+   * generata, non le correzioni: serve a sapere dove torna un campo quando si cancella la sua correzione.
+   */
+  daPosaBase(path) {
+    const posa = this.posaBase;
+    if (!posa) return null;
+    const gen = this.baseSpec?.keyframes.find((k) => kfKey(k) === this.key) ?? null;
+    return getPath(gen?.[this.actor] ?? {}, path) === undefined ? posa : null;
+  }
+
+  /**
+   * La posa base da cui un campo sta ereditando ADESSO, o null. Vero quando il valore che si vede non e'
+   * scritto da nessuna parte — ne' dal generatore ne' dalle correzioni — e arriva dalla posa a cui il
+   * keyframe fa riferimento. Serve a scriverlo nel titolo del cursore: un numero che si muove da solo
+   * quando qualcun altro corregge la guardia e' una sorpresa, a meno che non sia dichiarato dove si vede.
+   */
+  ereditato(path) {
+    if (getPath(this.rawKeyframe?.[this.actor] ?? {}, path) !== undefined) return null;
+    return this.daPosaBase(path);
   }
 
   /**
@@ -614,7 +757,7 @@ export class PoseEditor {
     const full = `${this.actor}.${f.path}`;
     const fondi = this.lastWrite?.path === full && Date.now() - this.lastWrite.at < 800;
 
-    const gen = getPath(this.generatedKeyframe()?.[this.actor] ?? {}, f.path);
+    const gen = this.valoreRiferimento(f.path);
     const genComp = Array.isArray(cur) ? (Array.isArray(gen) ? gen[i] : undefined) : gen;
     let target = genComp === undefined || genComp === null ? undefined : genComp;
     if (target === undefined) {
@@ -627,10 +770,94 @@ export class PoseEditor {
         + ' intero, cosi\' torna a deciderlo il solutore. (Annulla lo rimette.)');
     }
     const next = Array.isArray(cur) ? cur.map((x, k) => (k === i ? target : x)) : target;
+    // Se cosi' il campo torna identico a com'era prima delle correzioni, la correzione si CANCELLA invece
+    // di riscrivere lo stesso numero. Due ragioni: un campo che eredita da una posa base deve tornare a
+    // ereditare davvero (riscritto, resterebbe staccato per sempre con il valore di oggi), e una patch che
+    // non cambia niente fa credere a «Copia avanti» che ci sia qualcosa da portare.
+    const eredita = this.daPosaBase(f.path);
+    if (gen !== undefined && gen !== null && JSON.stringify(next) === JSON.stringify(gen)) {
+      this.clearActorPath(f.path);
+      if (fondi) this.undo.pop();
+      return this.draw(`${nome}: ${eredita ? `torna a seguire «${eredita}»` : 'tornato alla spec generata'}, `
+        + `${mostra(target, f.step)}.`);
+    }
     this.writeActor(f.path, next);
     if (fondi) this.undo.pop();
-    const donde = genComp === undefined || genComp === null ? 'al valore di riposo' : 'a com\'era nella spec generata';
+    const donde = genComp === undefined || genComp === null ? 'al valore di riposo'
+      : (eredita ? `al valore di «${eredita}»` : 'a com\'era nella spec generata');
     return this.draw(`${nome}: tornato ${donde}, ${mostra(target, f.step)}.`);
+  }
+
+  /**
+   * Mette (o toglie) il riferimento alla posa base per l'attore corrente in questo keyframe.
+   *
+   * Metterlo non cambia da solo quello che si vede: i campi scritti nel keyframe vincono sulla posa base,
+   * e un keyframe generato li scrive tutti. Serve dove il keyframe NON li scrive — una spec creata
+   * dall'editor, o un keyframe aggiunto a mano — e dove i campi si tolgono con «aggancia i campi uguali».
+   */
+  setPosaBase(nome) {
+    if (!nome) {
+      // Toglierlo non deve far sparire la posa: prima si scrivono i campi che si stavano ereditando,
+      // altrimenti l'attore tornerebbe alla posa che il builder mette quando non c'e' niente.
+      const tieni = ACTOR_FIELDS.map((f) => [f.path, getPath(this.keyframe?.[this.actor] ?? {}, f.path)])
+        .filter(([path, v]) => v !== undefined && v !== null && this.ereditato(path));
+      this.pushUndo();
+      this.applyWrites([
+        ...tieni.map(([path, value]) => ({ path: `${this.actor}.${path}`, value: structuredClone(value) })),
+        { path: `${this.actor}.posa`, value: null },
+      ]);
+      this.recompile({ from: this.kf });
+      return this.draw(`${this.actor} non eredita piu' da una posa base: i ${tieni.length} campi che ne`
+        + ' venivano sono stati scritti qui, cosi\' la posa non cambia.');
+    }
+    this.writeActor('posa', nome);
+    const quanti = ACTOR_FIELDS.filter((f) => this.ereditato(f.path)).length;
+    return this.draw(`${this.actor} eredita da «${POSE_BASE[nome].label}»${quanti ? `: ${quanti} campi`
+      + ' vengono da li\'' : '. Tutti i campi sono scritti in questo keyframe, quindi per ora non cambia'
+      + ' niente: con «aggancia i campi uguali» quelli che combaciano tornano a venire dalla posa base'}.`);
+  }
+
+  /**
+   * Toglie dal keyframe i campi che ripetono la posa base: da li' in poi vengono da lei, e una correzione
+   * alla guardia arriva anche qui. Vale solo sui keyframe che stanno per intero nelle correzioni (quelli
+   * aggiunti a mano o di una spec creata dall'editor): un campo scritto dal GENERATORE non si puo'
+   * togliere da qui, perche' le correzioni sanno solo aggiungere e sovrascrivere, e si dice invece di
+   * lasciar credere che sia stato tolto.
+   */
+  agganciaCampi() {
+    const posa = this.posaBase;
+    if (!posa) return this.draw('Questo keyframe non fa riferimento a nessuna posa base.');
+    const base = POSE_BASE[posa].campi({
+      root: this.keyframe?.[this.actor]?.root ?? [0, 0],
+      yaw: this.keyframe?.[this.actor]?.yaw ?? 0,
+      actor: this.actor,
+    });
+    const raw = this.rawKeyframe?.[this.actor] ?? {};
+    const inserito = this.insertIndex >= 0;
+    const gen = this.baseSpec?.keyframes.find((k) => kfKey(k) === this.key) ?? null;
+    const tolti = [];
+    const bloccati = [];
+    for (const f of ACTOR_FIELDS) {
+      // `root` e `yaw` non si tolgono mai: la posa base li RICEVE dal keyframe e si limita a restituirli,
+      // quindi risultano sempre uguali. Toglierli manderebbe l'attore all'origine del tatami guardando a
+      // nord — ed e' successo, il controllo lo ha preso al primo giro.
+      if (ANCORA.includes(f.path)) continue;
+      const mio = getPath(raw, f.path);
+      const suo = getPath(base, f.path);
+      if (mio === undefined || suo === undefined) continue;
+      if (JSON.stringify(mio) !== JSON.stringify(suo)) continue;
+      if (!inserito && getPath(gen?.[this.actor] ?? {}, f.path) !== undefined) { bloccati.push(f.label); continue; }
+      tolti.push(f.path);
+    }
+    if (!tolti.length) {
+      return this.draw(`Niente da agganciare: nessun campo ripete «${posa}»`
+        + (bloccati.length ? `, e ${bloccati.length} lo ripetono ma li scrive il generatore (vanno tolti li').` : '.'));
+    }
+    this.pushUndo();
+    for (const path of tolti) this.dropFromEdits(`${this.actor}.${path}`);
+    this.recompile({ from: this.kf });
+    return this.draw(`${tolti.length} campi tornati a venire da «${posa}»: ${tolti.join(', ')}.`
+      + (bloccati.length ? ` Altri ${bloccati.length} lo ripetono ma li scrive il generatore.` : ''));
   }
 
   /** Nuovo keyframe: copia di quello corrente, a meta' strada verso il successivo. */
@@ -644,7 +871,10 @@ export class PoseEditor {
     }
     let n = (this.edits.insert?.length ?? 0) + 1;
     while (this.keys.includes(`nuovo-${n}`)) n++;
-    const copy = structuredClone(cur);
+    // Si copia il keyframe come e' SCRITTO, non espanso: se quello di partenza eredita da una posa base,
+    // la copia continua a ereditare invece di portarsi via i numeri di oggi. Era il modo piu' facile di
+    // perdere il riferimento senza accorgersene, visto che duplicare un keyframe e' la prima cosa che si fa.
+    const copy = structuredClone(this.rawSpec?.keyframes[this.kf] ?? cur);
     copy.t = t;
     copy.id = `nuovo-${n}`;
     copy.label = `${cur.label} (nuovo ${n})`;
@@ -1238,7 +1468,7 @@ export class PoseEditor {
         onclick: () => this.writeActor(cr.path, cr.from(joints).map((n) => round(n))),
       }));
     }
-    p.append(el('div', { className: 'ed-title', textContent: `spec di ${this.actor}` }), fields);
+    p.append(el('div', { className: 'ed-title', textContent: `spec di ${this.actor}` }), this.posaRow(), fields);
 
     // Maniglie che in questo keyframe non hanno un campo a cui attaccarsi (il campo non c'e' ancora nella
     // spec): restano qui, perche' sono proprio quelle con cui si scrive il campo la prima volta.
@@ -1459,6 +1689,39 @@ export class PoseEditor {
   }
 
   /** Riga di un campo dell'attore: un cursore per componente (o uno solo, per i campi scalari). */
+  /**
+   * Riga della posa base: da dove vengono i campi che questo keyframe non scrive.
+   * Sta sopra i campi perche' e' la risposta alla domanda «questo numero chi lo decide», e quella domanda
+   * viene prima di muovere il cursore, non dopo.
+   */
+  posaRow() {
+    const posa = this.posaBase;
+    const eredita = posa ? ACTOR_FIELDS.filter((f) => this.ereditato(f.path)).length : 0;
+    const sel = el('select', { title: 'La posa da cui questo keyframe prende i campi che non scrive' },
+      option('', '— nessuna —', { selected: !posa }),
+      ...POSE_BASE_NOMI.map((n) => option(n, POSE_BASE[n].label, { selected: n === posa })));
+    sel.addEventListener('change', () => this.setPosaBase(sel.value || null));
+    sel.dataset.editorKey = 'posa';
+    return el('div', { className: 'ed-row ed-posa' },
+      el('span', { className: 'ed-dim', textContent: 'posa base' }),
+      sel,
+      posa
+        ? el('button', {
+          textContent: 'aggancia i campi uguali',
+          title: `Toglie da questo keyframe i campi che ripetono «${posa}», cosi' tornano a venire da li'`
+            + ' e una correzione alla posa base arriva anche qui',
+          onclick: () => this.agganciaCampi(),
+        })
+        : null,
+      el('span', {
+        className: 'ed-dim',
+        textContent: posa
+          ? `${eredita} camp${eredita === 1 ? 'o eredita' : 'i ereditano'} da qui`
+          : 'tutti i campi sono scritti nel keyframe',
+      }),
+      this.posaError ? el('span', { className: 'ed-warn', textContent: this.posaError }) : null);
+  }
+
   actorRow(f, value, manigliaId = null) {
     const full = `${this.actor}.${f.path}`;
     const titolo = el('span', { className: 'ed-nome', textContent: f.label + (f.unit ? ` (${f.unit})` : '') });
@@ -1475,7 +1738,8 @@ export class PoseEditor {
         })
         : el('span', { className: 'ed-maniglia-vuota' }),
       titolo);
-    const gen = getPath(this.generatedKeyframe()?.[this.actor] ?? {}, f.path);
+    const gen = this.valoreRiferimento(f.path);
+    const eredita = this.ereditato(f.path);
     const vector = Array.isArray(value);
     const vals = vector ? value : [value];
     const comps = el('div', { className: 'ed-comps' });
@@ -1494,6 +1758,8 @@ export class PoseEditor {
         name: (f.comps?.[i] ?? '') + (corretto ? ' •' : ''),
         title: [
           `${f.label}${f.comps?.[i] ? ` — ${f.comps[i]}` : ''}`,
+          eredita ? `viene dalla posa base «${eredita}»: muovendolo si stacca solo questo campo,`
+            + ' doppio clic lo riaggancia' : null,
           corretto ? `corretto a mano (il generatore diceva ${mostra(genComp, f.step)})` : null,
           aggiunto ? 'non c\'e\' nella spec generata: l\'ha scritto l\'editor' : null,
         ].filter(Boolean).join('\n'),

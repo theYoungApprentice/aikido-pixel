@@ -299,11 +299,102 @@ Nel pannello:
 Le voci del programma d'esame senza spec (nel viewer: "non disponibile") si aprono lo stesso in editing:
 il pannello offre **crea la spec**, a scelta **una persona** (un movimento che si fa da soli: tai sabaki,
 ukemi) o **due persone** (una tecnica: tori e uke in guardia, uno di fronte all'altro a distanza di
-ma-ai). Nasce con un keyframe in guardia — la stessa di `src/rig/stance.js` che usano i generatori — ed e'
+ma-ai). Nasce con un keyframe in guardia — la stessa di `src/rig/stance.js` che usano i generatori,
+richiamata **per nome** e non copiata (vedi sotto), cosi' una spec che nasce oggi eredita le correzioni che
+la guardia riceve domani — ed e'
 subito valida e compilabile: da li' si aggiungono gli step, si correggono le pose e si compila. Il server
 non sovrascrive mai una spec che esiste gia' (risponde 409).
 
 Senza questo l'editor sapeva solo correggere quello che un generatore aveva gia' prodotto.
+
+### Pose base richiamate per nome: ereditare la guardia invece di ricopiarla
+
+Un keyframe puo' dire **a quale posa base si appoggia**, invece di riscriverne i numeri:
+
+```json
+"tori": { "posa": "guardia-migi", "root": [0, -0.725], "yaw": 0 }
+```
+
+In compilazione il riferimento diventa i campi di quella posa (`POSE_BASE` in `src/rig/stance.js`), e
+correggere la guardia li' dentro arriva a **tutti** i keyframe che la richiamano, senza rigenerare niente.
+E' lo stesso meccanismo che `handposes.js` ha sempre avuto per le dita (`state: 'tegatana'`), portato alle
+pose del corpo.
+
+Le pose sono due, una per guardia, con il nome che hanno a voce: `guardia-migi` (destro avanti) e
+`guardia-hidari` (sinistro avanti).
+
+#### Com'è fatta la guardia canonica, e da dove vengono i numeri
+
+Sta tutta in `POSE_BASE` / `guardActorSpec` (`src/rig/stance.js`), con accanto l'indicazione
+dell'istruttore da cui viene:
+
+- **mano davanti**: fra cintura e ombelico, a due palmi dal corpo, gomito piegato di 100-110° di angolo
+  interno, cioè **`GUARD_FLEX = 75°` di flessione**. La distanza in avanti della mano **non è un numero
+  scelto a occhio**: viene dalla piega del gomito, cioè la mano sta su una sfera attorno alla spalla di
+  raggio `guardRadius(actor)`.
+- **mano dietro**: davanti al centro (hara), a un palmo dal corpo.
+- **gomiti in basso**: quello davanti sotto la mano (avambraccio dritto in avanti), quello dietro appena
+  in fuori, mai verso il corpo.
+- **piedi** (`POSTO`): piede dietro aperto di **45°, non 90** — a 90 la gamba dietro fa una torsione
+  irreale, segnalato dall'istruttore dopo aver visto i 90 — e non troppo indietro.
+- **ginocchia verso dove guarda il piede** (`kneeOverFoot`): la gamba ruota come *conseguenza* della
+  rotazione del bacino. Con il ginocchio puntato di lato mentre il piede ruotava, la coscia risultava
+  ruotata sul proprio asse di 100°, contro i 55 del massimo osservato (`refs/limiti.csv`, Roaas 1982).
+- **mani aperte, non di taglio**: al ma-ai il polso di tori sta per essere afferrato. Da riguardare: la
+  nota dell'istruttore trascritta nel generatore diceva «mano parallela al pavimento e di taglio».
+- **per attore, non una volta sola**: tori e uke hanno corpi diversi (avambraccio 0,2507 contro 0,2490 m,
+  spalla a 1,379 contro 1,365), quindi la stessa guardia dà numeri diversi per i due.
+
+Questa definizione **era scritta due volte**: qui e dentro `scripts/authoring/ikkyo-omote.mjs`. Le due
+copie erano già andate alla deriva — 3 campi su 8 uguali, e la guardia di `stance.js` dava **67,8°** di
+flessione del gomito, che nessuno aveva scelto, perché fissava la posizione della mano e si teneva
+l'angolo che ne usciva. Il commento lì ammetteva di avere messo le mani «avanti di 40 cm» per impedire al
+solutore di infilare il gomito nel petto: una misura presa per schivare un difetto, non per dire come si
+sta in guardia. Ora la definizione è una, è quella dell'ikkyo (la più fondata delle due), e i tre keyframe
+in cui tori è in guardia la richiamano per nome. Quattro test in `stance.test.js` tengono insieme le due
+cose, perché ridivergere è già successo.
+
+Le regole, tutte verificate in `src/rig/stance.test.js`:
+
+- **`root` e `yaw` restano sempre espliciti** e non vengono dalla posa base. La guardia dice com'e' fatta
+  la figura, non dove si trova: il bacino sta in un punto preciso del tatami e quel punto lo decide il
+  keyframe.
+- **Quello che il keyframe scrive vince, campo per campo** — stessa regola delle correzioni manuali, con
+  la stessa funzione (`deepMerge` di `edits.js`: una definizione sola di "cosa vince"). Muovere un cursore
+  stacca **solo quel campo**; tutti gli altri continuano a seguire la posa base.
+- **Doppio clic sul cursore lo riaggancia**: la correzione viene *cancellata*, non riscritta con lo stesso
+  numero. Riscritta, il campo resterebbe staccato per sempre con il valore di oggi.
+- **`null` e "cancellato" sono due cose diverse**: `null` vuol dire «questo campo non c'e'» e lo toglie
+  anche alla posa base; cancellare la correzione vuol dire «non lo correggo piu'» e lo fa tornare a venire
+  da dove veniva.
+- **Un nome che non esiste e' un errore di compilazione**, non un riferimento ignorato: un refuso in `posa`
+  darebbe la posa che il builder mette quando i campi non ci sono, e nessuno se ne accorgerebbe.
+
+Nel pannello, sopra i campi, c'e' la riga **posa base** con il menu delle guardie, quanti campi stanno
+ereditando, e il tasto **aggancia i campi uguali**, che toglie dal keyframe i campi che ripetono la posa
+base perche' tornino a venire da lei.
+
+Un limite dichiarato: su un keyframe **generato** il riferimento non cambia niente, perche' il generatore
+scrive tutti i campi e i campi scritti vincono. Le correzioni sanno solo aggiungere e sovrascrivere, non
+togliere: un campo scritto dal generatore si toglie nel generatore. Il riferimento morde dove il keyframe
+sta per intero nelle correzioni — una spec creata dall'editor (`blankSpec` nasce cosi') o un keyframe
+aggiunto a mano — e il pannello lo dice invece di far finta di aver fatto qualcosa.
+
+#### Che cosa eredita oggi, e che cosa no
+
+| | eredita | nota |
+|---|---|---|
+| spec create dall'editor (`blankSpec`) | **sì** | nascono col riferimento |
+| keyframe aggiunti a mano | **sì** | stanno per intero nelle correzioni |
+| ikkyo, tori ai keyframe 0, 1 e 2 | **sì** | il generatore emette `posa: 'guardia-migi'` |
+| i 5 tai sabaki | **sì**, braccia e piedi | importano `guardia()` e `POSTO` da `stance.js` |
+| ikkyo, uke al keyframe 0 | **no** | al ma-ai uke sta più largo e col busto più chiuso (`twist -8`): non è la guardia canonica, e cambiarlo cambierebbe l'attacco |
+| i 5 tai sabaki, le ginocchia | **no** | le costruiscono dal bacino, non dal piede: va deciso movimento per movimento, non solo in guardia |
+
+Il passaggio dell'ikkyo al riferimento è stato verificato in modo stretto: la spec perde **226 righe** e ne
+guadagna 7, e l'animazione compilata è **identica byte per byte** — stesse 14 violazioni di prima, nessuna
+nuova. Sui tai sabaki invece la geometria cambia davvero, ed è il punto: il gomito passa da 67,8° a 74,5°,
+le caviglie si spostano di 3,6-5,0 cm e i polsi di 6,6-7,1 cm, sempre senza violazioni nuove.
 
 Dettagli che contano:
 
@@ -641,7 +732,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 122 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 135 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in
@@ -660,7 +751,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   rimando). GitHub Pages serve solo la pagina di presentazione e il suo bottone porta a
   <https://aikido-pixel.pages.dev/>; quella copia era ferma al suo ultimo build e dava per vivo del codice
   vecchio.
-- `npm test`: **155 test su 161 passano**. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
+- `npm test`: **179 test su 185 passano**. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
   **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
   tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
   `refs/problemi_e_soluzioni.md` sezione 4. (Un settimo, «un giunto sotto il pavimento», va in timeout a 5 s

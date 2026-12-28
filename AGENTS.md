@@ -51,8 +51,8 @@ Le durate sono misurate su questa macchina, non stimate.
 | comando (da `web/`) | cosa fa | quanto |
 |---|---|---|
 | `npx vite` | server di sviluppo: viewer su `/`, editor con `?edit=1`, API di authoring inclusa | — |
-| `npm test` | 161 test unitari | **~4 min**, 6 rossi **noti** (vedi sotto) |
-| `npm run check:editor` | 122 controlli dell'editor in Chromium headless | **~2 min** |
+| `npm test` | 185 test unitari | **~5 min**, 6 rossi **noti** (vedi sotto) |
+| `npm run check:editor` | 135 controlli dell'editor in Chromium headless | **~3 min** |
 | `npm run check:pixel` | palette + snapshot del rendering; `--update` per rigenerarli | ~1 min |
 | `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 11 controlli | ~2 min |
 | `npm run build:poses` | compila le spec in `data/poses/` (avvisi di geometria) | minuti |
@@ -119,6 +119,21 @@ Non è stile: ognuna di queste regole è stata pagata con tempo perso, e la lezi
   gi nero, per dire, cadrebbe addosso al colore della cintura).
 - **I controlli toccano i file di `data/`** e li rimettono a posto anche se il processo muore
   (`process.on('exit', restore)`). Se interrompi un controllo a metà, verifica `git status`.
+- **Un riferimento simbolico aggiunge un'operazione, non solo una lettura.** Le pose base
+  (`posa: 'guardia-migi'`, `POSE_BASE` in `src/rig/stance.js`) hanno reso diverse due cose che prima erano
+  la stessa: «scrivi il valore di prima» e «smetti di correggere». La seconda non esisteva e ha richiesto
+  `clearPath`. Chi tocca l'editor tenga presente che `null` su un campo non lo fa tornare alla posa base:
+  lo toglie a tutti e due. Sezione 12.
+- **Due viste della stessa spec.** `editor.rawSpec` è la spec come è scritta (i riferimenti ancora per
+  nome), `editor.spec` è quella con i riferimenti risolti. Il pannello e il compilatore usano la seconda;
+  chiunque **copi** un keyframe deve usare la prima, o la copia smette di ereditare.
+- **La guardia sta in un posto solo: `src/rig/stance.js`.** Ha una flessione del gomito dichiarata
+  (`GUARD_FLEX = 75°`) da cui deriva la posizione della mano, e si calcola **per attore** (tori e uke
+  hanno ossa diverse). Non riscriverla dentro un generatore: è già successo, e la copia che stava nel file
+  dal nome più autorevole era la peggiore delle due. Sezione 13.
+- **Deduplicare va fatto in due passi, con un diff vuoto in mezzo.** Prima si spostano le definizioni e si
+  verifica che la spec rigenerata sia **identica byte per byte**; solo dopo si cambia il comportamento.
+  Mescolati, un numero che cambia non si sa più se è l'effetto voluto o uno scivolone nel trasporto.
 
 ## Stato e prossimi passi
 

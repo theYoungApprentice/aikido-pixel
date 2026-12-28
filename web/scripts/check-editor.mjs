@@ -274,6 +274,152 @@ try {
   check(JSON.stringify(patch.patch.start) === '{"tori":{"hip":0.78}}', 'la patch porta solo il ramo corretto',
     JSON.stringify(patch.patch.start));
 
+  // 3b. azzerare un campo CANCELLA la correzione invece di riscrivere lo stesso numero: un campo che
+  // eredita da una posa base deve tornare a ereditare, non restare staccato con il valore di oggi.
+  const ripulito = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    const f = { path: 'hip', label: 'altezza bacino', step: 0.01, meas: 'hipY' };
+    ed.resetComponent(f, 0);
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    return {
+      patch: JSON.parse(JSON.stringify(ed.edits.patch)),
+      hip: ed.spec.keyframes[0].tori.hip,
+    };
+  });
+  check(ripulito.patch.start === undefined, 'azzerando l\'unico campo corretto la patch del keyframe sparisce',
+    JSON.stringify(ripulito.patch));
+  check(ripulito.hip === 0.86, 'e il valore torna a quello della spec generata', `hip=${ripulito.hip}`);
+
+  // 3c. pose base richiamate per nome (src/rig/stance.js). Due cose vanno provate qui e non nei test
+  // unitari: che il menu ci sia, e soprattutto che mettere e togliere il riferimento su una tecnica gia'
+  // fatta NON cambi di un millimetro quello che si vede. Un riferimento che sposta il corpo mentre lo si
+  // dichiara sarebbe inutilizzabile sulle tecniche esistenti, che e' il caso che conta.
+  const posaUI = await page.evaluate(() => {
+    const sel = document.querySelector('#editor select[data-editor-key="posa"]');
+    return {
+      c: !!sel,
+      voci: sel ? [...sel.options].map((o) => o.value) : [],
+      sceltaOra: sel?.value ?? null,
+      bottone: !!document.querySelector('#editor .ed-posa button'),
+    };
+  });
+  check(posaUI.c && posaUI.voci.includes('guardia-migi') && posaUI.voci.includes('guardia-hidari'),
+    'il pannello ha il menu della posa base con le due guardie', posaUI.voci.join(', '));
+  check(posaUI.sceltaOra === 'guardia-migi' && posaUI.bottone,
+    'il keyframe 0 dell\'ikkyo eredita dalla guardia canonica: il generatore la richiama per nome',
+    `scelta "${posaUI.sceltaOra}"`);
+
+  // Giro completo su un keyframe GENERATO: togliere il riferimento, rimetterlo, riagganciare i campi.
+  // Nessuno dei tre passi deve muovere il corpo di un millimetro. E' l'invariante che rende il
+  // meccanismo usabile su una tecnica gia' fatta: dichiarare da dove viene una posa non e' cambiarla.
+  const posaGiro = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    const attesa = async () => { while (ed.pending) await new Promise((r) => setTimeout(r, 50)); };
+    const giunti = () => JSON.stringify(['rAnkle', 'rWrist', 'lWrist', 'rElbow']
+      .map((g) => window.__app.tori.jointPosition(g).toArray().map((n) => n.toFixed(4))));
+    const campi = () => Object.keys(ed.rawKeyframe.tori).sort().join(',');
+    const prima = { giunti: giunti(), campi: campi(), posa: ed.posaBase, eredita: ed.ereditato('hip') };
+    ed.setPosaBase(null);
+    await attesa();
+    const senza = { giunti: giunti(), campi: campi(), posa: ed.posaBase };
+    ed.setPosaBase('guardia-migi');
+    await attesa();
+    const rimesso = { giunti: giunti(), posa: ed.posaBase };
+    ed.agganciaCampi();
+    await attesa();
+    const riagganciato = { giunti: giunti(), campi: campi(), eredita: ed.ereditato('hip') };
+    return { prima, senza, rimesso, riagganciato };
+  });
+  check(posaGiro.prima.campi === 'posa,root,yaw' && posaGiro.prima.eredita === 'guardia-migi',
+    'nella spec generata quel keyframe porta solo il riferimento piu\' root e yaw',
+    `campi: ${posaGiro.prima.campi}`);
+  check(posaGiro.senza.posa === null && posaGiro.senza.giunti === posaGiro.prima.giunti,
+    'togliendo il riferimento la posa non si muove: i campi che ne venivano vengono scritti nel keyframe',
+    `${posaGiro.prima.campi} -> ${posaGiro.senza.campi}`);
+  check(posaGiro.rimesso.posa === 'guardia-migi' && posaGiro.rimesso.giunti === posaGiro.prima.giunti,
+    'rimettendolo la posa non si muove ancora (i campi scritti vincono, e valgono quanto la posa base)');
+  check(posaGiro.riagganciato.campi === 'posa,root,yaw'
+    && posaGiro.riagganciato.eredita === 'guardia-migi'
+    && posaGiro.riagganciato.giunti === posaGiro.prima.giunti,
+    'e «aggancia i campi uguali» chiude il giro: si torna a ereditare, sempre senza muovere il corpo',
+    `campi: ${posaGiro.riagganciato.campi}`);
+
+  // 3d. qui invece il riferimento SERVE: un keyframe aggiunto a mano sta per intero nelle correzioni,
+  // quindi i suoi campi si possono togliere e farli venire dalla guardia. Si prova il giro completo:
+  // posa base -> il corpo e' in guardia -> un cursore stacca UN campo solo -> il doppio clic lo riaggancia.
+  const eredita = await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    const attesa = async () => { while (ed.pending) await new Promise((r) => setTimeout(r, 50)); };
+    ed.selectKeyframe(0);
+    await attesa();
+    ed.addKeyframe();
+    await attesa();
+    const campi = () => Object.keys(ed.rawKeyframe.tori).sort().join(',');
+    const scritti = campi();
+    // Mettere la guardia per riferimento: i campi che la copia dell'ikkyo si portava dietro se ne vanno,
+    // perche' questo keyframe sta nelle correzioni e li' si possono cancellare.
+    ed.replaceActorPose('tori', { posa: 'guardia-migi', root: ed.keyframe.tori.root, yaw: ed.keyframe.tori.yaw });
+    await attesa();
+    const inGuardia = {
+      campi: campi(),
+      hip: ed.keyframe.tori.hip,
+      pelvi: window.__app.tori.jointPosition('pelvis').y,
+      eredita: ed.ereditato('hip'),
+    };
+    // Un campo scritto con lo stesso valore della posa base: «aggancia i campi uguali» deve toglierlo.
+    ed.writeActor('hip', 0.86);
+    await attesa();
+    const ripetuto = campi();
+    ed.agganciaCampi();
+    await attesa();
+    const agganciato = campi();
+    // Ora si stacca un campo solo.
+    ed.writeActor('hip', 0.7);
+    await attesa();
+    const staccato = {
+      hip: ed.rawKeyframe.tori.hip,
+      feetAncoraEreditato: ed.ereditato('feet.r'),
+      pelvi: window.__app.tori.jointPosition('pelvis').y,
+    };
+    ed.resetComponent({ path: 'hip', label: 'altezza bacino', step: 0.01, meas: 'hipY' }, 0);
+    await attesa();
+    return {
+      scritti,
+      inGuardia,
+      ripetuto,
+      agganciato,
+      staccato,
+      riagganciato: { scritto: ed.rawKeyframe.tori.hip, eredita: ed.ereditato('hip'), vale: ed.keyframe.tori.hip },
+    };
+  });
+  check(eredita.inGuardia.campi === 'posa,root,yaw',
+    'sostituendo con un riferimento, il keyframe tiene solo quello piu\' root e yaw: il resto viene dalla guardia',
+    `da "${eredita.scritti}" a "${eredita.inGuardia.campi}"`);
+  check(eredita.inGuardia.hip === 0.86 && eredita.inGuardia.eredita === 'guardia-migi'
+    && near(eredita.inGuardia.pelvi, 0.86, 0.02),
+    'e il corpo nella scena e\' davvero in guardia, non quello di prima con un riferimento appiccicato',
+    `hip=${eredita.inGuardia.hip}, bacino a ${eredita.inGuardia.pelvi.toFixed(3)} m`);
+  check(eredita.ripetuto.includes('hip') && eredita.agganciato === 'posa,root,yaw',
+    '«aggancia i campi uguali» toglie i campi che ripetono la posa base',
+    `da "${eredita.ripetuto}" a "${eredita.agganciato}"`);
+  check(eredita.staccato.hip === 0.7 && eredita.staccato.feetAncoraEreditato === 'guardia-migi'
+    && near(eredita.staccato.pelvi, 0.7, 0.02),
+    'muovendo un cursore si stacca SOLO quel campo: gli altri continuano a seguire la guardia',
+    `hip scritto=${eredita.staccato.hip}, feet.r eredita da ${eredita.staccato.feetAncoraEreditato}`);
+  check(eredita.riagganciato.scritto === undefined && eredita.riagganciato.eredita === 'guardia-migi'
+    && eredita.riagganciato.vale === 0.86,
+    'e il doppio clic lo riaggancia: il campo sparisce dalle correzioni e torna a venire dalla posa base',
+    `scritto=${eredita.riagganciato.scritto}, vale ${eredita.riagganciato.vale}`);
+
+  await page.evaluate(async () => {
+    const ed = window.__app.editor;
+    ed.deleteKeyframe();
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+    ed.selectKeyframe(0);
+    ed.write('tori.hip', 0.78); // i controlli che seguono partono da qui
+    while (ed.pending) await new Promise((r) => setTimeout(r, 50));
+  });
+
   // 4. maniglie: si prendono con un clic nella scena (raycast) e si trascinano
   const handles = await page.evaluate(() => [...window.__app.editor.handles.items.keys()]);
   check(handles.includes('pelvis') && handles.includes('feet.r') && handles.includes('hands.r')

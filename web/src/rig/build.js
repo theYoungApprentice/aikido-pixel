@@ -11,6 +11,7 @@
 // spec, dove mettere l'animazione e come mostrare il log.
 import { buildActorPose, compileAnimation, reachError } from './builder.js';
 import { applyEdits } from './edits.js';
+import { expandSpec } from './stance.js';
 import { validateAnimation } from './schema.js';
 import { checkInvariants, floorDips } from './phases.js';
 import { handSpec, CONTACT_STATES } from './handposes.js';
@@ -59,6 +60,14 @@ export function buildSpec(spec, { edits = null } = {}) {
     const { patched, inserted, removed } = applied.stats;
     notes.push(`correzioni ${s.id}: ${patched} keyframe corretti, ${inserted} aggiunti, ${removed} tolti`);
     orphans = applied.orphans;
+  }
+
+  // Pose base risolte PRIMA di tutto il resto: da qui in giu' nessuno deve sapere che `posa` esiste, e i
+  // controlli qui sotto (portata, prese, gambe) leggono i campi veri e non un riferimento.
+  try {
+    s = expandSpec(s);
+  } catch (e) {
+    return { anim: null, errors: [`${s.id}: ${e?.message ?? e}`], warnings, violations: [], notes, orphans, ok: false };
   }
 
   let anim;

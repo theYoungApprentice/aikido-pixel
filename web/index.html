@@ -135,6 +135,10 @@
       #editor .ed-row { display: flex; gap: 6px; flex-wrap: wrap; margin: 6px 0; align-items: center; }
       #editor .ed-row.ed-sub { color: var(--dim); font-size: 12px; }
       #editor .ed-row select { flex: 1; min-width: 0; }
+      /* La riga della posa base sta sopra i campi e non deve prendersi la larghezza di una colonna: il
+         menu si misura sul suo contenuto, il resto e' testo. */
+      #editor .ed-row.ed-posa { margin: 2px 0 6px; }
+      #editor .ed-row.ed-posa select { flex: 0 0 auto; max-width: 220px; }
       #editor button, #editor select, #editor input, #editor textarea { font-size: 12px; padding: 3px 7px; }
       #editor .ed-handles button { border-radius: 10px; }
       #editor .ed-title { color: var(--accent); font-size: 12px; text-transform: lowercase;

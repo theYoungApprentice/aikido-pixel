@@ -500,3 +500,111 @@ Nota di contorno, dalla stessa indagine: compilare l'ikkyo costa **44 s di CPU**
 compilate per l'anteprima, e le manda fatte con `PUT .../poses` (**99 ms**); `POST /build` risponde 410 in
 tutti e due i server. Il prezzo e' dichiarato in fondo al log del pannello: li' non ci sono piu' gli avvisi
 geometrici, che restano in `npm run build:poses`.
+
+## 12. Una definizione della guardia, e tre modi di perderla
+
+Misurato prima di toccare niente: nelle 7 spec di authoring ci sono **62 keyframe**, e in ognuno il blocco
+"guardia" (`hip`, `lean`, `feet`, `knee`, `hands`, `elbow`, `hand`) e' riscritto per intero, anche dove il
+corpo sta semplicemente in guardia. Peggio: `src/rig/stance.js` e `scripts/authoring/ikkyo-omote.mjs`
+contenevano **due definizioni indipendenti della stessa guardia** (`hip 0.86`, `lean [4, 0]`, geometria delle
+braccia), e solo `tai-sabaki.mjs` importava quella canonica (riga 27). Correggere la guardia voleva dire
+toccare due file e rigenerare due famiglie di spec.
+
+Il rimedio e' il riferimento per nome: `"tori": { "posa": "guardia-migi", "root": [...], "yaw": 0 }`, risolto
+in compilazione contro `POSE_BASE`. Il modello non e' nuovo nel progetto — `handposes.js` lo fa da sempre per
+le dita (`state: 'tegatana'`, risolto da `resolveHandPose`) — era solo l'unica cosa che lo faceva.
+
+Le tre trappole, tutte trovate scrivendo i controlli e non usando l'editor:
+
+- **`null` non riaggancia: cancella.** L'azzeramento col doppio clic scriveva il valore di riposo nel campo.
+  Con una posa base questo e' sbagliato due volte: riscrivere lo stesso numero lascia il campo *staccato*
+  per sempre con il valore di oggi, e scriverci `null` lo toglie anche alla posa base. Serviva una terza
+  operazione che non c'era, cancellare la foglia dalle correzioni (`clearPath`), e con lei la distinzione
+  fra «questo campo non c'e'» e «non lo correggo piu'». Effetto collaterale buono: una correzione che
+  riporta un campo al valore generato ora sparisce dal file invece di restarci a non correggere niente.
+- **Duplicare un keyframe perdeva il riferimento.** `addKeyframe` clonava da `this.spec`, che e' la spec
+  *espansa*: la copia si portava via i numeri e smetteva di ereditare. Ora l'editor tiene due viste della
+  stessa spec, `rawSpec` com'e' scritta e `spec` con i riferimenti risolti, e si copia la prima. Duplicare
+  un keyframe e' la prima cosa che si fa: era il modo piu' facile di perdere l'eredita' senza accorgersene.
+- **`replaceActorPose` azzerava quello che la posa base doveva dare.** Sostituire una posa mette a `null` i
+  campi che la posa nuova non ha, ed e' giusto; ma una posa nuova fatta di solo `posa` + `root` + `yaw` non
+  "ha" i piedi, quindi li azzerava, e l'attore restava senza. Ora guarda la posa nuova **una volta espansa**.
+
+Un limite che va detto e non aggirato: su un keyframe **generato** il riferimento non cambia niente, perche'
+il generatore scrive tutti i campi e i campi scritti vincono. Le correzioni sanno aggiungere e sovrascrivere,
+non togliere. Il pannello lo scrive («tutti i campi sono scritti in questo keyframe, quindi per ora non cambia
+niente») invece di lasciar credere di aver fatto qualcosa: un comando che non fa nulla e non lo dice e' il
+difetto del capitolo 11 in formato piccolo.
+
+La cosa imparata: **un riferimento simbolico non e' solo una lettura in piu', e' un'operazione in meno che
+diventa necessaria.** Finche' i valori erano tutti scritti, «annulla la correzione» e «scrivi il valore di
+prima» erano la stessa cosa. Con l'eredita' non lo sono piu', e il posto dove si vede e' il doppio clic su
+un cursore.
+
+## 13. La copia peggiore stava nel posto che si chiamava canonico
+
+Seguito del capitolo 12. Tolto il meccanismo per ereditare, restava da usarlo: far ereditare all'ikkyo la
+guardia di `src/rig/stance.js`. Prima di farlo, il confronto campo per campo fra le due:
+
+    kf0 tori, ikkyo contro stance.js:  3 campi su 8 uguali (hip, lean, twist)
+      feet.r   ikkyo [-0.163, -0.175, 0, 0]   stance [-0.119, -0.15, 0, 8]
+      knee     ikkyo r [0, 0.05, 1] l [0.799, …]   stance tutti e due [0.139, …]
+      hands.r  ikkyo [-0.047, 1.04, -0.069]   stance [-0.08, 1.06, -0.015]
+      hand     ikkyo state 'open'             stance state 'tegatana'
+
+Quattro, cinque centimetri e otto gradi: non arrotondamenti. E la misura decisiva, la flessione del gomito
+destro sulla posa compilata:
+
+    ikkyo      74,5°   (il generatore DICHIARA GUARD_FLEX = 75°)
+    stance.js  67,8°   (non dichiarato da nessuna parte)
+
+Le due pose erano tutte e due sane — il polso arriva al bersaglio a 2 mm, il gomito sta 24 cm sotto la
+spalla in tutte e due. Ma una **deriva da una quantità dichiarata** e l'altra no: `ikkyo-omote.mjs` mette
+la mano su una sfera attorno alla spalla il cui raggio viene dai 75 gradi di piega, e accanto ha trascritta
+l'indicazione dell'istruttore (mano fra cintura e ombelico, due palmi dal corpo, gomito a 100-110 gradi di
+angolo interno, piede dietro aperto 45 e non 90, ginocchio verso dove guarda il piede). `stance.js` fissava
+la posizione della mano con questo commento: «Le mani stanno avanti di 40 cm: più vicine al corpo il
+solutore del braccio infila il gomito nel petto (misurato: braccio dentro il petto per 12 cm durante un
+giro)». Cioè un numero scelto per schivare un difetto del solutore, non per dire come si sta in guardia.
+
+**Stavo per far ereditare la copia peggiore**, e l'avevo anche annunciato. Ha salvato la giornata l'aver
+guardato *come* l'ikkyo costruisce la sua guardia invece che *quali numeri* contiene.
+
+Due cose da correggere in quello che avevo scritto nel capitolo 12 e detto prima di misurare:
+
+- «Due definizioni indipendenti della **stessa** guardia» era troppo forte. Vero per i tre scalari
+  (`hip 0.86`, `lean [4, 0]`, `twist`), che erano copiati davvero; falso per braccia e piedi, che erano
+  **due pose diverse**. Avevo dedotto la duplicazione dal fatto che tre numeri comparivano identici, e
+  avevo esteso la conclusione al resto senza confrontarlo: un'ipotesi presentata come misura.
+- «L'ikkyo ha deviato dalla guardia canonica» era rovesciato. Era la guardia detta canonica ad aver
+  deviato, o meglio a non essere mai stata derivata da niente.
+
+Come è andata a finire: la costruzione dell'ikkyo è salita in `stance.js` (`GUARD_FLEX`, `guardRadius`
+per attore, `kneeOverFoot`, `palmDir`, `POSTO` con i 45 gradi dell'istruttore), il generatore la importa
+invece di riscriverla, e i tre keyframe in cui tori è in guardia dicono `posa: 'guardia-migi'`.
+
+La verifica, in due passi separati apposta:
+
+1. **Spostamento senza cambio di comportamento**: spostate le definizioni e fatte importare dal generatore,
+   la spec rigenerata è risultata **identica byte per byte** a quella di prima. Finché il diff non era
+   vuoto, non si passava al punto 2.
+2. **Passaggio al riferimento**: la spec perde 226 righe e ne guadagna 7, e l'animazione **compilata resta
+   identica byte per byte**, con le stesse 14 violazioni di prima. Nei tai sabaki, che la guardia la
+   ereditano sul serio, il gomito passa da 67,8 a 74,5 gradi e i polsi si spostano di 6,6-7,1 cm, sempre
+   con 14 violazioni e senza avvisi nuovi (l'unica differenza nel log: un dito del piede che sfonda il
+   tatami di 1,9 cm invece di 1,8, su un difetto già in elenco al capitolo 4).
+
+Difetto trovato per strada, che non c'entrava con la deduplicazione: in `stance.js` il palmo della guardia
+era una direzione **fissa nel mondo** (`[0.99, 0, -0.139]`), non girata col bacino. Uke, che sta a yaw 180,
+aveva quindi il palmo rivolto come quello di tori invece che specchiato. Ora viene da `palmDir(fr, …)`, e
+un test lo verifica girando la guardia di mezzo giro.
+
+Le due cose imparate:
+
+- **«Canonico» è un nome, non una proprietà.** Il file che si chiama `stance.js` e sta in `src/` sembrava
+  per forza la fonte, e il numero dentro il generatore di una tecnica sembrava per forza la copia. Era il
+  contrario. Prima di deduplicare due definizioni, bisogna guardare **da che cosa derivano**, non dove
+  stanno.
+- **Deduplicare è due modifiche, non una.** Spostare le definizioni e cambiare il comportamento vanno
+  fatti in due passi, con un diff vuoto in mezzo. Mescolati, un numero che cambia non si sa più se è
+  l'effetto voluto o uno scivolone nel trasporto.
