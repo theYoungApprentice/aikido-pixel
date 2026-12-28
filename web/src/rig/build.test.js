@@ -42,4 +42,52 @@ describe('buildSpec: compilare una spec e dire che cosa non va', () => {
     expect(out.errors.length).toBeGreaterThan(0);
     expect(out.ok).toBe(false);
   });
+
+  // Il controllo che mancava: un piede dichiarato piantato che il solutore deve sollevare per far arrivare
+  // la gamba. Trovato isolando l'irimi, poi misurato su tutte le spec: lo fanno 5 su 8 e niente lo diceva.
+  describe('piede dichiarato piantato che finisce per aria', () => {
+    const piedi = (out) => out.warnings.filter((w) => w.startsWith('piede '));
+
+    it('tace su un movimento in cui i piedi restano a terra', () => {
+      expect(piedi(buildSpec(tenkan()))).toEqual([]);
+    });
+
+    it('lo trova quando il bacino va piu\' lontano di quanto la gamba sia lunga, e dice di quanto', () => {
+      const s = tenkan();
+      // Il bacino mezzo metro avanti, i piedi dove stavano e dichiarati a terra. Il sinistro resta 75 cm
+      // indietro e la gamba non ci arriva; il destro, che stava gia' avanti, ce la fa ancora: un avviso solo.
+      s.keyframes[1].tori.root = [s.keyframes[1].tori.root[0], s.keyframes[1].tori.root[1] + 0.5];
+      const w = piedi(buildSpec(s));
+      expect(w).toHaveLength(1);
+      expect(w[0]).toContain('tenkan kf1 tori.l');
+      expect(w[0]).toMatch(/dichiarato a 0\.0 cm da terra, la caviglia finisce a 13\.0 cm/);
+      // La causa viaggia col sintomo: senza, l'avviso non dice che cosa fare.
+      expect(w[0]).toContain('chiede 102.7 cm fra anca e caviglia sinistro, la gamba ne ha 85.6');
+      expect(w[0]).toMatch(/o il passo e' troppo lungo, o il piede scivola e va dichiarato/);
+    });
+
+    it('confronta con l\'alzata DICHIARATA, non con zero: un piede sollevato apposta non e\' un difetto', () => {
+      const s = tenkan();
+      const f = s.keyframes[1].tori.feet.l;
+      s.keyframes[1].tori.feet.l = [f[0], f[1], 0.12, f[3]]; // piede in volo, dichiarato
+      expect(piedi(buildSpec(s))).toEqual([]);
+    });
+
+    it('in ginocchio non guarda niente: li\' la caviglia la piazza il ginocchio, non `feet`', () => {
+      const s = tenkan();
+      const k = s.keyframes[1].tori;
+      k.root = [k.root[0], k.root[1] + 0.5];
+      k.kneel = { l: [k.feet.l[0], k.feet.l[1]], r: [k.feet.r[0], k.feet.r[1]] };
+      expect(piedi(buildSpec(s))).toEqual([]);
+    });
+
+    it('sull\'irimi dice quello che e\' stato misurato a mano: 13,1 cm al kf1', () => {
+      const irimi = JSON.parse(readFileSync(new URL('../../../data/authoring/move/irimi.spec.json', import.meta.url), 'utf8'));
+      const w = piedi(buildSpec(irimi));
+      expect(w).toHaveLength(1);
+      expect(w[0]).toContain('irimi kf1 tori.l');
+      expect(w[0]).toContain('la caviglia finisce a 13.1 cm');
+      expect(w[0]).toContain('chiede 103.1 cm fra anca e caviglia sinistro, la gamba ne ha 85.6');
+    });
+  });
 });

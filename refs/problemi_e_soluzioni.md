@@ -684,3 +684,111 @@ Tre cose, le prime due gia' viste in altra forma nei capitoli 11 e 12:
 - **Un campo "a volte lista, a volte no" e' una trappola.** `grade` singolo e `grades` lista descrivono la
   stessa cosa: tenerne due, di cui uno facoltativo, garantisce che prima o poi qualcuno legga quello che
   non c'e'. Ora la lista c'e' sempre, anche quando contiene un elemento solo.
+
+## 16. Il piede piantato che se ne va per aria, misurato su tutto: lo fanno 5 spec su 8
+
+La sezione 14 chiudeva con «aggiungere il controllo che manca: alzata dichiarata 0 contro altezza della
+caviglia ottenuta». Aggiunto. La prima cosa che ha detto e' che l'irimi non era un caso isolato.
+
+Misurate tutte le 194 caviglie delle 8 spec, confrontando `feet[lato][2]` (l'alzata dichiarata, zero di
+default) con l'altezza a cui la caviglia finisce davvero:
+
+| spec | peggiore | il bacino chiede | la gamba ha |
+|---|---|---|---|
+| `tenshin` | **15,7 cm** | 106,8 cm | 85,6 cm |
+| `irimi-tenkan` | 13,1 cm | 103,1 cm | 85,6 cm |
+| `irimi` | 13,1 cm | 103,1 cm | 85,6 cm |
+| `...ikkyo` | 10,7 cm (uke al kf1) | 98,5 cm | 84,8 cm |
+| `...ikkyo.resistenza` | 3,0 cm | 89,0 cm | 84,8 cm |
+| `tenkan`, `kaiten`, `ushiro-tenkan` | zero esatto | — | — |
+
+Il peggiore non e' l'irimi da cui era partita la storia: e' il **tenshin**, che al kf2 dichiara il piede
+destro piantato a 83 cm di distanza orizzontale dal bacino. La gamba non ci arriva e la caviglia va a 15,7 cm.
+
+**La causa e' una sola e si dimostra.** `buildActorPose` mette la caviglia dove dice la spec
+(`ankle = [f[0], ankleY + lift, f[1]]`), ma poi `normalizePose` rifa' la catena con le lunghezze vere del
+corpo: quando la caviglia chiesta sta piu' lontana dall'anca di quanto la gamba sia lunga, viene riportata a
+distanza di gamba, e l'unico posto dove puo' andare e' **piu' in alto**. Verificato su tutti i casi trovati:
+l'eccesso anca-caviglia e' sempre positivo e cresce con l'alzata.
+
+Per questo l'avviso porta la causa insieme al sintomo:
+
+    piede tenshin kf2 tori.r: dichiarato a 0.0 cm da terra, la caviglia finisce a 15.7 cm.
+    Il bacino chiede 106.8 cm fra anca e caviglia destro, la gamba ne ha 85.6:
+    o il passo e' troppo lungo, o il piede scivola e va dichiarato
+
+Senza la seconda riga l'avviso dice che qualcosa non va e lascia la persona a cercare cosa. Con la seconda
+riga dice **quali sono le due uscite**, e sono davvero due: accorciare il passo, oppure ammettere che il
+piede scivola e dichiararlo (la spec ha gia' `slide`, usato nell'uscita dell'ikkyo).
+
+La soglia e' **nostra**, 1 cm, e scelta sulla misura e non a occhio: gli scarti trovati sono 0,2 / 0,6 / 0,6
+/ 0,8, poi 1,5 / 3,0 / 4,6 / 9,1 / 10,7 / 13,0 / 13,1 / 15,7 cm, e il resto zero esatto. Il taglio sta nel
+**vuoto fra 0,8 e 1,5**: sotto, la gamba e' al proprio limite per qualche millimetro e il piede resta
+appoggiato a vederlo; sopra, e' in aria. Non e' un limite fisico, e' il punto in cui la cosa si legge.
+
+Due scelte di perimetro, scritte nel codice perche' si sappia che sono scelte:
+
+- **Solo nei keyframe**, non nei fotogrammi in mezzo. Li' un piede che si alza puo' essere
+  l'interpolazione, che e' un altro difetto e ha una sezione sua (la 17).
+- **Il ramo `kneel` resta fuori.** In ginocchio la caviglia la piazza il ginocchio, non `feet`: non c'e'
+  nessuna alzata dichiarata da confrontare, e confrontarla con zero darebbe un avviso a ogni osae.
+
+La cosa imparata, che ripete la 14 da un altro lato: **un difetto trovato su un caso va misurato su tutti i
+casi prima di crederlo un caso**. L'irimi sembrava un incidente dell'irimi; era il comportamento di cinque
+spec su otto, e la piu' sbagliata non era quella da cui si era partiti.
+
+## 17. Il dito del piede sotto il tatami: non sette pose sbagliate, un'interpolazione
+
+Negli avvisi di `build:poses` compariva da sempre un dito del piede sotto il tatami in quasi tutte le
+animazioni, sempre di 1,8-1,9 cm. Sembrava una serie di pose storte. Campionando tutte le animazioni ogni
+10 ms:
+
+- succede **sempre fra due keyframe**, mai in uno (`su un keyframe: false` in tutti i casi);
+- sempre a **meta' segmento**, u = 0,48-0,51;
+- nei keyframe la punta sta **0,8 cm sopra** il tatami, mai sotto.
+
+Quindi non sono sette pose: e' un meccanismo solo, e sta nell'interpolazione. Scomposto lungo la gamba che
+perna, a meta' del segmento del tenkan (confronto con la media dei due keyframe):
+
+| giunto | ottenuto | media dei keyframe | differenza |
+|---|---|---|---|
+| anca | 85,3 cm | 85,4 cm | −0,1 |
+| ginocchio | 49,0 cm | 50,5 cm | **−1,5** |
+| caviglia | 5,5 cm | 7,1 cm | −1,6 |
+| punta | **−1,8 cm** | 0,8 cm | −2,6 |
+
+La catena si legge dall'alto: l'anca sta ferma, il **ginocchio** perde 1,5 cm, la caviglia eredita quel
+cedimento, la punta lo eredita a sua volta e ci aggiunge il proprio.
+
+Il motivo e' la stessa cosa a ogni osso. I giunti si interpolano **linearmente fra due posizioni**
+(`interpActor`: `lerp3`), poi `normalizePose` rimette le lunghezze giuste. Quando un osso **ruota** fra i
+due keyframe, la retta fra le due posizioni taglia l'arco: il vettore a meta' strada e' piu' corto del
+vero, e riportarlo a lunghezza d'osso lo **allunga in tutte le componenti, compresa quella verticale**. Per
+la punta il conto si chiude: l'osso e' 14,1 cm, le due direzioni sono a 61,8 gradi, la componente verticale
+passa da −6,30 a −7,36 cm, cioe' 1,06 cm in piu' verso il basso. Il resto dei 2,6 cm arriva dal ginocchio,
+che fa la stessa cosa su un osso quattro volte piu' lungo.
+
+Il corollario che conta per chi legge gli avvisi: **un avviso di geometria che compare solo fra i keyframe
+non e' un difetto delle pose**, e correggere le pose non lo toglie. Lo si e' quasi fatto.
+
+## 18. Un avviso che invecchia e' peggio di nessun avviso
+
+Nel viewer, scegliendo una voce senza animazione, compariva: «Animazione non ancora disponibile (verra'
+prodotta nel Task 8)». Scritto quando le voci erano poche e il Task 8 era un pezzo di piano vivo. Oggi:
+
+- il «Task 8» non esiste in nessun documento del progetto, quindi la riga manda a cercare una cosa che non
+  c'e';
+- con il programma d'esame intero in catalogo la riga la vedono **89 voci su 95** (misurato), cioe' quasi
+  tutto quello che si puo' scegliere;
+- e metteva nello stesso sacco tre situazioni diverse: una tecnica non ancora costruita, un **attacco** (che
+  non si anima da solo per come e' fatto il catalogo, non perche' manchi qualcosa) e una voce con le **armi**
+  (che non e' rappresentabile come animazione per scelta, e la scheda accanto lo spiega gia').
+
+Ora sono tre risposte diverse, e sulla voce con le armi l'avviso **tace**, perche' ripetere quello che la
+scheda dice gia' e' rumore. Il controllo nuovo in `check:editor` verifica il testo dei tre casi e, in
+particolare, che la parola «Task» non compaia: un rimando a un piano interno invecchia da solo, e nessuno
+se ne accorge finche' non lo legge un estraneo.
+
+La cosa imparata: **un testo dell'interfaccia che nomina un pezzo di piano e' una scadenza non dichiarata.**
+Il piano cambia, il testo resta. Se un avviso deve nominare qualcosa, che nomini una cosa che l'utente puo'
+vedere — una voce del programma, un comando, un file — non un numero di task.

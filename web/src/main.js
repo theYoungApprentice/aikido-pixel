@@ -330,6 +330,25 @@ function buildChips() {
 // ---------------------------------------------------------------- selezione e scheda
 let editor = null; // editor manuale delle pose (?edit=1), caricato solo su richiesta
 
+/**
+ * Perche' la voce scelta non ha un'animazione.
+ *
+ * Prima qui c'era una riga sola: «Animazione non ancora disponibile (verra' prodotta nel Task 8)». Con il
+ * programma d'esame intero in catalogo la vedono 89 voci su 95 (misurato in check:editor), e citava un task
+ * che non esiste in nessun documento del progetto. Un avviso che dice «non c'e'» senza dire perche' ne' cosa
+ * si puo' fare occupa una riga e non serve a niente; e i tre casi hanno ragioni diverse, che vanno dette.
+ */
+const perNienteAnimazione = (entry) => {
+  // Un attacco e' un pezzo delle tecniche che lo usano, non un movimento che sta in piedi da solo: in
+  // catalogo c'e' per poter filtrare le tecniche, e `tools/validate.py` lo conta a parte per questo.
+  if (entry.kind === 'attack') return 'Un attacco non si anima da solo: è una parte delle tecniche che lo usano. Scegli una tecnica per vederlo in movimento.';
+  // Armi, pratica libera, tanto-dori: non rappresentabili come animazione per scelta, e la scheda qui
+  // accanto lo dice già insieme al testo del programma. Ripeterlo nell'avviso sarebbe rumore.
+  if (entry.kind === 'practice') return '';
+  return 'Voce trascritta dal programma d’esame del dojo: il movimento non è ancora stato costruito, '
+    + 'quindi non c’è niente da far vedere. Dall’editor delle pose se ne può creare la spec.';
+};
+
 function select(entry) {
   current = entry;
   const anim = entry ? animations.get(entry.key) : null;
@@ -339,7 +358,7 @@ function select(entry) {
   stage.setDefaultView(anim?.camera ?? null);
   if (!followOn) stage.setView('iso');
   $('notice').textContent = entry && !anim
-    ? 'Animazione non ancora disponibile (verrà prodotta nel Task 8).' : startupNotice;
+    ? perNienteAnimazione(entry) || startupNotice : startupNotice;
   renderInfo(entry, anim);
   render();
   // `practice` non e' un tipo di spec (schema.js: combo | move | attack): l'editor non ha niente da
