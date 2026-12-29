@@ -17,6 +17,11 @@
 //                             spec senza questo campo compila esattamente come prima.
 //   twist: 0,                 gradi di rotazione delle spalle rispetto al bacino (positivo = verso sinistra)
 //   feet: { l: [x, z, lift?, yaw?], r: ... }   caviglie a terra (lift = sollevamento)
+//   toe: { l: [dx, dy, dz], r: ... }           direzione caviglia -> punta (opzionale). Senza, il piede ha
+//                             un grado di liberta' solo, l'imbardata di `feet`, e un dislivello verticale
+//                             fisso: in piedi non si nota, con una gamba in aria il piede resta puntato
+//                             dove guardava prima. Il limite della caviglia (`ankleDorsi` in limits.js) si
+//                             controlla con `npm run audit:joints`, non in compilazione.
 //   kneel: { l: [x, z, yaw?], r: ... }         ginocchio a terra in (x, z); il piede va dietro, in punta
 //   knee: { l: [dx, dy, dz], r: ... }          direzione verso cui si piega il ginocchio (opzionale)
 //   head: [dx, dy, dz],       direzione dal collo alla testa (opzionale: dove guarda). Senza, la testa
@@ -167,9 +172,18 @@ export function buildActorPose(spec, body) {
     const ankle = [f[0], ankleY + lift, f[1]];
     const pole = spec.knee?.[key] ?? add(mul(pF, 1), mul(pUp, 0.05));
     const knee = twoBoneIK(hj, ankle, pole, l1, l2);
+    // Punta del piede. Senza `toe` la direzione e' quella di sempre: imbardata `fy` e un dislivello
+    // VERTICALE FISSO, preso dalla posa di riposo. Vuol dire che il piede ha un grado di liberta' solo,
+    // l'imbardata, e la sua pendenza non e' esprimibile: misurato su ushiro-ukemi, la direzione
+    // caviglia->punta era identica in tutti e 9 i keyframe mentre la gamba si alzava fino a 45 gradi, e
+    // la caviglia finiva a -59 gradi contro i -55 del massimo osservato (LEG_SOFT_LIMITS). In piedi non
+    // si nota, con una gamba in aria si', ed e' il primo difetto che si vede in una caduta.
+    // Con `toe` la direzione la dice la spec, come fa gia' `head` per la testa: assente, posa identica.
     const toeH = N[`${key}Toe`][1] - N[`${key}Ankle`][1];
     const horiz = Math.sqrt(Math.max(lt * lt - toeH * toeH, 0));
-    const toe = [ankle[0] + Math.sin(fy) * horiz, ankle[1] + toeH, ankle[2] + Math.cos(fy) * horiz];
+    const toe = spec.toe?.[key]
+      ? add(ankle, mul(norm(spec.toe[key]), lt))
+      : [ankle[0] + Math.sin(fy) * horiz, ankle[1] + toeH, ankle[2] + Math.cos(fy) * horiz];
     return { hip: hj, knee, ankle, toe };
   };
   const lLeg = leg(1);

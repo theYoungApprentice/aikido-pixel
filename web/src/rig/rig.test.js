@@ -121,3 +121,42 @@ describe('pelvisTilt', () => {
     }
   });
 });
+
+// `toe`: la direzione del piede. Senza, il piede ha l'imbardata e basta, e la sua pendenza e' un
+// dislivello fisso preso dalla posa di riposo: misurato su ushiro-ukemi, la direzione caviglia->punta era
+// identica in tutti e 9 i keyframe mentre la gamba si alzava, e la caviglia usciva dal massimo osservato
+// (-59 gradi contro -55). Qui si verifica che il campo faccia quello che dice e che assente non cambi nulla.
+describe('toe', () => {
+  const base = {
+    root: [0, 0], yaw: 0, hip: 0.3,
+    feet: { r: [-0.12, 0.3, 0.25, 0], l: [0.12, 0.3, 0.25, 0] },
+    knee: { r: [0, 1, 0], l: [0, 1, 0] },
+  };
+  const poseOf = (extra) => buildActorPose({ ...base, ...extra }, 'tori').joints;
+  const dir = (a, b) => {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const n = Math.hypot(...d);
+    return d.map((v) => v / n);
+  };
+
+  it('senza il campo la posa e identica a com era', () => {
+    const senza = poseOf({});
+    const vuoto = buildActorPose({ ...base, toe: {} }, 'tori').joints;
+    for (const j of JOINTS) expect(vuoto[j]).toEqual(senza[j]);
+  });
+
+  it('la punta va dove dice la spec, e l osso resta della sua lunghezza', () => {
+    const giu = poseOf({ toe: { r: [0, -1, 0], l: [0, -1, 0] } });
+    expect(dir(giu.rAnkle, giu.rToe)[1]).toBeCloseTo(-1, 6);
+    expect(dist(giu.rToe, giu.rAnkle)).toBeCloseTo(BONE_LENGTH.rToe, 6);
+  });
+
+  it('senza il campo la punta NON segue la gamba: e il difetto che il campo serve a correggere', () => {
+    // Stessa posa con la caviglia a due quote diverse: la direzione del piede non cambia. Il confronto e'
+    // a 12 decimali e non esatto perche' le due pose passano per conti diversi, e l'ultimo bit del double
+    // non coincide: dire `toEqual` qui faceva fallire un test che invece descrive la cosa giusta.
+    const bassa = poseOf({ feet: { r: [-0.12, 0.3, 0, 0], l: [0.12, 0.3, 0, 0] } });
+    const alta = poseOf({ feet: { r: [-0.12, 0.3, 0.5, 0], l: [0.12, 0.3, 0.5, 0] } });
+    dir(alta.rAnkle, alta.rToe).forEach((v, i) => expect(v).toBeCloseTo(dir(bassa.rAnkle, bassa.rToe)[i], 12));
+  });
+});

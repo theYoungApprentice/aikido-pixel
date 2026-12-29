@@ -66,6 +66,50 @@ const lungoIlFianco = (base, apertura, k) => {
 };
 
 /**
+ * Direzione del piede, ricavata dalla GAMBA e non fissa.
+ *
+ * Senza, il builder da' al piede la sola imbardata e un dislivello verticale costante: misurato su questa
+ * stessa caduta, la direzione caviglia->punta era identica in tutti e 9 i keyframe mentre la gamba si
+ * alzava fino a 45 gradi, e la caviglia usciva dal massimo osservato (-59 gradi contro i -55 di
+ * LEG_SOFT_LIMITS, Roaas 1982) senza che la compilazione dicesse niente: quell'avviso sta in
+ * `npm run audit:joints`.
+ *
+ * Qui il piede prosegue la tibia con lo stesso angolo che ha nella posa di RIPOSO del corpo (misurato,
+ * non scelto), piu' uno scostamento in gradi dichiarato dal keyframe: positivo = punta tesa
+ * (flessione plantare), che e' come sta un piede in aria. Le gambe di questa caduta stanno nel piano
+ * sagittale, quindi la rotazione e' attorno all'asse laterale del mondo.
+ *
+ * Dove il piede e' A TERRA il campo non si mette: li' il dislivello fisso del builder tiene la punta a 0,8
+ * cm sopra il tatami, che e' giusto, mentre il piede che prosegue una tibia puntata in avanti-basso ci
+ * finisce 6,9 cm sotto. Il campo serve alla gamba in aria, ed e' li' che si dichiara.
+ */
+const NEUTRO_PIEDE = (() => {
+  const N = bodyFor('tori').neutral;
+  const tibia = [N.rAnkle[0] - N.rKnee[0], N.rAnkle[1] - N.rKnee[1], N.rAnkle[2] - N.rKnee[2]];
+  const piede = [N.rToe[0] - N.rAnkle[0], N.rToe[1] - N.rAnkle[1], N.rToe[2] - N.rAnkle[2]];
+  const ang = (a, b) => {
+    const n = Math.hypot(...a) * Math.hypot(...b);
+    return (Math.acos(a.reduce((t, v, i) => t + v * b[i], 0) / n) * 180) / Math.PI;
+  };
+  return ang(tibia, piede);
+})();
+
+const piedi = (base, gradi) => {
+  const p = buildActorPose(base, 'tori').joints;
+  const dirDi = (side) => {
+    const t = [p[`${side}Ankle`][0] - p[`${side}Knee`][0], p[`${side}Ankle`][1] - p[`${side}Knee`][1], p[`${side}Ankle`][2] - p[`${side}Knee`][2]];
+    const n = Math.hypot(...t);
+    const u = t.map((v) => v / n);
+    // Rotazione attorno all'asse laterale [1, 0, 0]: tiene la componente laterale e ruota le altre due.
+    const a = ((NEUTRO_PIEDE + gradi) * Math.PI) / 180;
+    const c = Math.cos(a);
+    const sn = Math.sin(a);
+    return [r3(u[0]), r3(u[1] * c - u[2] * sn), r3(u[1] * sn + u[2] * c)];
+  };
+  return { r: dirDi('r'), l: dirDi('l') };
+};
+
+/**
  * Mento raccolto, anche questo relativo al corpo: la testa piega verso il proprio petto invece di
  * proseguire il busto. `k` e' quanto piega (0 = prosegue dritta). Scritto nel mondo puntava dove capitava.
  */
@@ -80,7 +124,7 @@ const mentoRaccolto = (base, k) => {
   return d.map((v) => r3(v / n));
 };
 
-const posa = ({ hip, tilt, lean = [0, 0], gambe, fwd, mani = null, braccia = null, mento = 0, ginocchia = [0, 1, 0] }) => {
+const posa = ({ hip, tilt, lean = [0, 0], gambe, fwd, mani = null, braccia = null, mento = 0, piede = null, ginocchia = [0, 1, 0] }) => {
   // Con il bacino coricato il polo del ginocchio segue il bacino e punterebbe in basso: le gambe si
   // piegherebbero dentro il tatami. `ginocchia` dice dove va il ginocchio, e va in alto.
   const base = {
@@ -103,6 +147,7 @@ const posa = ({ hip, tilt, lean = [0, 0], gambe, fwd, mani = null, braccia = nul
     hands: mani
       ? { r: at3(FR, -mani[0], mani[1], mani[2]), l: at3(FR, mani[0], mani[1], mani[2]) }
       : lungoIlFianco(base, braccia[0], braccia[1]),
+    ...(piede === null ? {} : { toe: piedi(base, piede) }),
     hand: { r: 'open', l: 'open' },
     ...(mento ? { head: mentoRaccolto(base, mento) } : {}),
   };
@@ -123,11 +168,16 @@ const KEYFRAMES = [
   {
     t: 0,
     id: 'start',
-    label: 'Seduto, gambe distese davanti, schiena dritta, mani sulle cosce',
-    // Gambe DISTESE, non raccolte: con le caviglie sollevate di 14 cm e vicine, di profilo sembrava
-    // accovacciato invece che seduto. La gamba e' lunga 85,6 cm e il piede appoggiato sta a 7,1 cm (la
-    // quota di riposo della caviglia), quindi 80 cm avanti la tiene distesa senza tenderla a fondo corsa.
-    tori: posa({ hip: SEDUTO, tilt: 0, lean: [6, 0], gambe: 0, fwd: 0.8, mani: [0.26, 0.4, 0.3], ginocchia: [0, 0.6, 1] }),
+    label: 'Seduto, gambe piegate davanti, schiena dritta, mani sulle cosce',
+    // Gambe piegate, e NON distese come diceva questa etichetta fino a poco fa. Misurando i limiti della
+    // gamba e' venuto fuori che una posa seduta a gambe distese **non e' rappresentabile** con questo
+    // modello: con il piede appoggiato (la pianta a terra, caviglia alla sua quota di riposo di 7,1 cm) e
+    // il bacino a 9 cm, piu' la gamba si distende piu' la caviglia va in flessione plantare, e a 80 cm
+    // avanti arriva a -59 gradi contro i -55 del massimo osservato (Roaas 1982). A 68 cm rientra (-54) ma
+    // il ginocchio risulta flesso di 75 gradi. Nella realta' il piede non starebbe appoggiato di pianta:
+    // cadrebbe di lato, che e' l'inversione della caviglia, e quella il formato non la rappresenta (il
+    // piede e' un segmento solo, `r.ankleInv` nella tabella dei gradi di liberta': observable `no`).
+    tori: posa({ hip: SEDUTO, tilt: 0, lean: [6, 0], gambe: 0, fwd: 0.68, mani: [0.26, 0.4, 0.3], ginocchia: [0, 0.6, 1] }),
   },
   {
     t: 0.3,
@@ -144,7 +194,7 @@ const KEYFRAMES = [
     label: 'La zona lombare arriva a terra e le gambe si raccolgono',
     tori: posa({
       hip: r3(SEDUTO + 0.01), tilt: -42, lean: [8, 0], gambe: 0.16, fwd: 0.42,
-      braccia: [0.36, 0.86], mento: 0.4,
+      braccia: [0.36, 0.86], mento: 0.4, piede: 0,
     }),
   },
   {
@@ -153,7 +203,7 @@ const KEYFRAMES = [
     label: 'Il dorso scorre a terra, le gambe salgono',
     tori: posa({
       hip: r3(CORICATO - 0.01), tilt: -62, lean: [6, 0], gambe: 0.32, fwd: 0.3,
-      braccia: [0.36, 0.88], mento: 0.4,
+      braccia: [0.36, 0.88], mento: 0.4, piede: 0,
     }),
   },
   {
@@ -162,7 +212,7 @@ const KEYFRAMES = [
     label: 'Arrivano le spalle, le gambe sono quasi sopra il bacino',
     tori: posa({
       hip: r3(CORICATO - 0.005), tilt: -78, lean: [3, 0], gambe: 0.44, fwd: 0.22,
-      braccia: [0.34, 0.9], mento: 0.38,
+      braccia: [0.34, 0.9], mento: 0.38, piede: 0,
     }),
   },
   {
@@ -171,7 +221,7 @@ const KEYFRAMES = [
     label: 'Schiena a terra, gambe raccolte in alto, braccia lungo i fianchi',
     tori: posa({
       hip: CORICATO, tilt: -90, lean: [0, 0], gambe: 0.5, fwd: 0.16,
-      braccia: [0.32, 0.9], mento: 0.35,
+      braccia: [0.32, 0.9], mento: 0.35, piede: 0,
     }),
   },
   {
@@ -183,7 +233,7 @@ const KEYFRAMES = [
     // il contatto dichiarato saltava. Il corpo si richiude al keyframe dopo, non qui.
     tori: posa({
       hip: CORICATO, tilt: -90, lean: [0, 0], gambe: 0.34, fwd: 0.3,
-      braccia: [0.32, 0.9], mento: 0.3,
+      braccia: [0.32, 0.9], mento: 0.3, piede: 0,
     }),
   },
   {
@@ -199,7 +249,8 @@ const KEYFRAMES = [
     t: 1.7,
     id: 'end',
     label: 'Seduto come all\'inizio, senza avere spinto con le mani',
-    tori: posa({ hip: SEDUTO, tilt: 0, lean: [6, 0], gambe: 0, fwd: 0.8, mani: [0.26, 0.4, 0.3], ginocchia: [0, 0.6, 1] }),
+    // Stessa posa del primo keyframe, stessi numeri: vedi li' perche' le gambe non sono distese.
+    tori: posa({ hip: SEDUTO, tilt: 0, lean: [6, 0], gambe: 0, fwd: 0.68, mani: [0.26, 0.4, 0.3], ginocchia: [0, 0.6, 1] }),
   },
 ];
 
