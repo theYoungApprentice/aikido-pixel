@@ -1,0 +1,1031 @@
+{
+  "schemaVersion": 1,
+  "id": "ushiro-ukemi",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Ushiro Ukemi (da seduto)",
+  "note": "BOZZA INVENTATA, generata da web/scripts/authoring/ukemi.mjs: nessuna fonte, ne' video ne' lezione (evidence: authored_demo). E' il primo gradino della progressione, da seduto: niente volo, niente battuta dell'avambraccio (le braccia accompagnano), niente rotolamento sopra la spalla. Le altezze da terra vengono dai raggi delle capsule del corpo (src/rig/collision.js), il bacino si inclina con `pelvisTilt`. Una caduta sbagliata puo' far male a chi la imita: va rivista con l'istruttore prima di essere mostrata come esempio, e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "phases": [
+    {
+      "id": "stabile",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        0,
+        0.3
+      ],
+      "intent": "seduto in equilibrio, prima di lasciarsi andare indietro",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.pelvis",
+          "state": "ground_contact",
+          "max": 0.12
+        }
+      ]
+    },
+    {
+      "id": "rotolamento",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        0.3,
+        1
+      ],
+      "intent": "il bacino rotola indietro e la schiena arriva a terra un tratto per volta",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "after": [
+        "stabile"
+      ]
+    },
+    {
+      "id": "appoggio",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        1,
+        1.2
+      ],
+      "intent": "la schiena e a terra: e il tratto in cui il contatto col suolo si puo verificare",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.spine",
+          "state": "ground_contact",
+          "max": 0.13
+        }
+      ],
+      "after": [
+        "rotolamento"
+      ]
+    },
+    {
+      "id": "recupero",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        1.2,
+        1.7
+      ],
+      "intent": "il corpo torna seduto senza spingere con le mani",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "after": [
+        "appoggio"
+      ]
+    }
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "label": "Seduto, gambe distese davanti, schiena dritta, mani sulle cosce",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.09,
+            0
+          ],
+          "spine": [
+            0,
+            0.305,
+            0.023
+          ],
+          "neck": [
+            0,
+            0.648,
+            0.059
+          ],
+          "head": [
+            0,
+            0.745,
+            0.093
+          ],
+          "lShoulder": [
+            0.19,
+            0.54,
+            0.092
+          ],
+          "lElbow": [
+            0.268,
+            0.305,
+            0.133
+          ],
+          "lWrist": [
+            0.258,
+            0.297,
+            0.399
+          ],
+          "rShoulder": [
+            -0.19,
+            0.54,
+            0.092
+          ],
+          "rElbow": [
+            -0.268,
+            0.305,
+            0.133
+          ],
+          "rWrist": [
+            -0.258,
+            0.297,
+            0.399
+          ],
+          "lHip": [
+            0.109,
+            0.084,
+            0
+          ],
+          "lKnee": [
+            0.111,
+            0.229,
+            0.393
+          ],
+          "lAnkle": [
+            0.121,
+            0.071,
+            0.8
+          ],
+          "lToe": [
+            0.121,
+            0.008,
+            0.925
+          ],
+          "rHip": [
+            -0.109,
+            0.084,
+            0
+          ],
+          "rKnee": [
+            -0.111,
+            0.229,
+            0.393
+          ],
+          "rAnkle": [
+            -0.121,
+            0.071,
+            0.8
+          ],
+          "rToe": [
+            -0.121,
+            0.008,
+            0.925
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.3,
+      "label": "Il mento si raccoglie, le ginocchia si piegano e il bacino comincia a rotolare indietro",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.095,
+            0
+          ],
+          "spine": [
+            0,
+            0.307,
+            -0.045
+          ],
+          "neck": [
+            0,
+            0.643,
+            -0.117
+          ],
+          "head": [
+            0,
+            0.744,
+            -0.138
+          ],
+          "lShoulder": [
+            0.189,
+            0.552,
+            -0.052
+          ],
+          "lElbow": [
+            0.205,
+            0.308,
+            -0.109
+          ],
+          "lWrist": [
+            0.403,
+            0.162,
+            -0.007
+          ],
+          "rShoulder": [
+            -0.189,
+            0.552,
+            -0.052
+          ],
+          "rElbow": [
+            -0.205,
+            0.308,
+            -0.109
+          ],
+          "rWrist": [
+            -0.403,
+            0.162,
+            -0.007
+          ],
+          "lHip": [
+            0.109,
+            0.09,
+            0.002
+          ],
+          "lKnee": [
+            0.114,
+            0.415,
+            0.265
+          ],
+          "lAnkle": [
+            0.121,
+            0.111,
+            0.58
+          ],
+          "lToe": [
+            0.121,
+            0.048,
+            0.705
+          ],
+          "rHip": [
+            -0.109,
+            0.09,
+            0.002
+          ],
+          "rKnee": [
+            -0.114,
+            0.415,
+            0.265
+          ],
+          "rAnkle": [
+            -0.121,
+            0.111,
+            0.58
+          ],
+          "rToe": [
+            -0.121,
+            0.048,
+            0.705
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.5,
+      "label": "La zona lombare arriva a terra e le gambe si raccolgono",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.1,
+            0
+          ],
+          "spine": [
+            0,
+            0.279,
+            -0.121
+          ],
+          "neck": [
+            0,
+            0.565,
+            -0.314
+          ],
+          "head": [
+            0,
+            0.65,
+            -0.371
+          ],
+          "lShoulder": [
+            0.189,
+            0.504,
+            -0.219
+          ],
+          "lElbow": [
+            0.207,
+            0.258,
+            -0.172
+          ],
+          "lWrist": [
+            0.416,
+            0.165,
+            -0.034
+          ],
+          "rShoulder": [
+            -0.189,
+            0.504,
+            -0.219
+          ],
+          "rElbow": [
+            -0.207,
+            0.258,
+            -0.172
+          ],
+          "rWrist": [
+            -0.416,
+            0.165,
+            -0.034
+          ],
+          "lHip": [
+            0.109,
+            0.096,
+            0.004
+          ],
+          "lKnee": [
+            0.111,
+            0.507,
+            0.081
+          ],
+          "lAnkle": [
+            0.121,
+            0.231,
+            0.42
+          ],
+          "lToe": [
+            0.121,
+            0.168,
+            0.545
+          ],
+          "rHip": [
+            -0.109,
+            0.096,
+            0.004
+          ],
+          "rKnee": [
+            -0.111,
+            0.507,
+            0.081
+          ],
+          "rAnkle": [
+            -0.121,
+            0.231,
+            0.42
+          ],
+          "rToe": [
+            -0.121,
+            0.168,
+            0.545
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.7,
+      "label": "Il dorso scorre a terra, le gambe salgono",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.095,
+            0
+          ],
+          "spine": [
+            0,
+            0.216,
+            -0.179
+          ],
+          "neck": [
+            0,
+            0.409,
+            -0.465
+          ],
+          "head": [
+            0,
+            0.466,
+            -0.55
+          ],
+          "lShoulder": [
+            0.19,
+            0.387,
+            -0.354
+          ],
+          "lElbow": [
+            0.216,
+            0.181,
+            -0.214
+          ],
+          "lWrist": [
+            0.422,
+            0.137,
+            -0.05
+          ],
+          "rShoulder": [
+            -0.19,
+            0.387,
+            -0.354
+          ],
+          "rElbow": [
+            -0.216,
+            0.181,
+            -0.214
+          ],
+          "rWrist": [
+            -0.422,
+            0.137,
+            -0.05
+          ],
+          "lHip": [
+            0.109,
+            0.092,
+            0.005
+          ],
+          "lKnee": [
+            0.104,
+            0.49,
+            -0.126
+          ],
+          "lAnkle": [
+            0.121,
+            0.391,
+            0.3
+          ],
+          "lToe": [
+            0.121,
+            0.328,
+            0.425
+          ],
+          "rHip": [
+            -0.109,
+            0.092,
+            0.005
+          ],
+          "rKnee": [
+            -0.104,
+            0.49,
+            -0.126
+          ],
+          "rAnkle": [
+            -0.121,
+            0.391,
+            0.3
+          ],
+          "rToe": [
+            -0.121,
+            0.328,
+            0.425
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 0.86,
+      "label": "Arrivano le spalle, le gambe sono quasi sopra il bacino",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.1,
+            0
+          ],
+          "spine": [
+            0,
+            0.156,
+            -0.209
+          ],
+          "neck": [
+            0,
+            0.245,
+            -0.542
+          ],
+          "head": [
+            0,
+            0.272,
+            -0.641
+          ],
+          "lShoulder": [
+            0.191,
+            0.261,
+            -0.429
+          ],
+          "lElbow": [
+            0.223,
+            0.112,
+            -0.23
+          ],
+          "lWrist": [
+            0.417,
+            0.118,
+            -0.047
+          ],
+          "rShoulder": [
+            -0.191,
+            0.261,
+            -0.429
+          ],
+          "rElbow": [
+            -0.223,
+            0.112,
+            -0.23
+          ],
+          "rWrist": [
+            -0.417,
+            0.118,
+            -0.047
+          ],
+          "lHip": [
+            0.109,
+            0.099,
+            0.005
+          ],
+          "lKnee": [
+            0.097,
+            0.456,
+            -0.213
+          ],
+          "lAnkle": [
+            0.121,
+            0.511,
+            0.22
+          ],
+          "lToe": [
+            0.121,
+            0.448,
+            0.345
+          ],
+          "rHip": [
+            -0.109,
+            0.099,
+            0.005
+          ],
+          "rKnee": [
+            -0.097,
+            0.456,
+            -0.213
+          ],
+          "rAnkle": [
+            -0.121,
+            0.511,
+            0.22
+          ],
+          "rToe": [
+            -0.121,
+            0.448,
+            0.345
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1,
+      "label": "Schiena a terra, gambe raccolte in alto, braccia lungo i fianchi",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.105,
+            0
+          ],
+          "spine": [
+            0,
+            0.105,
+            -0.216
+          ],
+          "neck": [
+            0,
+            0.105,
+            -0.561
+          ],
+          "head": [
+            0,
+            0.105,
+            -0.664
+          ],
+          "lShoulder": [
+            0.192,
+            0.15,
+            -0.455
+          ],
+          "lElbow": [
+            0.223,
+            0.048,
+            -0.228
+          ],
+          "lWrist": [
+            0.404,
+            0.11,
+            -0.042
+          ],
+          "rShoulder": [
+            -0.192,
+            0.15,
+            -0.455
+          ],
+          "rElbow": [
+            -0.223,
+            0.048,
+            -0.228
+          ],
+          "rWrist": [
+            -0.404,
+            0.11,
+            -0.042
+          ],
+          "lHip": [
+            0.109,
+            0.105,
+            0.006
+          ],
+          "lKnee": [
+            0.09,
+            0.433,
+            -0.253
+          ],
+          "lAnkle": [
+            0.121,
+            0.571,
+            0.16
+          ],
+          "lToe": [
+            0.121,
+            0.508,
+            0.285
+          ],
+          "rHip": [
+            -0.109,
+            0.105,
+            0.006
+          ],
+          "rKnee": [
+            -0.09,
+            0.433,
+            -0.253
+          ],
+          "rAnkle": [
+            -0.121,
+            0.571,
+            0.16
+          ],
+          "rToe": [
+            -0.121,
+            0.508,
+            0.285
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.2,
+      "label": "Ancora disteso: le gambe scendono e il corpo si prepara a richiudersi",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.105,
+            0
+          ],
+          "spine": [
+            0,
+            0.105,
+            -0.216
+          ],
+          "neck": [
+            0,
+            0.105,
+            -0.561
+          ],
+          "head": [
+            0,
+            0.105,
+            -0.664
+          ],
+          "lShoulder": [
+            0.192,
+            0.15,
+            -0.455
+          ],
+          "lElbow": [
+            0.223,
+            0.048,
+            -0.228
+          ],
+          "lWrist": [
+            0.404,
+            0.11,
+            -0.042
+          ],
+          "rShoulder": [
+            -0.192,
+            0.15,
+            -0.455
+          ],
+          "rElbow": [
+            -0.223,
+            0.048,
+            -0.228
+          ],
+          "rWrist": [
+            -0.404,
+            0.11,
+            -0.042
+          ],
+          "lHip": [
+            0.109,
+            0.105,
+            0.006
+          ],
+          "lKnee": [
+            0.104,
+            0.502,
+            -0.127
+          ],
+          "lAnkle": [
+            0.121,
+            0.412,
+            0.3
+          ],
+          "lToe": [
+            0.121,
+            0.348,
+            0.425
+          ],
+          "rHip": [
+            -0.109,
+            0.105,
+            0.006
+          ],
+          "rKnee": [
+            -0.104,
+            0.502,
+            -0.127
+          ],
+          "rAnkle": [
+            -0.121,
+            0.412,
+            0.3
+          ],
+          "rToe": [
+            -0.121,
+            0.348,
+            0.425
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.45,
+      "label": "Il corpo torna sul bacino, le gambe ancora piegate",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.1,
+            0
+          ],
+          "spine": [
+            0,
+            0.314,
+            -0.03
+          ],
+          "neck": [
+            0,
+            0.655,
+            -0.078
+          ],
+          "head": [
+            0,
+            0.757,
+            -0.092
+          ],
+          "lShoulder": [
+            0.189,
+            0.56,
+            -0.02
+          ],
+          "lElbow": [
+            0.205,
+            0.321,
+            -0.094
+          ],
+          "lWrist": [
+            0.402,
+            0.167,
+            -0.002
+          ],
+          "rShoulder": [
+            -0.189,
+            0.56,
+            -0.02
+          ],
+          "rElbow": [
+            -0.205,
+            0.321,
+            -0.094
+          ],
+          "rWrist": [
+            -0.402,
+            0.167,
+            -0.002
+          ],
+          "lHip": [
+            0.109,
+            0.095,
+            0.002
+          ],
+          "lKnee": [
+            0.114,
+            0.458,
+            0.209
+          ],
+          "lAnkle": [
+            0.121,
+            0.131,
+            0.5
+          ],
+          "lToe": [
+            0.121,
+            0.068,
+            0.625
+          ],
+          "rHip": [
+            -0.109,
+            0.095,
+            0.002
+          ],
+          "rKnee": [
+            -0.114,
+            0.458,
+            0.209
+          ],
+          "rAnkle": [
+            -0.121,
+            0.131,
+            0.5
+          ],
+          "rToe": [
+            -0.121,
+            0.068,
+            0.625
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    },
+    {
+      "t": 1.7,
+      "label": "Seduto come all'inizio, senza avere spinto con le mani",
+      "tori": {
+        "joints": {
+          "pelvis": [
+            0,
+            0.09,
+            0
+          ],
+          "spine": [
+            0,
+            0.305,
+            0.023
+          ],
+          "neck": [
+            0,
+            0.648,
+            0.059
+          ],
+          "head": [
+            0,
+            0.745,
+            0.093
+          ],
+          "lShoulder": [
+            0.19,
+            0.54,
+            0.092
+          ],
+          "lElbow": [
+            0.268,
+            0.305,
+            0.133
+          ],
+          "lWrist": [
+            0.258,
+            0.297,
+            0.399
+          ],
+          "rShoulder": [
+            -0.19,
+            0.54,
+            0.092
+          ],
+          "rElbow": [
+            -0.268,
+            0.305,
+            0.133
+          ],
+          "rWrist": [
+            -0.258,
+            0.297,
+            0.399
+          ],
+          "lHip": [
+            0.109,
+            0.084,
+            0
+          ],
+          "lKnee": [
+            0.111,
+            0.229,
+            0.393
+          ],
+          "lAnkle": [
+            0.121,
+            0.071,
+            0.8
+          ],
+          "lToe": [
+            0.121,
+            0.008,
+            0.925
+          ],
+          "rHip": [
+            -0.109,
+            0.084,
+            0
+          ],
+          "rKnee": [
+            -0.111,
+            0.229,
+            0.393
+          ],
+          "rAnkle": [
+            -0.121,
+            0.071,
+            0.8
+          ],
+          "rToe": [
+            -0.121,
+            0.008,
+            0.925
+          ]
+        },
+        "hands": {
+          "l": "open",
+          "r": "open"
+        }
+      },
+      "contacts": []
+    }
+  ],
+  "camera": [
+    3,
+    1.6,
+    3
+  ]
+}

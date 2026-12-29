@@ -1,0 +1,715 @@
+{
+  "schemaVersion": 1,
+  "id": "ushiro-ukemi",
+  "kind": "move",
+  "variant": null,
+  "status": "draft",
+  "title": "Ushiro Ukemi (da seduto)",
+  "note": "BOZZA INVENTATA, generata da web/scripts/authoring/ukemi.mjs: nessuna fonte, ne' video ne' lezione (evidence: authored_demo). E' il primo gradino della progressione, da seduto: niente volo, niente battuta dell'avambraccio (le braccia accompagnano), niente rotolamento sopra la spalla. Le altezze da terra vengono dai raggi delle capsule del corpo (src/rig/collision.js), il bacino si inclina con `pelvisTilt`. Una caduta sbagliata puo' far male a chi la imita: va rivista con l'istruttore prima di essere mostrata come esempio, e corretta nell'editor (?edit=1).",
+  "actors": [
+    "tori"
+  ],
+  "phases": [
+    {
+      "id": "stabile",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        0,
+        0.3
+      ],
+      "intent": "seduto in equilibrio, prima di lasciarsi andare indietro",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.pelvis",
+          "state": "ground_contact",
+          "max": 0.12
+        }
+      ]
+    },
+    {
+      "id": "rotolamento",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        0.3,
+        1
+      ],
+      "intent": "il bacino rotola indietro e la schiena arriva a terra un tratto per volta",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "after": [
+        "stabile"
+      ]
+    },
+    {
+      "id": "appoggio",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        1,
+        1.2
+      ],
+      "intent": "la schiena e a terra: e il tratto in cui il contatto col suolo si puo verificare",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "contact": [
+        {
+          "a": "tori.spine",
+          "state": "ground_contact",
+          "max": 0.13
+        }
+      ],
+      "after": [
+        "rotolamento"
+      ]
+    },
+    {
+      "id": "recupero",
+      "actors": [
+        "tori"
+      ],
+      "time": [
+        1.2,
+        1.7
+      ],
+      "intent": "il corpo torna seduto senza spingere con le mani",
+      "evidence": {
+        "level": "authored_demo"
+      },
+      "noPenetration": true,
+      "after": [
+        "appoggio"
+      ]
+    }
+  ],
+  "keyframes": [
+    {
+      "t": 0,
+      "id": "start",
+      "label": "Seduto, gambe distese davanti, schiena dritta, mani sulle cosce",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.09,
+        "pelvisTilt": [
+          0,
+          0
+        ],
+        "lean": [
+          6,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.8,
+            0,
+            0
+          ],
+          "l": [
+            0.12,
+            0.8,
+            0,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.6,
+            1
+          ],
+          "l": [
+            0,
+            0.6,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.26,
+            0.3,
+            0.4
+          ],
+          "l": [
+            0.26,
+            0.3,
+            0.4
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        }
+      }
+    },
+    {
+      "t": 0.3,
+      "id": "indietro",
+      "label": "Il mento si raccoglie, le ginocchia si piegano e il bacino comincia a rotolare indietro",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.095,
+        "pelvisTilt": [
+          -20,
+          0
+        ],
+        "lean": [
+          8,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.58,
+            0.04,
+            0
+          ],
+          "l": [
+            0.12,
+            0.58,
+            0.04,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            1,
+            0
+          ],
+          "l": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.406,
+            0.166,
+            -0.007
+          ],
+          "l": [
+            0.406,
+            0.166,
+            -0.007
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        },
+        "head": [
+          0,
+          0.978,
+          -0.208
+        ]
+      }
+    },
+    {
+      "t": 0.5,
+      "id": "lombare",
+      "label": "La zona lombare arriva a terra e le gambe si raccolgono",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.1,
+        "pelvisTilt": [
+          -42,
+          0
+        ],
+        "lean": [
+          8,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.42,
+            0.16,
+            0
+          ],
+          "l": [
+            0.12,
+            0.42,
+            0.16,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            1,
+            0
+          ],
+          "l": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.419,
+            0.169,
+            -0.036
+          ],
+          "l": [
+            0.419,
+            0.169,
+            -0.036
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        },
+        "head": [
+          0,
+          0.829,
+          -0.559
+        ]
+      }
+    },
+    {
+      "t": 0.7,
+      "id": "schiena",
+      "label": "Il dorso scorre a terra, le gambe salgono",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.095,
+        "pelvisTilt": [
+          -62,
+          0
+        ],
+        "lean": [
+          6,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.3,
+            0.32,
+            0
+          ],
+          "l": [
+            0.12,
+            0.3,
+            0.32,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            1,
+            0
+          ],
+          "l": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.424,
+            0.139,
+            -0.052
+          ],
+          "l": [
+            0.424,
+            0.139,
+            -0.052
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        },
+        "head": [
+          0,
+          0.559,
+          -0.829
+        ]
+      }
+    },
+    {
+      "t": 0.86,
+      "id": "spalle",
+      "label": "Arrivano le spalle, le gambe sono quasi sopra il bacino",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.1,
+        "pelvisTilt": [
+          -78,
+          0
+        ],
+        "lean": [
+          3,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.22,
+            0.44,
+            0
+          ],
+          "l": [
+            0.12,
+            0.22,
+            0.44,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            1,
+            0
+          ],
+          "l": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.418,
+            0.119,
+            -0.048
+          ],
+          "l": [
+            0.418,
+            0.119,
+            -0.048
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        },
+        "head": [
+          0,
+          0.259,
+          -0.966
+        ]
+      }
+    },
+    {
+      "t": 1,
+      "id": "fondo",
+      "label": "Schiena a terra, gambe raccolte in alto, braccia lungo i fianchi",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.105,
+        "pelvisTilt": [
+          -90,
+          0
+        ],
+        "lean": [
+          0,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.16,
+            0.5,
+            0
+          ],
+          "l": [
+            0.12,
+            0.16,
+            0.5,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            1,
+            0
+          ],
+          "l": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.404,
+            0.11,
+            -0.042
+          ],
+          "l": [
+            0.404,
+            0.11,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        },
+        "head": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "t": 1.2,
+      "id": "risale",
+      "label": "Ancora disteso: le gambe scendono e il corpo si prepara a richiudersi",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.105,
+        "pelvisTilt": [
+          -90,
+          0
+        ],
+        "lean": [
+          0,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.3,
+            0.34,
+            0
+          ],
+          "l": [
+            0.12,
+            0.3,
+            0.34,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            1,
+            0
+          ],
+          "l": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.404,
+            0.11,
+            -0.042
+          ],
+          "l": [
+            0.404,
+            0.11,
+            -0.042
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        },
+        "head": [
+          0,
+          0,
+          -1
+        ]
+      }
+    },
+    {
+      "t": 1.45,
+      "id": "seduto",
+      "label": "Il corpo torna sul bacino, le gambe ancora piegate",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.1,
+        "pelvisTilt": [
+          -18,
+          0
+        ],
+        "lean": [
+          10,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.5,
+            0.06,
+            0
+          ],
+          "l": [
+            0.12,
+            0.5,
+            0.06,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            1,
+            0
+          ],
+          "l": [
+            0,
+            1,
+            0
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.406,
+            0.172,
+            -0.002
+          ],
+          "l": [
+            0.406,
+            0.172,
+            -0.002
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        },
+        "head": [
+          0,
+          0.99,
+          -0.139
+        ]
+      }
+    },
+    {
+      "t": 1.7,
+      "id": "end",
+      "label": "Seduto come all'inizio, senza avere spinto con le mani",
+      "tori": {
+        "root": [
+          0,
+          0
+        ],
+        "yaw": 0,
+        "hip": 0.09,
+        "pelvisTilt": [
+          0,
+          0
+        ],
+        "lean": [
+          6,
+          0
+        ],
+        "twist": 0,
+        "feet": {
+          "r": [
+            -0.12,
+            0.8,
+            0,
+            0
+          ],
+          "l": [
+            0.12,
+            0.8,
+            0,
+            0
+          ]
+        },
+        "knee": {
+          "r": [
+            0,
+            0.6,
+            1
+          ],
+          "l": [
+            0,
+            0.6,
+            1
+          ]
+        },
+        "hands": {
+          "r": [
+            -0.26,
+            0.3,
+            0.4
+          ],
+          "l": [
+            0.26,
+            0.3,
+            0.4
+          ]
+        },
+        "hand": {
+          "r": "open",
+          "l": "open"
+        }
+      }
+    }
+  ],
+  "camera": [
+    3,
+    1.6,
+    3
+  ]
+}
