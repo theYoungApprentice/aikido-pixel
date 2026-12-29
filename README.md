@@ -111,6 +111,14 @@ non una copia rifatta a occhio (un test lo verifica). Non e' una voce del progra
 tassonomia la genera `tools/build_taxonomy.py` dal `criteria.txt` del dojo, non noi: quindi l'irimi compare
 nel viewer fra le **varianti** e non fra i movimenti. Serve come pezzo da innestare nelle tecniche.
 
+Dal 29 dicembre c'e' anche la prima **caduta**: `ushiro-ukemi` da seduto, generata da
+`web/scripts/authoring/ukemi.mjs`. E' una voce del programma (5° kyu, con `mae-ukemi` che manca ancora), ed
+e' il primo gradino di una progressione che sale per altezza di partenza: da seduto, accosciato, in
+ginocchio, in piedi, proiettato. Da seduto e' l'unico gradino che non chiede nessuno dei pezzi mancanti —
+niente volo, niente battuta dell'avambraccio, niente rotolamento sopra la spalla — e per contro e' anche
+l'unica parte del programma che si potrebbe **riprendere da soli**, senza partner e senza due corpi che si
+coprono a vicenda. Dettagli e limiti: "La caduta (ukemi)" qui sotto.
+
 Isolarlo lo ha messo alla prova, e un difetto e' saltato fuori: l'entrata avanza di **51,4 cm** con il
 piede dietro dichiarato piantato, ma la gamba e' lunga 85,6 cm e all'arrivo anca-caviglia misura 85,5 — al
 limite — quindi il solutore **alza la caviglia a 20,2 cm** invece dei 7,1 di quando si sta in piedi. Il
@@ -601,6 +609,35 @@ Il bacino **non è il baricentro** (per il baricentro servirebbero le masse dei 
 nel codice si chiama bacino. I sottotipi del catalogo (`rolled`, `breakfall`, `cushioned`, `buffered` per
 mae/yoko/ushiro ukemi) restano nomi: `needs_reference` finché non c'è una reference.
 
+#### `pelvisTilt`: senza, una caduta non si può nemmeno scrivere
+
+Il bacino nasceva dal solo yaw, quindi girava e basta: con `lean` si coricava il **busto** sopra un bacino
+che restava orizzontale. Misurato allora, con il busto a 90° dalla verticale il dislivello fra le due anche
+era ancora **0,0 cm in ogni posa**, e le braccia lasciate libere finivano **42,9 cm sotto il tatami** (pendono
+per gravità, e con il corpo orizzontale la gravità punta nel pavimento). Ora `pelvisTilt: [avanti, lato]`
+inclina la terna del bacino, e anche, busto e polo del ginocchio la seguono; `lean` resta relativo al bacino,
+così una spec senza il campo compila identica (verificato sui 18 giunti e con `build:poses --check`).
+
+Da sapere per chi scrive una caduta, perché è controintuitivo: il **pitch lascia le anche alla stessa quota**,
+dato che ruota attorno all'asse laterale, che è l'asse di rotazione stesso — ed è anatomicamente giusto. Il
+dislivello lo dà il **roll**: 10,9 cm con 30°. Quindi mae e ushiro ukemi vogliono il pitch, yoko ukemi il roll.
+
+Due cose non sono codice ma disciplina di authoring, e si pagano subito: le **braccia** vanno scritte sempre
+(lasciate libere finiscono nel pavimento), e braccia e testa vanno date **relative al corpo**, non al mondo —
+dandole nel mondo restano puntate dove guarda il tatami mentre il corpo rotola, e nel primo tentativo
+sembravano protese in avanti a spingere.
+
+#### Quello che manca ancora, misurato
+
+| pezzo | perché serve | dove si vede |
+|---|---|---|
+| colonna articolata | il rotolamento **è** la schiena che si arrotonda, e fra bacino e collo c'è un giunto solo: il tronco resta un'asse. È il tetto dell'animazione, e nessuna correzione di posa lo aggira | `ushiro-ukemi`, t=0,7-1,0 |
+| contatto per superfici | oggi si può dire «il punto `spine` sta a 10,5 cm da terra», non «la schiena appoggia». Senza, la battuta dell'avambraccio non è dichiarabile | tutte le cadute battute |
+| masse vere | le inerzie dell'URDF sono segnaposto (`mass=1`, inerzia 0,01 uguale per ogni link, `solver/make-urdf.mjs`): nessuno dei due motori può simulare una fase di volo | ogni caduta dall'alto |
+| `relaxLeg` in caduta | ricostruisce la gamba fra due keyframe col modello «il piede gira attorno alla verticale», vero in piedi e **non** in una gamba in aria: sposta la punta fino a 21,6 cm. Da rivedere quando la caduta si fa sul serio | sezione 17 di `problemi_e_soluzioni.md` |
+| sagoma del piede | serve all'equilibrio, cioè alle tappe `stable` e `balance_lost` | già nei prossimi passi |
+
+
 Quello che il pavimento ha fatto emergere subito: **nessuno guardava il tatami**. `noPenetration` confronta i
 corpi fra loro, non il corpo col suolo. Misurandolo (`floorDips`): nella caduta dell'ikkyo le ginocchia di uke
 passano **11,9 cm sotto il pavimento** a t=4,9, le punte dei piedi 6,4 cm, e nei perni di quattro tai sabaki su
@@ -840,10 +877,16 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
 
 - Task 1–4 completati; corpo e mani rifatti su modello riggato (MPFB) dopo la revisione dell'istruttore.
 - **Copertura**, due conteggi separati (`python3 tools/validate.py`): 89 voci del programma d'esame
-  (**dal 6° kyu al 4° dan**) trascritte nel catalogo, 6 su 61 animabili hanno un file di pose, 0 riviste
+  (**dal 6° kyu al 4° dan**) trascritte nel catalogo, 7 su 61 animabili hanno un file di pose, 0 riviste
   dall'istruttore. Un catalogo pieno non è un repertorio animato, e un file di pose non è un movimento
   corretto.
 - Cinque movimenti base (tai sabaki del 6° kyu) a soggetto singolo, bozze da rivedere: vedi "Movimenti base".
+- **La prima caduta**: `ushiro-ukemi` da seduto (5° kyu, 9 keyframe, 4 fasi), con `pelvisTilt` aggiunto al
+  builder perché senza, il bacino non si inclinava e una caduta non era scrivibile. È `authored_demo`, cioè
+  **inventata**: nessuna fonte, né video né lezione. Per una tecnica una bozza insegna male, per una caduta
+  può far male a chi la imita, quindi va rivista con l'istruttore prima di essere mostrata come esempio.
+  Guardandola: il tronco resta un'asse (un giunto solo fra bacino e collo), la testa non legge il mento
+  raccolto. Vedi "La caduta (ukemi)".
 - Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 27 keyframe, di cui 9
   principali, con fasi e regole) e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni
   dell'istruttore, da rivedere.
@@ -874,7 +917,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   rimando). GitHub Pages serve solo la pagina di presentazione e il suo bottone porta a
   <https://aikido-pixel.pages.dev/>; quella copia era ferma al suo ultimo build e dava per vivo del codice
   vecchio.
-- `npm test`: **193 test su 197 passano**. I 4 rossi sono in `src/rig/phases.test.js`, ognuno preceduto da un
+- `npm test`: **197 test su 201 passano**. I 4 rossi sono in `src/rig/phases.test.js`, ognuno preceduto da un
   commento `ROSSO ATTESO` che dice su quale domanda è fermo: tre aspettano una risposta dell'istruttore (il
   braccio che si alza nell'uscita, il piede interno che nel giro ruota o no, i 30 gradi di rotazione del gomito
   di uke), il quarto è il test di chiusura della tecnica e diventa verde quando spariscono le 14 violazioni.
