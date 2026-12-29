@@ -870,3 +870,36 @@ se ne accorge finche' non lo legge un estraneo.
 La cosa imparata: **un testo dell'interfaccia che nomina un pezzo di piano e' una scadenza non dichiarata.**
 Il piano cambia, il testo resta. Se un avviso deve nominare qualcosa, che nomini una cosa che l'utente puo'
 vedere — una voce del programma, un comando, un file — non un numero di task.
+
+## 19. La pipeline che mentiva per omissione, e il primo caso che ha trovato
+
+Il rischio era gia' scritto in questo diario (sezione 2, e poi la tabella della 11): quando una regola e'
+violata `build:poses` **non riscrive** il file delle pose — e' voluto, perche' i bersagli del risolutore si
+esportano da quel file — quindi `data/poses` puo' restare indietro rispetto alla sua spec **in silenzio**.
+Chi apre il viewer senza compilare con `--force` vede una versione precedente e non ha modo di accorgersene.
+
+Era scritto e basta. Ora c'e' un modo per chiederlo:
+
+    npm run build:poses -- --check
+
+Non scrive niente: ricompila tutto in memoria e confronta con quello che c'e' su disco. Niente impronte
+dentro i file, niente formato nuovo, niente da toccare in `data/`.
+
+Alla prima esecuzione ha trovato subito un caso vero, ed era proprio l'ikkyo:
+
+    INDIETRO tachi.katate-dori-ai-hanmi.ikkyo: ... non e' quello che la spec produce oggi
+    (la spec ha 14 violazioni: senza --force non viene riscritto)
+
+Misurata la differenza prima di toccare niente: **geometria identica, scarto massimo 0,000 mm**, e una
+sola riga di testo diversa — l'etichetta del primo keyframe, che la spec aveva aggiornato da «destra avanti
+di taglio» a «destra avanti aperta» e che il file non aveva mai ricevuto. Innocua, ma e' esattamente la
+forma del difetto temuto: la spec dice una cosa, il viewer ne mostra un'altra, e nessuno lo sa. Allineata
+con `--force`; ora il controllo dice «8 allineati, 0 indietro».
+
+Due cose imparate:
+
+- **Un rischio documentato non e' un rischio gestito.** Stava scritto in due posti da settimane. Finche' non
+  c'e' stato un comando che rispondesse «si'» o «no», nessuno ha potuto sapere se fosse successo.
+- **Il confronto migliore e' rifare il lavoro e guardare il risultato**, non registrare un'impronta di
+  quando lo si e' fatto. L'impronta sarebbe stata un secondo dato da tenere allineato — cioe' lo stesso
+  difetto un piano piu' in la'.

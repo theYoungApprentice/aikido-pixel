@@ -755,6 +755,9 @@ python3 tools/build_taxonomy.py          # rigenera data/taxonomy.json dalla cop
 python3 tools/build_taxonomy.py --criteria ../my-dojo/criteria.txt \
                                 --glossary ../my-dojo/docs/glossario_aikido.json
 python3 tools/validate.py [--strict]     # validazione + i due conteggi di copertura (catalogo / animazioni)
+# `validate.py` elenca per nome le voci SENZA glossario (oggi 13 su 37: morote-dori, chudan-tsuki,
+# nikkyo, irimi-tenkan, ...). Si aggiungono nel glossario del DOJO e si rigenera: inventarle qui
+# vorrebbe dire scrivere a nome dell'istruttore, e alla prima rigenerazione sparirebbero comunque.
 python3 -m unittest discover -s tools
 
 # Corpi (solo se si cambiano i fisici)
@@ -768,6 +771,8 @@ npm test                                 # unit test (scheletro, schema, prese, 
 node scripts/authoring/ikkyo-omote.mjs   # rigenera la spec di ikkyo omote
 node scripts/authoring/tai-sabaki.mjs   # rigenera le spec dei cinque tai sabaki (un attore solo)
 npm run build:poses                      # compila le spec (avvisa su portata, prese, piedi piantati, gambe incrociate, tatami)
+npm run build:poses -- --check           # non scrive: dice se data/poses e' allineato alle spec
+npm run build:poses -- --force           # scrive anche con violazioni (il codice di uscita resta 1)
 npm run check:pixel                      # verifica palette + snapshot con Chromium headless
 npm run check:editor                     # verifica l'editor manuale delle pose (?edit=1) in Chromium headless
 npm run check:pubblicato                 # verifica il sito COSTRUITO (dist + Function) con wrangler e un browser vero

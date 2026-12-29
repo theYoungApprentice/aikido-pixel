@@ -127,8 +127,12 @@ const rules = (a) => checkInvariants(a).map((v) => `${v.phase ?? 'globale'}/${v.
 const messages = (a, phase) => checkInvariants(a).filter((v) => v.phase === phase).map((v) => v.message.replace(/^t=[\d.]+: /, ''));
 
 // Ogni checkInvariants campiona tutta la tecnica (compenetrazioni ogni 0,02 s): i test che lo chiamano piu'
-// volte superano i 5 s di default.
-describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
+// volte superano i 5 s di default. Il budget e' largo apposta: il piu' pesante («la destra di tori non
+// afferra mai») carica la tecnica quattro volte e misurato da solo costa 27-49 s a seconda di quanto e'
+// occupata la macchina. Con 60 s sforava quando `npm test` girava tutto insieme, e un test che fallisce per
+// il carico invece che per il codice fa ballare il conteggio dei rossi: e' gia' successo con «un giunto
+// sotto il pavimento», che aveva il default di 5 s e ne voleva 2,3.
+describe('ikkyo kihon: fasi e regole', { timeout: 180000 }, () => {
   // ROSSO ATTESO: e' il test di chiusura della tecnica, non una domanda a se'. Diventa verde quando le 14
   // violazioni spariscono, cioe' quando l'ultimo terzo (irimi, caduta, osae) viene rifatto sulla geometria
   // nuova. Finche' e' rosso, l'elenco di quello che viola sta in refs/problemi_e_soluzioni.md.
@@ -442,7 +446,7 @@ describe('limbTwistDeg', () => {
 // mette 2,3 s. Col default di vitest (5 s, qui non alzato in vite.config.js) passava da solo e andava in
 // timeout quando girava insieme agli altri, cioe' con i worker in parallelo a contendersi la macchina: il
 // conteggio dei rossi di `npm test` ballava fra 6 e 7 senza che niente fosse cambiato nel codice.
-describe('tatami ed equilibrio', { timeout: 60000 }, () => {
+describe('tatami ed equilibrio', { timeout: 180000 }, () => {
   it('un giunto sotto il pavimento viene trovato, e dove la fase dichiara noPenetration e\' una violazione', () => {
     const a = base([ph('a', [0, 1], { noPenetration: true }), ph('b', [1, 3])]);
     expect(floorDips(a, 'uke')).toEqual([]);

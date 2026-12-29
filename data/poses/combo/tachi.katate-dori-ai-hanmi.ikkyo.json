@@ -708,7 +708,7 @@
   "keyframes": [
     {
       "t": 0,
-      "label": "Ma-ai: tori in guardia (ai-hanmi), destra avanti di taglio, sinistra davanti al centro",
+      "label": "Ma-ai: tori in guardia (ai-hanmi), destra avanti aperta, sinistra davanti al centro",
       "tori": {
         "joints": {
           "pelvis": [

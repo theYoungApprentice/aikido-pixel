@@ -51,11 +51,12 @@ Le durate sono misurate su questa macchina, non stimate.
 | comando (da `web/`) | cosa fa | quanto |
 |---|---|---|
 | `npx vite` | server di sviluppo: viewer su `/`, editor con `?edit=1`, API di authoring inclusa | — |
-| `npm test` | 197 test unitari | **~2,5 min**, 4 rossi **noti** (vedi sotto) |
+| `npm test` | 197 test unitari | **2,5-5 min** secondo il carico, 4 rossi **noti** (vedi sotto) |
 | `npm run check:editor` | 145 controlli dell'editor e del viewer in Chromium headless | **~2,5 min** |
 | `npm run check:pixel` | palette + snapshot del rendering; `--update` per rigenerarli | ~1 min |
 | `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 11 controlli | ~2 min |
 | `npm run build:poses` | compila le spec in `data/poses/` (avvisi di geometria) | minuti |
+| `npm run build:poses -- --check` | **non scrive niente**: dice se le pose sono allineate alle spec | minuti |
 | `npm run export:r2` | riporta in `data/` quello che si corregge dal sito pubblicato | secondi |
 | `npm run shots:site` | rifà le immagini di `docs/img` | ~1 min |
 | `solver/.venv/bin/python solver/fit_trajectory.py` | risolve la traiettoria | **oltre 15 min** |
@@ -71,6 +72,11 @@ stati riscritti ricavando i keyframe dalle fasi invece che per tempo.
 **Nei test non si scrivono tempi di keyframe a mano.** `phases.test.js` ha `framesIn(a, fase)` e
 `frameAt(a, fase, 0|1)`: un tempo scritto a mano smette di esistere appena cambia la temporizzazione, e il
 test muore con un `TypeError` che non dice niente sulla tecnica.
+
+**I test pesanti di `phases.test.js` hanno un budget di 180 s, e serve.** Il più pesante costa 27-49 s da
+solo a seconda del carico della macchina; con 60 s sforava quando `npm test` girava tutto insieme. Un test
+che fallisce per il carico invece che per il codice fa ballare il conteggio dei rossi, ed è costato due
+diagnosi sbagliate.
 
 ## Come si lavora qui
 
@@ -96,7 +102,9 @@ Non è stile: ognuna di queste regole è stata pagata con tempo perso, e la lezi
 7. **L'editor scrive la spec, non le pose.** Le correzioni a mano finiscono in
    `data/authoring/<tipo>/<id>.edits.json` e `build:poses` le applica sopra la spec generata. Fasi,
    regole e invarianti stanno nei **generatori** (`web/scripts/authoring/`), non nell'editor: sono
-   dichiarazioni sulla tecnica, non posizioni.
+   dichiarazioni sulla tecnica, non posizioni. E `data/poses` **può restare indietro rispetto alla spec**,
+   perché con una regola violata `build:poses` non riscrive: per sapere se è successo,
+   `npm run build:poses -- --check`.
 8. **Il commit dice il perché e i numeri.** Non «sistemato il layout», ma che cosa non andava, come lo
    si è misurato e quanto è cambiato. I messaggi di questo repository sono lunghi apposta: sono il
    registro di quello che si è capito.
