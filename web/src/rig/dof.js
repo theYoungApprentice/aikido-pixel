@@ -286,9 +286,14 @@ const leg = (side) => [
     zero: 'ginocchio che flette all\'indietro con la coscia in basso',
     sign: '+ = rotazione esterna',
     observable: 'giunti',
-    limit: null,
-    check: '-',
-    note: 'Osservabile come la torsione dell\'omero, ma oggi NON controllata: nessun limite verificato (refs/lacune.md).',
+    limit: LEG_SOFT_LIMITS.hipRot,
+    check: 'audit-joints, build:poses (avviso)',
+    note: 'Questa riga diceva «nessun limite, NON controllata» mentre `legExceedances` cicla su tutto '
+      + 'LEG_SOFT_LIMITS, hipRot compresa, e la segnalava davvero: due testi che si descrivono a vicenda e '
+      + 'nessuno che li confronti. Misurata prima di sceglere quale avesse ragione: la guardia canonica '
+      + 'segna 7 e 44 gradi, i sette movimenti base stanno dentro in tutte le 62 misure, e fuori ci va 1 '
+      + 'keyframe su 108 nell\'ikkyo (83 gradi). La soglia non grida sulle pose normali, quindi il limite '
+      + 'resta e la tabella si corregge. Soglia = massimo osservato (Roaas 1982), come le altre tre.',
   },
   {
     id: `${side}.kneeFlex`,

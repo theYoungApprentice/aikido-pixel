@@ -775,7 +775,8 @@ vengono i range in `refs/limiti_modelli.csv`, non dichiara una licenza.
 | Braccio (gomito, omero, polso, pronosupinazione) | `ARM_LIMITS` in `arm.js` | **stime nostre**, senza fonte primaria | errore |
 | Gamba (anca flessione/abduzione, ginocchio, caviglia) | `limits.js` | massimi osservati in Roaas & Andersson 1982 (passivi, uomini 30–40 anni), `refs/limiti.csv` | **avviso**, non errore |
 | Gamba, **nei keyframe**: anca (flessione, abduzione, rotazione) e ginocchio | `limits.js`, dentro `build:poses` | come sopra | **avviso in compilazione** |
-| Rotazione dell'anca, inversione della caviglia, colonna, collo, dita | **nessuno** | non ricavabili dalle sole posizioni (torsioni) o senza fonte | non controllato |
+| Rotazione dell'anca | `limits.js` (`hipRot`), come le altre tre voci della gamba | massimi osservati in Roaas & Andersson 1982 | **avviso** |
+| Inversione della caviglia, colonna, collo, dita | **nessuno** | non ricavabili dalle sole posizioni (torsioni) o senza fonte | non controllato |
 
 Dal 29 dicembre le tre voci dell'anca e il ginocchio si guardano anche **in compilazione**, sui soli keyframe
 (`build:poses`, avviso): prima stavano solo in `audit:joints`, che è un comando a parte, e una posa scritta a
