@@ -94,3 +94,36 @@ describe('buildSpec: compilare una spec e dire che cosa non va', () => {
     });
   });
 });
+
+// Limiti articolari della gamba nei keyframe. Prima li guardava solo `npm run audit:joints`, un comando a
+// parte: una posa scritta a mano usciva dalla compilazione con un'anca fuori dal massimo osservato senza
+// che niente lo dicesse. La caviglia e' esclusa apposta, e il perche' sta nel commento in build.js.
+describe('avvisi sulle articolazioni della gamba', () => {
+  const art = (out) => out.warnings.filter((w) => w.startsWith('articolazione '));
+
+  it('il tenkan non ne ha: il controllo non grida su una posa normale', () => {
+    expect(art(buildSpec(tenkan()))).toEqual([]);
+  });
+
+  it('una gamba aperta oltre il massimo osservato diventa un avviso', () => {
+    // Piedi larghissimi, 75 cm per lato: l'abduzione dell'anca arriva a 83 gradi contro i 55 del campione.
+    // Provata prima di scriverla: la mia idea iniziale (avvicinare il piede al bacino per chiudere il
+    // ginocchio) non sfora niente, perche' con il bacino a 86 cm la gamba si piega solo fino a 43 gradi
+    // su un limite di 160. Un test scritto su una perturbazione che non perturba non prova niente.
+    const s = tenkan();
+    const k = s.keyframes[2].tori;
+    k.feet.l = [k.root[0] + 0.75, k.root[1], 0, k.feet.l[3]];
+    k.feet.r = [k.root[0] - 0.75, k.root[1], 0, k.feet.r[3]];
+    const w = art(buildSpec(s));
+    expect(w.length).toBeGreaterThan(0);
+    expect(w.join(' ')).toMatch(/abduzione|rotazione/);
+    expect(w[0]).toContain('Roaas 1982');
+  });
+
+  it('la caviglia non entra negli avvisi, finche il suo zero non e ancorato', () => {
+    // Punta ripiegata verso la tibia: in `audit:joints` sarebbe dorsiflessione fuori scala, qui niente.
+    const s = tenkan();
+    s.keyframes[1].tori.toe = { l: [0, 1, 0], r: [0, 1, 0] };
+    expect(art(buildSpec(s)).filter((w) => w.includes('caviglia'))).toEqual([]);
+  });
+});

@@ -18,6 +18,7 @@ import { handSpec, CONTACT_STATES } from './handposes.js';
 import { resolveGrip, gripGap } from './grip.js';
 import { animationPenetrations } from './collision.js';
 import { bodyFor } from './skeleton.js';
+import { legExceedances } from './limits.js';
 import { sample } from '../anim/player.js';
 
 // Riesportata per chi importa questo modulo gia' impacchettato (la Function su Pages, che non puo'
@@ -140,6 +141,33 @@ export function buildSpec(spec, { edits = null } = {}) {
         if (err > REACH_WARN) warnings.push(`avviso ${s.id} kf${i} ${actor}.${side}: polso a ${(err * 100).toFixed(1)} cm dal bersaglio`);
       }
       warnings.push(...plantedWarnings(s.id, i, kf[actor], pose, actor));
+      // Limiti articolari della GAMBA nei keyframe. Finora li guardava solo `npm run audit:joints`, che
+      // e' un comando a parte: una posa scritta a mano poteva uscire dalla compilazione con la caviglia
+      // fuori dal massimo osservato senza che niente lo dicesse, ed e' successo (ushiro-ukemi, caviglia a
+      // -59 gradi contro -55, trovata solo misurando a mano dopo averla gia' pubblicata).
+      // Qui si guardano i soli KEYFRAME, non i fotogrammi in mezzo: i keyframe sono quelli che una persona
+      // scrive, costano nove confronti invece di trecento, e i fotogrammi interpolati restano il lavoro di
+      // `audit:joints`, che gira sull'animazione intera. Avviso e non errore, perche' la fonte sono i
+      // massimi osservati in un campione piccolo e solo maschile (Roaas & Andersson 1982, refs/limiti.csv):
+      // superarli non prova che la posa sia impossibile, dice che e' fuori da tutto cio' che il campione
+      // ha mostrato.
+      for (const side of ['l', 'r']) {
+        for (const e of legExceedances(pose.joints, side)) {
+          // La CAVIGLIA resta fuori da questo avviso, e non per comodita': il suo zero e' l'angolo
+          // tibia-piede della posa di riposo del modello (65 gradi), mentre le soglie di Roaas partono
+          // dallo zero clinico (piede a 90 gradi sulla tibia). Misurato: con il piede appoggiato e
+          // ORIZZONTALE `ankleDorsi` vale gia' +48 gradi, cioe' oltre la soglia di 40, e in qualunque posa
+          // in piedi l'angolo tibia-piede sta fra 86 e 113 gradi, da 21 a 48 sopra lo zero. Confrontare i
+          // due vuol dire avvisare su pose normali: 23 avvisi, quasi tutti di questa voce, su animazioni
+          // che il resto dei controlli passa. Il difetto sta nell'ancoraggio dello zero, non nelle pose, e
+          // va chiuso misurando la convenzione una volta sola (vedi `r.ankleDorsi` in dof.js e
+          // refs/convenzioni.md); finche' non e' chiuso, meglio nessun avviso che uno che grida sempre.
+          // `audit:joints` continua a riportarla, con lo stesso difetto e lo stesso significato.
+          if (e.key === 'ankleDorsi') continue;
+          warnings.push(`articolazione ${s.id} kf${i} ${actor}.${side}: ${e.label} a ${Math.round(e.value)}°, `
+            + `oltre il massimo osservato di ${e.limit}° (Roaas 1982, avviso: non e' un errore)`);
+        }
+      }
     }
   });
 
