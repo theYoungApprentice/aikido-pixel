@@ -120,10 +120,20 @@ describe('avvisi sulle articolazioni della gamba', () => {
     expect(w[0]).toContain('Roaas 1982');
   });
 
-  it('la caviglia non entra negli avvisi, finche il suo zero non e ancorato', () => {
-    // Punta ripiegata verso la tibia: in `audit:joints` sarebbe dorsiflessione fuori scala, qui niente.
+  it('la caviglia e controllata come le altre: su una posa normale non grida', () => {
+    // L'avevo esclusa credendo che il suo zero non reggesse il confronto con le soglie, sulla base di una
+    // prova costruita male (bacino a 86 cm su un corpo che a riposo lo ha a 92: gamba piegata, tibia
+    // inclinata di 23 gradi, e li' un piede orizzontale E' davvero in dorsiflessione). Sulle pose vere la
+    // guardia segna -5 e +20 gradi e i sette movimenti base stanno dentro in tutte le 62 misure.
+    const s = tenkan();
+    expect(art(buildSpec(s)).filter((w) => w.includes('caviglia'))).toEqual([]);
+  });
+
+  it('ma una punta ripiegata verso la tibia la fa scattare', () => {
     const s = tenkan();
     s.keyframes[1].tori.toe = { l: [0, 1, 0], r: [0, 1, 0] };
-    expect(art(buildSpec(s)).filter((w) => w.includes('caviglia'))).toEqual([]);
+    const w = art(buildSpec(s)).filter((x) => x.includes('caviglia'));
+    expect(w.length).toBeGreaterThan(0);
+    expect(w[0]).toContain('Roaas 1982');
   });
 });

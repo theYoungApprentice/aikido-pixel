@@ -152,18 +152,7 @@ export function buildSpec(spec, { edits = null } = {}) {
       // superarli non prova che la posa sia impossibile, dice che e' fuori da tutto cio' che il campione
       // ha mostrato.
       for (const side of ['l', 'r']) {
-        for (const e of legExceedances(pose.joints, side)) {
-          // La CAVIGLIA resta fuori da questo avviso, e non per comodita': il suo zero e' l'angolo
-          // tibia-piede della posa di riposo del modello (65 gradi), mentre le soglie di Roaas partono
-          // dallo zero clinico (piede a 90 gradi sulla tibia). Misurato: con il piede appoggiato e
-          // ORIZZONTALE `ankleDorsi` vale gia' +48 gradi, cioe' oltre la soglia di 40, e in qualunque posa
-          // in piedi l'angolo tibia-piede sta fra 86 e 113 gradi, da 21 a 48 sopra lo zero. Confrontare i
-          // due vuol dire avvisare su pose normali: 23 avvisi, quasi tutti di questa voce, su animazioni
-          // che il resto dei controlli passa. Il difetto sta nell'ancoraggio dello zero, non nelle pose, e
-          // va chiuso misurando la convenzione una volta sola (vedi `r.ankleDorsi` in dof.js e
-          // refs/convenzioni.md); finche' non e' chiuso, meglio nessun avviso che uno che grida sempre.
-          // `audit:joints` continua a riportarla, con lo stesso difetto e lo stesso significato.
-          if (e.key === 'ankleDorsi') continue;
+        for (const e of legExceedances(pose.joints, side, actor)) {
           warnings.push(`articolazione ${s.id} kf${i} ${actor}.${side}: ${e.label} a ${Math.round(e.value)}°, `
             + `oltre il massimo osservato di ${e.limit}° (Roaas 1982, avviso: non e' un errore)`);
         }

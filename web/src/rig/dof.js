@@ -314,12 +314,12 @@ const leg = (side) => [
     observable: 'giunti',
     limit: LEG_SOFT_LIMITS.ankleDorsi,
     check: 'audit-joints (avviso)',
-    note: 'Lo zero e\' il riposo del nostro corpo, non lo zero clinico. Soglia = massimo osservato (Roaas 1982). '
-      + 'MISURATO, e il confronto fra i due NON regge: l\'angolo tibia-piede della posa di riposo e\' 65 gradi '
-      + 'contro i 90 dello zero clinico, e con il piede appoggiato ORIZZONTALE questa voce segna gia\' +48 '
-      + 'gradi, oltre la soglia di 40. In qualunque posa in piedi l\'angolo sta fra 86 e 113 gradi, da 21 a 48 '
-      + 'sopra lo zero: avvisa su pose normali. Per questo `build.js` la esclude dai suoi avvisi mentre '
-      + 'controlla le altre tre voci della gamba. Da chiudere riancorando lo zero a una posa riconoscibile.',
+    note: 'Lo zero e\' il riposo del nostro corpo (`ankleNeutral`, calcolato PER ATTORE), e nella posa di '
+      + 'riposo il piede e\' appoggiato in posizione neutra: caviglia a 7,1 cm, punta a 0,8, tibia a 7 gradi '
+      + 'dalla verticale. Misurato: la guardia canonica segna -5 e +20 gradi e i sette movimenti base stanno '
+      + 'dentro in tutte le 62 misure, quindi la soglia non grida sulle pose normali. Il segmento '
+      + 'caviglia-punta non e\' pero\' l\'asse clinico del piede (va alla base delle dita, 27 gradi sotto '
+      + 'l\'orizzontale): per confronti con la letteratura la differenza va tenuta presente.',
   },
   {
     id: `${side}.ankleInv`,

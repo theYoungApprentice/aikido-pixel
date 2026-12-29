@@ -51,7 +51,7 @@ Le durate sono misurate su questa macchina, non stimate.
 | comando (da `web/`) | cosa fa | quanto |
 |---|---|---|
 | `npx vite` | server di sviluppo: viewer su `/`, editor con `?edit=1`, API di authoring inclusa | — |
-| `npm test` | 207 test unitari | **2,5-5 min** secondo il carico, 4 rossi **noti** (vedi sotto) |
+| `npm test` | 208 test unitari | **2,5-5 min** secondo il carico, 4 rossi **noti** (vedi sotto) |
 | `npm run check:editor` | 145 controlli dell'editor e del viewer in Chromium headless | **~2,5 min** |
 | `npm run check:pixel` | palette + snapshot del rendering; `--update` per rigenerarli | ~1 min |
 | `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 13 controlli | ~2 min |

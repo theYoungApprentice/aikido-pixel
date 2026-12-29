@@ -783,12 +783,15 @@ mano poteva essere pubblicata con un'articolazione fuori scala senza che niente 
 prima caduta. Appena acceso ha trovato **4 avvisi**, tutti nella caduta dell'ikkyo: il peggiore è l'anca destra
 di uke a **-179°** contro un massimo di -35 (keyframe 18), cioè una gamba rivoltata.
 
-**La caviglia è esclusa da quell'avviso**, e il motivo è un difetto di convenzione, non di pose: il suo zero è
-l'angolo tibia-piede della posa di riposo del modello (65°), mentre le soglie partono dallo zero clinico (piede
-a 90° sulla tibia). Misurato: con il piede appoggiato e **orizzontale** la voce segna già +48°, oltre la soglia
-di 40, e in qualunque posa in piedi l'angolo sta fra 86 e 113°. Confrontare i due produceva 23 avvisi su
-animazioni che tutto il resto passa. Da chiudere riancorando lo zero; finché non è chiuso, `audit:joints` la
-riporta con lo stesso difetto.
+Anche la **caviglia** è controllata, dopo un giro a vuoto che vale la pena raccontare. Avendo visto 23 avvisi,
+quasi tutti suoi, l'avevo esclusa dando per scontato che il suo zero (l'angolo tibia-piede della posa di
+riposo, 65°) non reggesse il confronto con le soglie, che partono dallo zero clinico. La prova su cui mi ero
+basato era però costruita male: avevo messo il bacino a 86 cm su un corpo che a riposo lo ha a 92, quindi la
+gamba era piegata e la tibia inclinata in avanti di 23°, e con la tibia inclinata un piede orizzontale **è**
+davvero in dorsiflessione. Rifatta la verifica sulle pose vere: la guardia canonica segna -5° e +20°, e i sette
+movimenti base stanno dentro in **tutte le 62 misure**. I 23 avvisi erano legittimi e venivano dall'ikkyo (13
+caviglie fuori su 108) e dalla sua variante (6 su 60), cioè dalla caduta di uke, dove i piedi sono messi male
+davvero. Una decisione presa su una diagnosi non riprodotta, che è il difetto della regola 3 di `AGENTS.md`.
 
 Le soglie delle gambe sono massimi di un campione piccolo e solo maschile: superarli non prova che la posa sia
 impossibile, ma che è fuori da tutto ciò che il campione ha mostrato. Un test verifica che la tabella nel codice
@@ -931,7 +934,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   rimando). GitHub Pages serve solo la pagina di presentazione e il suo bottone porta a
   <https://aikido-pixel.pages.dev/>; quella copia era ferma al suo ultimo build e dava per vivo del codice
   vecchio.
-- `npm test`: **203 test su 207 passano**. I 4 rossi sono in `src/rig/phases.test.js`, ognuno preceduto da un
+- `npm test`: **204 test su 208 passano**. I 4 rossi sono in `src/rig/phases.test.js`, ognuno preceduto da un
   commento `ROSSO ATTESO` che dice su quale domanda è fermo: tre aspettano una risposta dell'istruttore (il
   braccio che si alza nell'uscita, il piede interno che nel giro ruota o no, i 30 gradi di rotazione del gomito
   di uke), il quarto è il test di chiusura della tecnica e diventa verde quando spariscono le 14 violazioni.
