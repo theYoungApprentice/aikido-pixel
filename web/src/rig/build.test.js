@@ -14,8 +14,11 @@ describe('buildSpec: compilare una spec e dire che cosa non va', () => {
     // Il tenkan non ha fasi dichiarate, quindi non ha regole da violare.
     expect(out.violations).toEqual([]);
     expect(out.ok).toBe(true);
-    // Ma un avviso ce l'ha, ed e' quello del tatami: nel perno la punta del piede sprofonda di 1,8 cm.
-    expect(out.warnings.join('\n')).toMatch(/sotto il tatami tenkan tori: 1 giunti; i peggiori: rToe 1\.8 cm/);
+    // E da quando la gamba si ricostruisce fra due keyframe invece di raddrizzarsi (relaxLeg in
+    // anim/player.js) non ha nemmeno piu' avvisi: prima ce n'era uno, «sotto il tatami tenkan tori: 1
+    // giunti; i peggiori: rToe 1.8 cm», e quell'1,8 cm non era una posa storta ma l'interpolazione a meta'
+    // del perno. Vedi refs/problemi_e_soluzioni.md sezione 17.
+    expect(out.warnings).toEqual([]);
   });
 
   it('applica le correzioni sopra la spec generata e lo dice', () => {

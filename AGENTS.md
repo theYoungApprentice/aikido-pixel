@@ -51,7 +51,7 @@ Le durate sono misurate su questa macchina, non stimate.
 | comando (da `web/`) | cosa fa | quanto |
 |---|---|---|
 | `npx vite` | server di sviluppo: viewer su `/`, editor con `?edit=1`, API di authoring inclusa | — |
-| `npm test` | 194 test unitari | **~2,5 min**, 4 rossi **noti** (vedi sotto) |
+| `npm test` | 197 test unitari | **~2,5 min**, 4 rossi **noti** (vedi sotto) |
 | `npm run check:editor` | 145 controlli dell'editor e del viewer in Chromium headless | **~2,5 min** |
 | `npm run check:pixel` | palette + snapshot del rendering; `--update` per rigenerarli | ~1 min |
 | `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 11 controlli | ~2 min |
@@ -125,9 +125,16 @@ Non è stile: ognuna di queste regole è stata pagata con tempo perso, e la lezi
   tocca a chi aggiunge la seconda scegliere.
 - **Un avviso di geometria che compare solo FRA i keyframe non è un difetto delle pose.** I giunti si
   interpolano fra due posizioni e poi si rimettono a lunghezza d'osso: quando un osso ruota, la retta taglia
-  l'arco e il riallungamento spinge il giunto **in basso**. È così che il dito del piede va 1,8 cm sotto il
-  tatami in quasi tutte le animazioni, sempre a metà segmento, mentre nei keyframe sta 0,8 cm sopra.
-  Correggere le pose non lo toglie. Sezione 17.
+  l'arco e il riallungamento spinge il giunto **in basso**. Era così che il dito del piede andava 1,8 cm sotto
+  il tatami in quasi tutte le animazioni, sempre a metà segmento, mentre nei keyframe sta 0,8 cm sopra. Ora
+  `relaxLeg` ricostruisce la gamba fra due keyframe (come `solveArm` fa per le braccia), e la correzione
+  **svanisce agli estremi del segmento**: lì la posa è il keyframe e non deve cambiare di niente. Il modello
+  dietro la correzione è «il piede gira attorno alla verticale»: vero per chi sta in piedi e gira, **non**
+  vero per una gamba in aria durante una caduta, dove sposta il piede fino a 22 cm. Sezione 17.
+- **La primitiva di interpolazione si sceglie sul movimento che l'oggetto fa.** Per la direzione del piede lo
+  slerp sembrava la scelta giusta ed era sbagliata: segue un cerchio massimo, che fra due direzioni alla
+  stessa altezza piega verso il basso. Un piede gira attorno alla **verticale**, e interpolarne l'imbardata
+  tenendo la componente verticale è l'unica cosa che azzera il residuo. Sezione 17.
 - **Un difetto trovato su un caso va misurato su tutti i casi prima di crederlo un caso.** Il piede
   dichiarato piantato che finisce per aria sembrava un incidente dell'irimi: lo fanno 5 spec su 8, e la
   peggiore è il `tenshin` con 15,7 cm. Sezione 16.

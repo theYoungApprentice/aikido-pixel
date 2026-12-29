@@ -771,6 +771,84 @@ che fa la stessa cosa su un osso quattro volte piu' lungo.
 Il corollario che conta per chi legge gli avvisi: **un avviso di geometria che compare solo fra i keyframe
 non e' un difetto delle pose**, e correggere le pose non lo toglie. Lo si e' quasi fatto.
 
+### Il rimedio: la gamba si ricostruisce, non si raddrizza
+
+Capito il meccanismo, il rimedio e' quello che le braccia avevano gia': fra due keyframe le braccia non si
+interpolano e basta, vengono **ri-risolte** con i limiti articolari (`solveArm` dentro `sample`). Per le
+gambe non lo faceva nessuno. Ora `relaxLeg` ricostruisce la gamba come la costruisce il builder in un
+keyframe: la caviglia va dove la porta l'interpolazione delle **posizioni** (che fra due appoggi alla stessa
+quota non scende), il ginocchio si risolve con l'IK a due ossa, e la punta si ricava dalla caviglia con la
+direzione **ruotata** invece che tagliata.
+
+Due cose sono venute fuori solo provando, e sono le piu' interessanti.
+
+**Lo slerp era la scelta ovvia ed era sbagliata.** Interpolare la direzione anca→punta come rotazione fra
+due versori sembra la cosa giusta, e ha portato la punta da −1,8 cm a −0,2/−0,3: meglio, ma non zero. Il
+motivo e' geometrico: lo slerp segue un **cerchio massimo**, e fra due direzioni alla stessa "latitudine"
+l'arco piega verso il polo — qui verso il basso. Ma un piede non gira cosi': gira **attorno alla verticale**.
+Interpolando l'angolo di imbardata e tenendo la componente verticale — che e' esattamente la formula con cui
+il builder costruisce la punta (`sin(fy)*horiz`, `toeH`, `cos(fy)*horiz`) — i restanti 2-3 mm spariscono.
+Morale: la primitiva di interpolazione va scelta sul **movimento che l'oggetto fa**, non su quella che
+sembra piu' generale.
+
+**La correzione deve valere zero agli estremi del segmento.** Alla prima versione i keyframe si spostavano
+fino a **10,7 mm**, sul ginocchio. Non era un difetto dell'idea: nei keyframe le coordinate sono arrotondate
+al millimetro e dove la gamba e' quasi tesa — nel `tenshin` il kf2 la tende al **99,88%**, che e' l'altra
+faccia del difetto della sezione 16 — ricostruire il ginocchio da anca e caviglia e' **mal condizionato**:
+tre decimi di millimetro sulla distanza diventano sei millimetri sul ginocchio. Con la dissolvenza `4u(1-u)`
+(la stessa forma dell'arco del passo) agli estremi non si corregge niente e il keyframe resta il keyframe:
+scarto massimo **1,5 mm**, e quel che resta viene dal ricostruire la punta a lunghezza d'osso esatta invece
+che arrotondata.
+
+Risultato misurato, campionando tutte le animazioni ogni 10 ms:
+
+| animazione | punta piu' bassa prima | dopo |
+|---|---|---|
+| tenkan, kaiten, tenshin, irimi, irimi-tenkan, ushiro-tenkan | −1,8 / −1,9 cm | **niente sotto il tatami** |
+| `...ikkyo` | −6,7 cm | −1,1 cm |
+| `...ikkyo.resistenza` | −4,9 cm | −0,7 cm |
+| `...ikkyo.solved` | niente | niente |
+| `...ikkyo.cleanup` | −21,1 cm | −20,3 cm |
+
+Le ossa restano esatte a ogni fotogramma (errore massimo misurato: **0,000 mm**).
+
+Due cose che il risultato **non** dice, e vanno dette:
+
+- Nel `cleanup` non cambia quasi niente perche' li' il difetto e' nei keyframe: la punta di uke sta a
+  **−21,3 cm dentro un keyframe**. Ed e' giusto cosi': la correzione lavora fra i keyframe, non sulle pose.
+  Serve anche come controprova — se avesse "sistemato" anche quello, starebbe nascondendo un dato.
+- Nei due ikkyo resta qualcosa vicino agli estremi dei segmenti (−1,1 e −0,7 cm, a u ≈ 0,15), dove la
+  dissolvenza riduce la correzione. E' il prezzo scelto: **i keyframe sono il riferimento** e il player non
+  deve cambiarli, altrimenti il viewer mostrerebbe una cosa e l'editor e i controlli ne misurerebbero
+  un'altra. Un centimetro di punta in una tecnica che ha gia' 14 violazioni dichiarate costa meno.
+
+### Quanto cambia il movimento, e dove il modello non vale
+
+Confrontando i due percorsi fotogramma per fotogramma su tutte le animazioni (stesso `sample`, con e senza
+la correzione), lo spostamento massimo per giunto e':
+
+| giunti | spostamento massimo |
+|---|---|
+| bacino, busto, collo, testa, spalle, anche | **invariati** (zero esatto) |
+| polsi e gomiti | 0,3 - 4,2 mm |
+| ginocchia, caviglie, punte | 12,8 - 21,6 cm, sempre a u ≈ 0,5 |
+
+Cioe': dal bacino in su non cambia niente, le braccia si muovono di millimetri (seguono la presa, che segue
+il corpo) e il cambiamento sta tutto nelle gambe, nei fotogrammi di mezzo. Era quello che si voleva.
+
+Ma il massimo, 21,6 cm, sta sulla punta di uke **a meta' della caduta**, e li' va detto chiaro: il modello
+che sta dietro all'interpolazione dell'imbardata e' «il piede gira attorno alla verticale», che e' vero per
+chi sta in piedi e gira, e **non** e' vero per una gamba in aria durante un ukemi. Verificato che non rompa
+niente — le compenetrazioni dell'ikkyo restano 64 e la peggiore passa da 18,4 a 18,8 cm (e' la coscia di
+tori nel petto di uke, un difetto noto che con i piedi non c'entra), i giunti sotto il tatami scendono da 5
+a 3 — ma non e' verificato che sia *giusto*. Quando la caduta si fara' sul serio, questo e' il punto da
+rivedere per primo.
+
+La controprova: disattivando la ricostruzione, due test diventano rossi (la punta sotto il tatami nel perno,
+e gli avvisi del tenkan che tornano a essere uno invece di zero). E gli snapshot del rendering, che sono
+un'impronta dell'immagine, sono cambiati per i due fotogrammi presi **fra** i keyframe (t=2,4 e t=3,6) e non
+per i due presi **su** un keyframe (t=0 e t=4,8): e' esattamente la firma che la correzione doveva avere.
+
 ## 18. Un avviso che invecchia e' peggio di nessun avviso
 
 Nel viewer, scegliendo una voce senza animazione, compariva: «Animazione non ancora disponibile (verra'

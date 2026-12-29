@@ -609,11 +609,23 @@ dichiara `noPenetration` è una violazione come le altre.
 
 I due numeri però **non sono la stessa cosa**, e misurarli fotogramma per fotogramma lo ha mostrato. Le
 ginocchia di uke a 11,9 cm sono nei keyframe: sono pose sbagliate. L'1,8 cm della punta nei tai sabaki no:
-succede **solo fra due keyframe**, sempre a metà segmento, e nei keyframe la punta sta 0,8 cm *sopra* il
-tatami. È l'interpolazione. I giunti si interpolano fra due posizioni e poi si rimettono a lunghezza d'osso;
-quando un osso ruota, la retta fra le due posizioni taglia l'arco e il riallungamento spinge il giunto in
-basso. Scomposto sulla gamba che perna nel tenkan: l'anca sta ferma, il **ginocchio** perde 1,5 cm, la
-caviglia eredita 1,6, la punta arriva a 2,6. Correggere le pose non lo toglierebbe. Sezione 17.
+succedeva **solo fra due keyframe**, sempre a metà segmento, e nei keyframe la punta sta 0,8 cm *sopra* il
+tatami. Era l'interpolazione. I giunti si interpolano fra due posizioni e poi si rimettono a lunghezza
+d'osso; quando un osso ruota, la retta fra le due posizioni taglia l'arco e il riallungamento spinge il
+giunto in basso. Scomposto sulla gamba che perna nel tenkan: l'anca sta ferma, il **ginocchio** perde 1,5
+cm, la caviglia eredita 1,6, la punta arriva a 2,6.
+
+Ora la gamba, fra due keyframe, si **ricostruisce** invece di raddrizzarsi: è lo stesso trattamento che le
+braccia hanno già (`solveArm` dentro `sample`), applicato alle gambe. La caviglia va dove la porta
+l'interpolazione delle posizioni, il ginocchio si risolve con l'IK a due ossa, la punta si ricava dalla
+caviglia con la direzione **ruotata attorno alla verticale** — non con uno slerp, che seguendo un cerchio
+massimo piega verso il basso e lasciava 2-3 mm. Nei cinque tai sabaki e nell'irimi **non c'è più niente sotto
+il tatami**; nei due ikkyo il peggiore passa da −6,7 a −1,1 cm e da −4,9 a −0,7. I keyframe restano quelli
+scritti (scarto massimo 1,5 mm) perché la correzione svanisce agli estremi del segmento, e le ossa restano
+esatte (0,000 mm). Dal bacino in su non cambia niente (zero esatto), le braccia si spostano di 0,3-4,2 mm.
+Il limite, dichiarato: «il piede gira attorno alla verticale» è vero per chi sta in piedi e gira, non per una
+gamba in aria durante una caduta, dove la punta di uke si sposta fino a 22 cm — senza compenetrazioni nuove,
+ma senza nemmeno la certezza che la nuova posizione sia quella giusta. Sezione 17.
 
 ### Stati di contatto
 
@@ -857,7 +869,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   rimando). GitHub Pages serve solo la pagina di presentazione e il suo bottone porta a
   <https://aikido-pixel.pages.dev/>; quella copia era ferma al suo ultimo build e dava per vivo del codice
   vecchio.
-- `npm test`: **190 test su 194 passano**. I 4 rossi sono in `src/rig/phases.test.js`, ognuno preceduto da un
+- `npm test`: **193 test su 197 passano**. I 4 rossi sono in `src/rig/phases.test.js`, ognuno preceduto da un
   commento `ROSSO ATTESO` che dice su quale domanda è fermo: tre aspettano una risposta dell'istruttore (il
   braccio che si alza nell'uscita, il piede interno che nel giro ruota o no, i 30 gradi di rotazione del gomito
   di uke), il quarto è il test di chiusura della tecnica e diventa verde quando spariscono le 14 violazioni.
@@ -868,6 +880,8 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   palmo nel ventaglio di ~90°, e se al punto 5 il polso di tori sta sopra quello di uke — oggi sta 2,6-3,0 cm
   sotto); orientamento della mano come **vincolo** del risolutore e non preferenza (oggi scarta fino a 84-92°);
   la sagoma del piede ricavata dal rig (serve per l'equilibrio, vedi "La caduta"); i giunti che sprofondano nel
-  tatami (ginocchia di uke a 11,9 cm a t=4,9); i **cinque passi dichiarati piantati** che il nuovo controllo ha
-  trovato (il peggiore è il `tenshin`, 15,7 cm: va deciso con l'istruttore se il passo è più corto o se il
-  piede scivola); poi il resto della tecnica; Task 6 (spike di estrazione pose da video).
+  tatami **nei keyframe** della caduta (ginocchia di uke a 11,8 cm a t=4,9: quelli restano pose da rifare, non
+  interpolazione); i **cinque passi dichiarati piantati** che il nuovo controllo ha trovato (il peggiore è il
+  `tenshin`, 15,7 cm: va deciso con l'istruttore se il passo è più corto o se il piede scivola); il modello del
+  piede fra due keyframe **durante la caduta**, dove «gira attorno alla verticale» non vale; poi il resto della
+  tecnica; Task 6 (spike di estrazione pose da video).
