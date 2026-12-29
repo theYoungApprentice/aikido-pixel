@@ -905,6 +905,23 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   può far male a chi la imita, quindi va rivista con l'istruttore prima di essere mostrata come esempio.
   Guardandola: il tronco resta un'asse (un giunto solo fra bacino e collo), la testa non legge il mento
   raccolto. Vedi "La caduta (ukemi)".
+- **I limiti articolari si guardano in compilazione** (`build:poses`, avviso), non solo in `audit:joints`, che
+  è un comando a parte: una posa scritta a mano poteva essere pubblicata con un'articolazione fuori scala e
+  nessuno lo diceva. Acceso, ha trovato **23 avvisi**, tutti nella caduta dell'ikkyo e nella sua variante: anca
+  destra di uke a **-179°** contro un massimo di -35 (keyframe 18), **13 caviglie fuori su 108** (peggiore 74°)
+  e una rotazione d'anca a 83°. L'ultimo terzo della tecnica era già dichiarato disallineato in
+  `refs/problemi_e_soluzioni.md`, ma senza misure: adesso le stampa ogni compilazione.
+- **Il piede ha una direzione** (`toe` nel builder): prima aveva la sola imbardata e un dislivello verticale
+  fisso, quindi la punta restava puntata dove guardava mentre la gamba si alzava (misurato: direzione identica
+  in tutti e 9 i keyframe dell'ukemi). Serve alla gamba in aria; dove il piede appoggia il comportamento di
+  prima era giusto e resta.
+- **`hipRot` era controllata e la tabella diceva di no.** Misurata prima di scegliere: la soglia non grida
+  sulle pose normali (guardia 7° e 44°, sette movimenti base dentro in 62 misure su 62), quindi il limite
+  resta e la tabella è stata corretta. Ora `limit` e `check` puntano alla costante che il controllo usa.
+- **La pagina pubblicata dice quale commit sta servendo** (`ⓘ <commit>` in fondo alla fascia, link a GitHub).
+  Il numero c'era già nel bundle ma viveva solo nelle chiamate all'API: se una modifica non si vede, ora il
+  confronto con l'ultimo commit dice subito se guardare il log del deploy invece del codice. Due controlli in
+  `check:pubblicato` (da 11 a 13).
 - Una tecnica, in due varianti: `tachi.katate-dori-ai-hanmi.ikkyo` (omote, kihon: 27 keyframe, di cui 9
   principali, con fasi e regole) e `...ikkyo.resistenza` (ancora senza fasi). **Bozze** secondo le indicazioni
   dell'istruttore, da rivedere.
@@ -949,5 +966,8 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   tatami **nei keyframe** della caduta (ginocchia di uke a 11,8 cm a t=4,9: quelli restano pose da rifare, non
   interpolazione); i **cinque passi dichiarati piantati** che il nuovo controllo ha trovato (il peggiore è il
   `tenshin`, 15,7 cm: va deciso con l'istruttore se il passo è più corto o se il piede scivola); il modello del
-  piede fra due keyframe **durante la caduta**, dove «gira attorno alla verticale» non vale; poi il resto della
-  tecnica; Task 6 (spike di estrazione pose da video).
+  piede fra due keyframe **durante la caduta**, dove «gira attorno alla verticale» non vale (misurato: sposta
+  la punta fino a 21,6 cm, e ora che una caduta esiste il punto è vivo); **l'ultimo terzo dell'ikkyo**, che gli
+  avvisi articolari hanno quantificato (anca di uke a -179°, 13 caviglie fuori su 108: sono pose da rifare, non
+  imprecisioni); i quattro difetti visibili dell'ukemi elencati in "La caduta", da correggere nell'editor
+  guardandoli; poi il resto della tecnica; Task 6 (spike di estrazione pose da video).
