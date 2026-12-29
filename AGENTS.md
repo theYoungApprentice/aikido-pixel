@@ -51,19 +51,32 @@ Le durate sono misurate su questa macchina, non stimate.
 | comando (da `web/`) | cosa fa | quanto |
 |---|---|---|
 | `npx vite` | server di sviluppo: viewer su `/`, editor con `?edit=1`, API di authoring inclusa | — |
-| `npm test` | 188 test unitari | **~5 min**, 6 rossi **noti** (vedi sotto) |
-| `npm run check:editor` | 141 controlli dell'editor e del viewer in Chromium headless | **~3 min** |
+| `npm test` | 197 test unitari | **2,5-5 min** secondo il carico, 4 rossi **noti** (vedi sotto) |
+| `npm run check:editor` | 145 controlli dell'editor e del viewer in Chromium headless | **~2,5 min** |
 | `npm run check:pixel` | palette + snapshot del rendering; `--update` per rigenerarli | ~1 min |
 | `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 11 controlli | ~2 min |
 | `npm run build:poses` | compila le spec in `data/poses/` (avvisi di geometria) | minuti |
+| `npm run build:poses -- --check` | **non scrive niente**: dice se le pose sono allineate alle spec | minuti |
 | `npm run export:r2` | riporta in `data/` quello che si corregge dal sito pubblicato | secondi |
 | `npm run shots:site` | rifà le immagini di `docs/img` | ~1 min |
 | `solver/.venv/bin/python solver/fit_trajectory.py` | risolve la traiettoria | **oltre 15 min** |
 
-**I 6 test rossi sono attesi** e non vanno «aggiustati» a caso: stanno in `src/rig/phases.test.js` e
-verificano indicazioni dell'istruttore poi superate, più un keyframe che non esiste più. Vanno riscritti
-sulle regole attuali, non silenziati. Un settimo (`un giunto sotto il pavimento`) va in timeout a 5 s
-quando gira insieme agli altri e passa da solo in 4,4 s: è lento, non rotto.
+**I 4 test rossi sono attesi** e non vanno «aggiustati»: stanno in `src/rig/phases.test.js`, ognuno è
+preceduto da un commento `ROSSO ATTESO` che dice su quale domanda è fermo, e tre delle quattro aspettano una
+risposta dell'istruttore (il braccio che si alza nell'uscita, il piede interno che ruota o no nel giro, i 30
+gradi di rotazione del gomito di uke). Il quarto, «la tecnica compilata rispetta tutte le regole», è il test
+di chiusura: diventa verde quando spariscono le 14 violazioni. Erano sei: due erano guasti del test (una
+piega del gomito che la tecnica dichiara apposta diversa nel taglio, e un keyframe `t=2.54` sparito) e sono
+stati riscritti ricavando i keyframe dalle fasi invece che per tempo.
+
+**Nei test non si scrivono tempi di keyframe a mano.** `phases.test.js` ha `framesIn(a, fase)` e
+`frameAt(a, fase, 0|1)`: un tempo scritto a mano smette di esistere appena cambia la temporizzazione, e il
+test muore con un `TypeError` che non dice niente sulla tecnica.
+
+**I test pesanti di `phases.test.js` hanno un budget di 180 s, e serve.** Il più pesante costa 27-49 s da
+solo a seconda del carico della macchina; con 60 s sforava quando `npm test` girava tutto insieme. Un test
+che fallisce per il carico invece che per il codice fa ballare il conteggio dei rossi, ed è costato due
+diagnosi sbagliate.
 
 ## Come si lavora qui
 
@@ -89,7 +102,9 @@ Non è stile: ognuna di queste regole è stata pagata con tempo perso, e la lezi
 7. **L'editor scrive la spec, non le pose.** Le correzioni a mano finiscono in
    `data/authoring/<tipo>/<id>.edits.json` e `build:poses` le applica sopra la spec generata. Fasi,
    regole e invarianti stanno nei **generatori** (`web/scripts/authoring/`), non nell'editor: sono
-   dichiarazioni sulla tecnica, non posizioni.
+   dichiarazioni sulla tecnica, non posizioni. E `data/poses` **può restare indietro rispetto alla spec**,
+   perché con una regola violata `build:poses` non riscrive: per sapere se è successo,
+   `npm run build:poses -- --check`.
 8. **Il commit dice il perché e i numeri.** Non «sistemato il layout», ma che cosa non andava, come lo
    si è misurato e quanto è cambiato. I messaggi di questo repository sono lunghi apposta: sono il
    registro di quello che si è capito.
@@ -112,8 +127,25 @@ Non è stile: ognuna di queste regole è stata pagata con tempo perso, e la lezi
 - **Il pannello dell'editor si ricostruisce da zero a ogni ridisegno.** Qualunque cosa dipenda
   dall'identità di un nodo del DOM (fuoco, doppio clic, trascinamento) va legata a una **chiave**, non al
   nodo. Un `dblclick` sul pannello non arriva quasi mai.
-- **`extract-bodies.mjs` prende l'ultima mesh skinnata che trova.** Aggiungere una seconda mesh ai
-  `.glb` (un vestito) gli farebbe leggere le misure dalla mesh sbagliata, senza errori.
+- **`extract-bodies.mjs` vuole UNA mesh skinnata e si ferma se ne trova due.** Prima teneva l'ultima che
+  incontrava, in silenzio: aggiungere un vestito ai `.glb` gli avrebbe fatto misurare l'altezza del corpo
+  sulla mesh del vestito, senza errori. Ora dice i nomi delle mesh trovate (`tori_body` è quella buona) e
+  tocca a chi aggiunge la seconda scegliere.
+- **Un avviso di geometria che compare solo FRA i keyframe non è un difetto delle pose.** I giunti si
+  interpolano fra due posizioni e poi si rimettono a lunghezza d'osso: quando un osso ruota, la retta taglia
+  l'arco e il riallungamento spinge il giunto **in basso**. Era così che il dito del piede andava 1,8 cm sotto
+  il tatami in quasi tutte le animazioni, sempre a metà segmento, mentre nei keyframe sta 0,8 cm sopra. Ora
+  `relaxLeg` ricostruisce la gamba fra due keyframe (come `solveArm` fa per le braccia), e la correzione
+  **svanisce agli estremi del segmento**: lì la posa è il keyframe e non deve cambiare di niente. Il modello
+  dietro la correzione è «il piede gira attorno alla verticale»: vero per chi sta in piedi e gira, **non**
+  vero per una gamba in aria durante una caduta, dove sposta il piede fino a 22 cm. Sezione 17.
+- **La primitiva di interpolazione si sceglie sul movimento che l'oggetto fa.** Per la direzione del piede lo
+  slerp sembrava la scelta giusta ed era sbagliata: segue un cerchio massimo, che fra due direzioni alla
+  stessa altezza piega verso il basso. Un piede gira attorno alla **verticale**, e interpolarne l'imbardata
+  tenendo la componente verticale è l'unica cosa che azzera il residuo. Sezione 17.
+- **Un difetto trovato su un caso va misurato su tutti i casi prima di crederlo un caso.** Il piede
+  dichiarato piantato che finisce per aria sembrava un incidente dell'irimi: lo fanno 5 spec su 8, e la
+  peggiore è il `tenshin` con 15,7 cm. Sezione 16.
 - **Un colore fuori palette non è il colore che vedi.** Il pass pixelart riporta ogni pixel al colore di
   palette più vicino: le tinte nuove si aggiungono in `src/pixel/palette.js` guardando le distanze (un
   gi nero, per dire, cadrebbe addosso al colore della cintura).

@@ -4,6 +4,7 @@ import { balanceMargin, checkInvariants, floorDips, footYaw, limbTwistDeg, suppo
 import { validateAnimation } from './schema.js';
 import { sample } from '../anim/player.js';
 import { restPoseAt } from './skeleton.js';
+import { GUARD_FLEX } from './stance.js';
 
 // ------------------------------------------------------------------ struttura delle fasi
 const pose = (z, who) => ({ joints: restPoseAt(0, z, who === 'uke' ? 180 : 0, who), hands: { l: 'open', r: 'open' } });
@@ -106,13 +107,35 @@ describe('fasi: struttura', () => {
 // Richiede `npm run build:poses`: legge l'animazione compilata.
 const load = () => JSON.parse(readFileSync(new URL('../../../data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.json', import.meta.url), 'utf8'));
 const idx = (a, id, which) => a.keyframes.findIndex((k) => k.t === a.phases.find((p) => p.id === id).time[which]);
+/**
+ * I keyframe DENTRO una fase, estremi esclusi.
+ *
+ * Qui non si scrivono tempi a mano. I test che lo facevano (`keyframes.find((k) => k.t === 2.54)`) si sono
+ * rotti quando la temporizzazione della tecnica e' cambiata: il keyframe non c'era piu', `find` tornava
+ * `undefined` e il test moriva con un TypeError che non diceva niente sulla tecnica. Gli estremi sono
+ * esclusi apposta: il primo keyframe di una fase e' anche l'ultimo di quella prima, quindi spostarlo
+ * sporcherebbe due fasi e il test non direbbe piu' quale delle due ha reagito.
+ */
+const framesIn = (a, id) => {
+  const [t0, t1] = a.phases.find((p) => p.id === id).time;
+  return a.keyframes.filter((k) => k.t > t0 + 1e-9 && k.t < t1 - 1e-9);
+};
+/** Il keyframe a un estremo di una fase. */
+const frameAt = (a, id, which) => a.keyframes[idx(a, id, which)];
 const rules = (a) => checkInvariants(a).map((v) => `${v.phase ?? 'globale'}/${v.rule}`);
 /** I messaggi di una fase, per distinguere i controlli che ora condividono il nome 'contact'. */
 const messages = (a, phase) => checkInvariants(a).filter((v) => v.phase === phase).map((v) => v.message.replace(/^t=[\d.]+: /, ''));
 
 // Ogni checkInvariants campiona tutta la tecnica (compenetrazioni ogni 0,02 s): i test che lo chiamano piu'
-// volte superano i 5 s di default.
-describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
+// volte superano i 5 s di default. Il budget e' largo apposta: il piu' pesante («la destra di tori non
+// afferra mai») carica la tecnica quattro volte e misurato da solo costa 27-49 s a seconda di quanto e'
+// occupata la macchina. Con 60 s sforava quando `npm test` girava tutto insieme, e un test che fallisce per
+// il carico invece che per il codice fa ballare il conteggio dei rossi: e' gia' successo con «un giunto
+// sotto il pavimento», che aveva il default di 5 s e ne voleva 2,3.
+describe('ikkyo kihon: fasi e regole', { timeout: 180000 }, () => {
+  // ROSSO ATTESO: e' il test di chiusura della tecnica, non una domanda a se'. Diventa verde quando le 14
+  // violazioni spariscono, cioe' quando l'ultimo terzo (irimi, caduta, osae) viene rifatto sulla geometria
+  // nuova. Finche' e' rosso, l'elenco di quello che viola sta in refs/problemi_e_soluzioni.md.
   it('la tecnica compilata e valida e rispetta tutte le regole', () => {
     const a = load();
     expect(validateAnimation(a)).toEqual([]);
@@ -149,6 +172,8 @@ describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
     expect(rules(a)).toContain('giro/footTurn');
   });
 
+  // ROSSO ATTESO, in attesa dell'istruttore: la regola chiede 30 gradi, la tecnica compilata ne fa 26. O il
+  // movimento va corretto, o i 30 gradi non sono il numero giusto. Non e' una decisione del codice.
   it('nel taglio il gomito di uke ruota davvero attorno al proprio asse', () => {
     const a = load();
     const ph = a.phases.find((p) => p.id === 'taglio');
@@ -216,18 +241,21 @@ describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
 
   it('braccio di gesso: il gomito destro di tori mantiene la piega della guardia mentre la mano si libera', () => {
     const a = load();
-    // Guardia: gomito a 100-110 gradi di angolo interno (flessione 75), +-10 mentre la mano si libera.
-    for (const id of ['uscita', 'giro', 'taglio']) {
-      expect(a.phases.find((p) => p.id === id).elbowBend).toEqual([{ actor: 'tori', limb: 'r', minDeg: 65, maxDeg: 85 }]);
+    // Finche' la mano e' presa la piega resta quella della guardia (GUARD_FLEX, da stance.js), +-10 gradi.
+    const bend = (id) => a.phases.find((p) => p.id === id).elbowBend;
+    for (const id of ['uscita', 'giro']) {
+      expect(bend(id)).toEqual([{ actor: 'tori', limb: 'r', minDeg: GUARD_FLEX - 10, maxDeg: GUARD_FLEX + 10 }]);
     }
-    // All'appoggio sul polso di uke un po' di margine.
-    
+    // Nel taglio no: la mano accompagna il polso di uke, il gomito SI APRE e punta in basso (indicazione
+    // dell'istruttore, ARM_LANDING in scripts/authoring/ikkyo-omote.mjs). Il test chiedeva 65-85 anche qui, e
+    // falliva su una regola che la tecnica dichiara apposta diversa: era sbagliato il test, non la tecnica.
+    expect(bend('taglio')).toEqual([{ actor: 'tori', limb: 'r', minDeg: 45, maxDeg: GUARD_FLEX + 18 }]);
+    expect(bend('taglio')[0].minDeg).toBeLessThan(bend('giro')[0].minDeg); // si apre, non si chiude
     // Il braccio di tori segue il polso di uke (la mano e' appoggiata li'): se il polso di uke si allontana, il
     // braccio si distende e la regola scatta. Si sposta uke, non il gomito di tori: il player ri-risolve le
     // prese a ogni fotogramma, quindi un gomito spostato a mano verrebbe rimesso a posto.
     const b = load();
-    for (const t of [2.45, 2.54, 2.63]) {
-      const k = b.keyframes.find((x) => x.t === t);
+    for (const k of framesIn(b, 'taglio')) {
       for (const j of ['rElbow', 'rWrist']) k.uke.joints[j] = k.uke.joints[j].map((v, i) => (i === 1 ? v : v + 0.14));
     }
     expect(rules(b)).toContain('taglio/elbowBend');
@@ -252,38 +280,24 @@ describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
     }
     // Il contatto si rompe dove non e' dichiarato (il player ri-appoggia il palmo solo dove c'e' la presa):
     // togliendolo da un keyframe e allontanando il polso di uke, i polsi si separano e la regola scatta.
+    // Il keyframe si prende dalla fase, non per tempo: il t=2.54 che stava scritto qui non esiste piu'.
     const b = load();
-    const k = b.keyframes.find((x) => x.t === 2.54);
+    const dentro = framesIn(b, 'taglio');
+    const k = dentro[Math.floor(dentro.length / 2)];
     k.tori.hands.r = 'tegatana';
     for (const j of ['rElbow', 'rWrist']) k.uke.joints[j] = k.uke.joints[j].map((v, i) => (i === 1 ? v : v + 0.16));
     expect(rules(b)).toContain('taglio/contact');
   });
 
-  it('le braccia di tori non escono dalla sagoma tra le spalle: a destra ci va il bacino, ruotando', () => {
+  it('la sagoma fra le spalle e\' dichiarata su tutto il trasporto, e il braccio portato fuori viene segnalato', () => {
     const a = load();
     for (const id of ['uscita', 'giro', 'taglio']) {
       expect(a.phases.find((p) => p.id === id).withinShoulders).toEqual([{ actor: 'tori', side: 'r', margin: 0.03 }, { actor: 'tori', side: 'l', margin: 0.03 }]);
     }
-    // Il bacino ruota verso destra durante il trasporto e il piede interno (sinistro) fa un quarto di giro sul posto.
-    const kf = (t) => a.keyframes.find((k) => Math.abs(k.t - t) < 1e-9);
-    const yawOf = (k) => {
-      const J = k.tori.joints;
-      return (Math.atan2(J.lHip[0] - J.rHip[0], J.lHip[2] - J.rHip[2]) * 180) / Math.PI;
-    };
-    const turn = Math.abs(yawOf(kf(2.72)) - yawOf(kf(1.69)));
-    expect(turn).toBeGreaterThan(40); // il bacino ruota di 45-50 gradi (indicazione dell'istruttore)
-    expect(turn).toBeLessThan(60);
-    // Ruota il SOLO piede davanti (il destro), di circa 90 gradi; il sinistro resta fermo anche di orientamento.
-    const footR = Math.abs(footYaw(kf(2.72).tori.joints, 'r') - footYaw(kf(1.69).tori.joints, 'r'));
-    expect(footR).toBeGreaterThan(80);
-    expect(footR).toBeLessThan(100);
-    const footL = Math.abs(footYaw(kf(2.72).tori.joints, 'l') - footYaw(kf(1.69).tori.joints, 'l'));
-    expect(footL).toBeLessThan(5);
     // Portare il braccio fuori dalla spalla, invece di ruotare il bacino, viene segnalato. Si sposta il polso di
     // uke, che la mano di tori segue: spostare il braccio di tori non basta, il player lo ri-risolve sul contatto.
     const b = load();
-    for (const t of [2.18, 2.27, 2.36]) {
-      const k = b.keyframes.find((x) => x.t === t);
+    for (const k of framesIn(b, 'taglio')) {
       const lat = [k.tori.joints.lShoulder[0] - k.tori.joints.rShoulder[0], k.tori.joints.lShoulder[2] - k.tori.joints.rShoulder[2]];
       const n = Math.hypot(...lat);
       for (const j of ['rElbow', 'rWrist']) {
@@ -293,6 +307,35 @@ describe('ikkyo kihon: fasi e regole', { timeout: 60000 }, () => {
     expect(rules(b).some((r) => r.endsWith('/withinShoulders'))).toBe(true);
   });
 
+  // ROSSO ATTESO, in attesa di una risposta dell'istruttore: non silenziarlo e non "aggiustarlo".
+  // Il piede interno (sinistro) nella tecnica compilata ruota di 50 gradi, mentre qui se ne chiedono meno di
+  // 5. Una delle due cose e' sbagliata e non lo decide il codice: o nel giro il piede interno resta fermo
+  // anche di orientamento (e allora va corretta la tecnica), o ruota anche lui (e allora va corretto questo
+  // numero, che viene da una lettura nostra dell'indicazione, non da una citazione).
+  // Era mescolato al test della sagoma qui sopra: un rosso solo ne nascondeva uno verde.
+  it('nel giro ruota il bacino, e con lui il piede davanti: il piede interno no', () => {
+    const a = load();
+    const yawOf = (k) => {
+      const J = k.tori.joints;
+      return (Math.atan2(J.lHip[0] - J.rHip[0], J.lHip[2] - J.rHip[2]) * 180) / Math.PI;
+    };
+    // Dall'inizio del giro alla fine del taglio: i due estremi si prendono dalle fasi, non per tempo.
+    const da = frameAt(a, 'giro', 0);
+    const al = frameAt(a, 'taglio', 1);
+    const turn = Math.abs(yawOf(al) - yawOf(da));
+    expect(turn).toBeGreaterThan(40); // il bacino ruota di 45-50 gradi (indicazione dell'istruttore)
+    expect(turn).toBeLessThan(60);
+    // Ruota il SOLO piede davanti (il destro), di circa 90 gradi; il sinistro resta fermo anche di orientamento.
+    const footR = Math.abs(footYaw(al.tori.joints, 'r') - footYaw(da.tori.joints, 'r'));
+    expect(footR).toBeGreaterThan(80);
+    expect(footR).toBeLessThan(100);
+    const footL = Math.abs(footYaw(al.tori.joints, 'l') - footYaw(da.tori.joints, 'l'));
+    expect(footL).toBeLessThan(5);
+  });
+
+  // ROSSO ATTESO, in attesa dell'istruttore: il test chiede che nell'uscita il polso salga sopra la spalla
+  // (Stenudd, citato sotto), la tecnica compilata lo porta 25 cm SOTTO. E' la contraddizione piu' grossa
+  // rimasta fra le indicazioni raccolte e il movimento che c'e'.
   it('la mano gira nell\'uscita, non a meta\' tecnica: durante il giro scende soltanto, portata dal bacino', () => {
     const a = load();
     // Coordinate del polso destro rispetto alla spalla destra, nel riferimento del bacino.
@@ -399,7 +442,11 @@ describe('limbTwistDeg', () => {
 });
 
 // ------------------------------------------------------------------ tatami ed equilibrio
-describe('tatami ed equilibrio', () => {
+// Timeout come il blocco dell'ikkyo: il primo test costruisce un'animazione e la campiona, e da solo ci
+// mette 2,3 s. Col default di vitest (5 s, qui non alzato in vite.config.js) passava da solo e andava in
+// timeout quando girava insieme agli altri, cioe' con i worker in parallelo a contendersi la macchina: il
+// conteggio dei rossi di `npm test` ballava fra 6 e 7 senza che niente fosse cambiato nel codice.
+describe('tatami ed equilibrio', { timeout: 180000 }, () => {
   it('un giunto sotto il pavimento viene trovato, e dove la fase dichiara noPenetration e\' una violazione', () => {
     const a = base([ph('a', [0, 1], { noPenetration: true }), ph('b', [1, 3])]);
     expect(floorDips(a, 'uke')).toEqual([]);

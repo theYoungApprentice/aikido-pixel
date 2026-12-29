@@ -4,7 +4,7 @@
 import { JOINTS, bodyFor, lerp3, normalizePose } from '../rig/skeleton.js';
 import { elbowSwivel, solveArm } from '../rig/arm.js';
 import { handSpec, CONTACT_STATES } from '../rig/handposes.js';
-import { GRIP_CONTACT, carryGrip, contactOffset, gripHandFrame, limbFrame, resolveGrip, solveGripArm } from '../rig/grip.js';
+import { GRIP_CONTACT, carryGrip, contactOffset, gripHandFrame, limbFrame, resolveGrip, solveGripArm, twoBoneIK } from '../rig/grip.js';
 
 export const SPEEDS = [0.25, 0.5, 1, 2];
 
@@ -54,6 +54,99 @@ function horizontalDistance(p, q) {
   return Math.hypot(p[0] - q[0], p[2] - q[2]);
 }
 
+/**
+ * La gamba rimessa in piedi dopo l'interpolazione lineare.
+ *
+ * Fra due keyframe i giunti si interpolano fra due POSIZIONI, poi `normalizePose` rimette le lunghezze
+ * giuste. Quando un osso ruota, pero', la retta fra le due posizioni taglia l'arco: il vettore a meta'
+ * strada e' piu' corto del vero, e riportarlo a lunghezza d'osso lo allunga in tutte le componenti,
+ * compresa quella verticale. Risultato misurato nel perno del tenkan, a meta' segmento: l'anca sta ferma,
+ * il ginocchio perde 1,5 cm, la caviglia eredita 1,6, la punta arriva a 2,6 e finisce 1,8 cm SOTTO il
+ * tatami, mentre nei due keyframe sta 0,8 cm sopra. Succedeva in quasi tutte le animazioni, sempre a
+ * u = 0,5, e sembravano pose sbagliate.
+ *
+ * Qui la gamba si ricostruisce come la costruisce il builder in un keyframe: la caviglia va dove la
+ * porta l'interpolazione delle POSIZIONI (che fra due appoggi alla stessa quota non scende), il ginocchio
+ * si risolve con l'IK a due ossa usando come direzione preferita il ginocchio interpolato, e la punta si
+ * ricava dalla caviglia con la direzione RUOTATA invece che tagliata. E' lo stesso trattamento che le
+ * braccia hanno gia' (vedi `solveArm` piu' sotto): la differenza e' che li' era stato fatto per i limiti
+ * articolari, qui per il pavimento.
+ *
+ * Fuori portata la gamba resta tesa invece di allungarsi: la caviglia si mette a lunghezza d'osso dal
+ * ginocchio verso il bersaglio, cioe' si comporta come nei keyframe (dove e' `normalizePose` a farlo).
+ */
+function relaxLeg(out, lerped, a, b, u, side, body) {
+  // La correzione serve IN MEZZO al segmento e deve valere zero agli estremi, dove il fotogramma e' il
+  // keyframe e la posa non deve cambiare di niente. Non e' una cautela generica: nei keyframe le coordinate
+  // sono arrotondate al millimetro, e dove la gamba e' quasi tesa (nel tenshin il kf2 la tende al 99,88%)
+  // ricostruire il ginocchio da anca e caviglia e' mal condizionato — tre decimi di millimetro sulla
+  // distanza diventano 6-10 mm sul ginocchio. Misurato: senza questa dissolvenza lo scarto nei keyframe
+  // arrivava a 10,7 mm, con la dissolvenza e' zero. La forma `4u(1-u)` e' la stessa dell'arco del passo.
+  const w = 4 * u * (1 - u);
+  if (w < 1e-9) return;
+  const hip = out[`${side}Hip`];
+  const l1 = body.boneLength[`${side}Knee`];
+  const l2 = body.boneLength[`${side}Ankle`];
+  const lt = body.boneLength[`${side}Toe`];
+  const ankleTarget = lerped[`${side}Ankle`];
+  const kneeHint = lerped[`${side}Knee`];
+  const dirHA = norm3([ankleTarget[0] - hip[0], ankleTarget[1] - hip[1], ankleTarget[2] - hip[2]]);
+  const off = ortho3([kneeHint[0] - hip[0], kneeHint[1] - hip[1], kneeHint[2] - hip[2]], dirHA);
+  // Gamba tesa: il ginocchio sta sulla retta anca-caviglia e da che parte sporga non e' determinato;
+  // l'IK a due ossa li' sceglie un piano a caso (`ortho(pole, dir)` degenera). Si tiene quello che c'e'.
+  const kneeFix = Math.hypot(off[0], off[1], off[2]) > 0.01
+    ? twoBoneIK(hip, ankleTarget, off, l1, l2)
+    : out[`${side}Knee`];
+  const toAnkleFix = norm3([ankleTarget[0] - kneeFix[0], ankleTarget[1] - kneeFix[1], ankleTarget[2] - kneeFix[2]]);
+  // Il piede gira ATTORNO ALLA VERTICALE, quindi si interpola l'angolo di imbardata e si tiene la
+  // componente verticale: e' la stessa formula con cui il builder costruisce la punta in un keyframe
+  // (`toe = [ankle.x + sin(fy)*horiz, ankle.y + toeH, ankle.z + cos(fy)*horiz]`).
+  // Lo slerp, che qui sarebbe la scelta ovvia, segue un cerchio massimo: fra due direzioni alla stessa
+  // "latitudine" l'arco piega verso il polo, cioe' verso il basso, e lasciava la punta 0,2-0,3 cm sotto il
+  // tatami invece dei suoi 0,8 sopra. Misurato: e' bastato questo a toglierli.
+  const dirOf = (kf) => norm3([
+    kf.joints[`${side}Toe`][0] - kf.joints[`${side}Ankle`][0],
+    kf.joints[`${side}Toe`][1] - kf.joints[`${side}Ankle`][1],
+    kf.joints[`${side}Toe`][2] - kf.joints[`${side}Ankle`][2],
+  ]);
+  const da = dirOf(a);
+  const db = dirOf(b);
+  const yawA = Math.atan2(da[0], da[2]);
+  let delta = Math.atan2(db[0], db[2]) - yawA;
+  delta = Math.atan2(Math.sin(delta), Math.cos(delta)); // la strada piu' corta, non il giro lungo
+  const yaw = yawA + delta * u;
+  const vy = da[1] + (db[1] - da[1]) * u;
+  const horiz = Math.sqrt(Math.max(1 - vy * vy, 0));
+  const dirToeFix = [Math.sin(yaw) * horiz, vy, Math.cos(yaw) * horiz];
+  // Si fondono le DIREZIONI delle tre ossa, non le posizioni, e la catena si ricostruisce a lunghezza
+  // esatta: fondere due posizioni valide darebbe ossa piu' corte del vero.
+  const mix = (from, to) => norm3([
+    from[0] + (to[0] - from[0]) * w,
+    from[1] + (to[1] - from[1]) * w,
+    from[2] + (to[2] - from[2]) * w,
+  ]);
+  const dirToe = mix(norm3([
+    out[`${side}Toe`][0] - out[`${side}Ankle`][0],
+    out[`${side}Toe`][1] - out[`${side}Ankle`][1],
+    out[`${side}Toe`][2] - out[`${side}Ankle`][2],
+  ]), dirToeFix);
+  const dirKnee = mix(norm3([
+    out[`${side}Knee`][0] - hip[0],
+    out[`${side}Knee`][1] - hip[1],
+    out[`${side}Knee`][2] - hip[2],
+  ]), norm3([kneeFix[0] - hip[0], kneeFix[1] - hip[1], kneeFix[2] - hip[2]]));
+  const knee = [hip[0] + dirKnee[0] * l1, hip[1] + dirKnee[1] * l1, hip[2] + dirKnee[2] * l1];
+  const dirAnkle = mix(norm3([
+    out[`${side}Ankle`][0] - out[`${side}Knee`][0],
+    out[`${side}Ankle`][1] - out[`${side}Knee`][1],
+    out[`${side}Ankle`][2] - out[`${side}Knee`][2],
+  ]), toAnkleFix);
+  const ankle = [knee[0] + dirAnkle[0] * l2, knee[1] + dirAnkle[1] * l2, knee[2] + dirAnkle[2] * l2];
+  out[`${side}Knee`] = knee;
+  out[`${side}Ankle`] = ankle;
+  out[`${side}Toe`] = [ankle[0] + dirToe[0] * lt, ankle[1] + dirToe[1] * lt, ankle[2] + dirToe[2] * lt];
+}
+
 function interpActor(a, b, u, body) {
   const joints = {};
   for (const j of JOINTS) joints[j] = lerp3(a.joints[j], b.joints[j], u);
@@ -72,6 +165,10 @@ function interpActor(a, b, u, body) {
   }
   // Le lunghezze delle ossa vanno rimesse a posto dopo l'interpolazione lineare.
   const norm = normalizePose(joints, body);
+  // ...ma sulle gambe non basta: rimetterle a lunghezza lungo una direzione tagliata spinge il piede sotto
+  // il tatami (vedi relaxLeg). Si ricostruiscono dalla caviglia, come fa il builder in un keyframe.
+  const bb = bodyFor(body);
+  for (const side of ['l', 'r']) relaxLeg(norm, joints, a, b, u, side, bb);
   // Mani: se una presa inizia o finisce nel segmento, la mano non "scatta" a meta': si avvicina
   // all'arto e si chiude per tutto il segmento (peso `blend` 0 -> 1 in presa, 1 -> 0 in rilascio).
   const hands = {};

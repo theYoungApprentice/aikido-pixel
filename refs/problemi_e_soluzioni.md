@@ -684,3 +684,222 @@ Tre cose, le prime due gia' viste in altra forma nei capitoli 11 e 12:
 - **Un campo "a volte lista, a volte no" e' una trappola.** `grade` singolo e `grades` lista descrivono la
   stessa cosa: tenerne due, di cui uno facoltativo, garantisce che prima o poi qualcuno legga quello che
   non c'e'. Ora la lista c'e' sempre, anche quando contiene un elemento solo.
+
+## 16. Il piede piantato che se ne va per aria, misurato su tutto: lo fanno 5 spec su 8
+
+La sezione 14 chiudeva con «aggiungere il controllo che manca: alzata dichiarata 0 contro altezza della
+caviglia ottenuta». Aggiunto. La prima cosa che ha detto e' che l'irimi non era un caso isolato.
+
+Misurate tutte le 194 caviglie delle 8 spec, confrontando `feet[lato][2]` (l'alzata dichiarata, zero di
+default) con l'altezza a cui la caviglia finisce davvero:
+
+| spec | peggiore | il bacino chiede | la gamba ha |
+|---|---|---|---|
+| `tenshin` | **15,7 cm** | 106,8 cm | 85,6 cm |
+| `irimi-tenkan` | 13,1 cm | 103,1 cm | 85,6 cm |
+| `irimi` | 13,1 cm | 103,1 cm | 85,6 cm |
+| `...ikkyo` | 10,7 cm (uke al kf1) | 98,5 cm | 84,8 cm |
+| `...ikkyo.resistenza` | 3,0 cm | 89,0 cm | 84,8 cm |
+| `tenkan`, `kaiten`, `ushiro-tenkan` | zero esatto | — | — |
+
+Il peggiore non e' l'irimi da cui era partita la storia: e' il **tenshin**, che al kf2 dichiara il piede
+destro piantato a 83 cm di distanza orizzontale dal bacino. La gamba non ci arriva e la caviglia va a 15,7 cm.
+
+**La causa e' una sola e si dimostra.** `buildActorPose` mette la caviglia dove dice la spec
+(`ankle = [f[0], ankleY + lift, f[1]]`), ma poi `normalizePose` rifa' la catena con le lunghezze vere del
+corpo: quando la caviglia chiesta sta piu' lontana dall'anca di quanto la gamba sia lunga, viene riportata a
+distanza di gamba, e l'unico posto dove puo' andare e' **piu' in alto**. Verificato su tutti i casi trovati:
+l'eccesso anca-caviglia e' sempre positivo e cresce con l'alzata.
+
+Per questo l'avviso porta la causa insieme al sintomo:
+
+    piede tenshin kf2 tori.r: dichiarato a 0.0 cm da terra, la caviglia finisce a 15.7 cm.
+    Il bacino chiede 106.8 cm fra anca e caviglia destro, la gamba ne ha 85.6:
+    o il passo e' troppo lungo, o il piede scivola e va dichiarato
+
+Senza la seconda riga l'avviso dice che qualcosa non va e lascia la persona a cercare cosa. Con la seconda
+riga dice **quali sono le due uscite**, e sono davvero due: accorciare il passo, oppure ammettere che il
+piede scivola e dichiararlo (la spec ha gia' `slide`, usato nell'uscita dell'ikkyo).
+
+La soglia e' **nostra**, 1 cm, e scelta sulla misura e non a occhio: gli scarti trovati sono 0,2 / 0,6 / 0,6
+/ 0,8, poi 1,5 / 3,0 / 4,6 / 9,1 / 10,7 / 13,0 / 13,1 / 15,7 cm, e il resto zero esatto. Il taglio sta nel
+**vuoto fra 0,8 e 1,5**: sotto, la gamba e' al proprio limite per qualche millimetro e il piede resta
+appoggiato a vederlo; sopra, e' in aria. Non e' un limite fisico, e' il punto in cui la cosa si legge.
+
+Due scelte di perimetro, scritte nel codice perche' si sappia che sono scelte:
+
+- **Solo nei keyframe**, non nei fotogrammi in mezzo. Li' un piede che si alza puo' essere
+  l'interpolazione, che e' un altro difetto e ha una sezione sua (la 17).
+- **Il ramo `kneel` resta fuori.** In ginocchio la caviglia la piazza il ginocchio, non `feet`: non c'e'
+  nessuna alzata dichiarata da confrontare, e confrontarla con zero darebbe un avviso a ogni osae.
+
+La cosa imparata, che ripete la 14 da un altro lato: **un difetto trovato su un caso va misurato su tutti i
+casi prima di crederlo un caso**. L'irimi sembrava un incidente dell'irimi; era il comportamento di cinque
+spec su otto, e la piu' sbagliata non era quella da cui si era partiti.
+
+## 17. Il dito del piede sotto il tatami: non sette pose sbagliate, un'interpolazione
+
+Negli avvisi di `build:poses` compariva da sempre un dito del piede sotto il tatami in quasi tutte le
+animazioni, sempre di 1,8-1,9 cm. Sembrava una serie di pose storte. Campionando tutte le animazioni ogni
+10 ms:
+
+- succede **sempre fra due keyframe**, mai in uno (`su un keyframe: false` in tutti i casi);
+- sempre a **meta' segmento**, u = 0,48-0,51;
+- nei keyframe la punta sta **0,8 cm sopra** il tatami, mai sotto.
+
+Quindi non sono sette pose: e' un meccanismo solo, e sta nell'interpolazione. Scomposto lungo la gamba che
+perna, a meta' del segmento del tenkan (confronto con la media dei due keyframe):
+
+| giunto | ottenuto | media dei keyframe | differenza |
+|---|---|---|---|
+| anca | 85,3 cm | 85,4 cm | −0,1 |
+| ginocchio | 49,0 cm | 50,5 cm | **−1,5** |
+| caviglia | 5,5 cm | 7,1 cm | −1,6 |
+| punta | **−1,8 cm** | 0,8 cm | −2,6 |
+
+La catena si legge dall'alto: l'anca sta ferma, il **ginocchio** perde 1,5 cm, la caviglia eredita quel
+cedimento, la punta lo eredita a sua volta e ci aggiunge il proprio.
+
+Il motivo e' la stessa cosa a ogni osso. I giunti si interpolano **linearmente fra due posizioni**
+(`interpActor`: `lerp3`), poi `normalizePose` rimette le lunghezze giuste. Quando un osso **ruota** fra i
+due keyframe, la retta fra le due posizioni taglia l'arco: il vettore a meta' strada e' piu' corto del
+vero, e riportarlo a lunghezza d'osso lo **allunga in tutte le componenti, compresa quella verticale**. Per
+la punta il conto si chiude: l'osso e' 14,1 cm, le due direzioni sono a 61,8 gradi, la componente verticale
+passa da −6,30 a −7,36 cm, cioe' 1,06 cm in piu' verso il basso. Il resto dei 2,6 cm arriva dal ginocchio,
+che fa la stessa cosa su un osso quattro volte piu' lungo.
+
+Il corollario che conta per chi legge gli avvisi: **un avviso di geometria che compare solo fra i keyframe
+non e' un difetto delle pose**, e correggere le pose non lo toglie. Lo si e' quasi fatto.
+
+### Il rimedio: la gamba si ricostruisce, non si raddrizza
+
+Capito il meccanismo, il rimedio e' quello che le braccia avevano gia': fra due keyframe le braccia non si
+interpolano e basta, vengono **ri-risolte** con i limiti articolari (`solveArm` dentro `sample`). Per le
+gambe non lo faceva nessuno. Ora `relaxLeg` ricostruisce la gamba come la costruisce il builder in un
+keyframe: la caviglia va dove la porta l'interpolazione delle **posizioni** (che fra due appoggi alla stessa
+quota non scende), il ginocchio si risolve con l'IK a due ossa, e la punta si ricava dalla caviglia con la
+direzione **ruotata** invece che tagliata.
+
+Due cose sono venute fuori solo provando, e sono le piu' interessanti.
+
+**Lo slerp era la scelta ovvia ed era sbagliata.** Interpolare la direzione anca→punta come rotazione fra
+due versori sembra la cosa giusta, e ha portato la punta da −1,8 cm a −0,2/−0,3: meglio, ma non zero. Il
+motivo e' geometrico: lo slerp segue un **cerchio massimo**, e fra due direzioni alla stessa "latitudine"
+l'arco piega verso il polo — qui verso il basso. Ma un piede non gira cosi': gira **attorno alla verticale**.
+Interpolando l'angolo di imbardata e tenendo la componente verticale — che e' esattamente la formula con cui
+il builder costruisce la punta (`sin(fy)*horiz`, `toeH`, `cos(fy)*horiz`) — i restanti 2-3 mm spariscono.
+Morale: la primitiva di interpolazione va scelta sul **movimento che l'oggetto fa**, non su quella che
+sembra piu' generale.
+
+**La correzione deve valere zero agli estremi del segmento.** Alla prima versione i keyframe si spostavano
+fino a **10,7 mm**, sul ginocchio. Non era un difetto dell'idea: nei keyframe le coordinate sono arrotondate
+al millimetro e dove la gamba e' quasi tesa — nel `tenshin` il kf2 la tende al **99,88%**, che e' l'altra
+faccia del difetto della sezione 16 — ricostruire il ginocchio da anca e caviglia e' **mal condizionato**:
+tre decimi di millimetro sulla distanza diventano sei millimetri sul ginocchio. Con la dissolvenza `4u(1-u)`
+(la stessa forma dell'arco del passo) agli estremi non si corregge niente e il keyframe resta il keyframe:
+scarto massimo **1,5 mm**, e quel che resta viene dal ricostruire la punta a lunghezza d'osso esatta invece
+che arrotondata.
+
+Risultato misurato, campionando tutte le animazioni ogni 10 ms:
+
+| animazione | punta piu' bassa prima | dopo |
+|---|---|---|
+| tenkan, kaiten, tenshin, irimi, irimi-tenkan, ushiro-tenkan | −1,8 / −1,9 cm | **niente sotto il tatami** |
+| `...ikkyo` | −6,7 cm | −1,1 cm |
+| `...ikkyo.resistenza` | −4,9 cm | −0,7 cm |
+| `...ikkyo.solved` | niente | niente |
+| `...ikkyo.cleanup` | −21,1 cm | −20,3 cm |
+
+Le ossa restano esatte a ogni fotogramma (errore massimo misurato: **0,000 mm**).
+
+Due cose che il risultato **non** dice, e vanno dette:
+
+- Nel `cleanup` non cambia quasi niente perche' li' il difetto e' nei keyframe: la punta di uke sta a
+  **−21,3 cm dentro un keyframe**. Ed e' giusto cosi': la correzione lavora fra i keyframe, non sulle pose.
+  Serve anche come controprova — se avesse "sistemato" anche quello, starebbe nascondendo un dato.
+- Nei due ikkyo resta qualcosa vicino agli estremi dei segmenti (−1,1 e −0,7 cm, a u ≈ 0,15), dove la
+  dissolvenza riduce la correzione. E' il prezzo scelto: **i keyframe sono il riferimento** e il player non
+  deve cambiarli, altrimenti il viewer mostrerebbe una cosa e l'editor e i controlli ne misurerebbero
+  un'altra. Un centimetro di punta in una tecnica che ha gia' 14 violazioni dichiarate costa meno.
+
+### Quanto cambia il movimento, e dove il modello non vale
+
+Confrontando i due percorsi fotogramma per fotogramma su tutte le animazioni (stesso `sample`, con e senza
+la correzione), lo spostamento massimo per giunto e':
+
+| giunti | spostamento massimo |
+|---|---|
+| bacino, busto, collo, testa, spalle, anche | **invariati** (zero esatto) |
+| polsi e gomiti | 0,3 - 4,2 mm |
+| ginocchia, caviglie, punte | 12,8 - 21,6 cm, sempre a u ≈ 0,5 |
+
+Cioe': dal bacino in su non cambia niente, le braccia si muovono di millimetri (seguono la presa, che segue
+il corpo) e il cambiamento sta tutto nelle gambe, nei fotogrammi di mezzo. Era quello che si voleva.
+
+Ma il massimo, 21,6 cm, sta sulla punta di uke **a meta' della caduta**, e li' va detto chiaro: il modello
+che sta dietro all'interpolazione dell'imbardata e' «il piede gira attorno alla verticale», che e' vero per
+chi sta in piedi e gira, e **non** e' vero per una gamba in aria durante un ukemi. Verificato che non rompa
+niente — le compenetrazioni dell'ikkyo restano 64 e la peggiore passa da 18,4 a 18,8 cm (e' la coscia di
+tori nel petto di uke, un difetto noto che con i piedi non c'entra), i giunti sotto il tatami scendono da 5
+a 3 — ma non e' verificato che sia *giusto*. Quando la caduta si fara' sul serio, questo e' il punto da
+rivedere per primo.
+
+La controprova: disattivando la ricostruzione, due test diventano rossi (la punta sotto il tatami nel perno,
+e gli avvisi del tenkan che tornano a essere uno invece di zero). E gli snapshot del rendering, che sono
+un'impronta dell'immagine, sono cambiati per i due fotogrammi presi **fra** i keyframe (t=2,4 e t=3,6) e non
+per i due presi **su** un keyframe (t=0 e t=4,8): e' esattamente la firma che la correzione doveva avere.
+
+## 18. Un avviso che invecchia e' peggio di nessun avviso
+
+Nel viewer, scegliendo una voce senza animazione, compariva: «Animazione non ancora disponibile (verra'
+prodotta nel Task 8)». Scritto quando le voci erano poche e il Task 8 era un pezzo di piano vivo. Oggi:
+
+- il «Task 8» non esiste in nessun documento del progetto, quindi la riga manda a cercare una cosa che non
+  c'e';
+- con il programma d'esame intero in catalogo la riga la vedono **89 voci su 95** (misurato), cioe' quasi
+  tutto quello che si puo' scegliere;
+- e metteva nello stesso sacco tre situazioni diverse: una tecnica non ancora costruita, un **attacco** (che
+  non si anima da solo per come e' fatto il catalogo, non perche' manchi qualcosa) e una voce con le **armi**
+  (che non e' rappresentabile come animazione per scelta, e la scheda accanto lo spiega gia').
+
+Ora sono tre risposte diverse, e sulla voce con le armi l'avviso **tace**, perche' ripetere quello che la
+scheda dice gia' e' rumore. Il controllo nuovo in `check:editor` verifica il testo dei tre casi e, in
+particolare, che la parola «Task» non compaia: un rimando a un piano interno invecchia da solo, e nessuno
+se ne accorge finche' non lo legge un estraneo.
+
+La cosa imparata: **un testo dell'interfaccia che nomina un pezzo di piano e' una scadenza non dichiarata.**
+Il piano cambia, il testo resta. Se un avviso deve nominare qualcosa, che nomini una cosa che l'utente puo'
+vedere — una voce del programma, un comando, un file — non un numero di task.
+
+## 19. La pipeline che mentiva per omissione, e il primo caso che ha trovato
+
+Il rischio era gia' scritto in questo diario (sezione 2, e poi la tabella della 11): quando una regola e'
+violata `build:poses` **non riscrive** il file delle pose — e' voluto, perche' i bersagli del risolutore si
+esportano da quel file — quindi `data/poses` puo' restare indietro rispetto alla sua spec **in silenzio**.
+Chi apre il viewer senza compilare con `--force` vede una versione precedente e non ha modo di accorgersene.
+
+Era scritto e basta. Ora c'e' un modo per chiederlo:
+
+    npm run build:poses -- --check
+
+Non scrive niente: ricompila tutto in memoria e confronta con quello che c'e' su disco. Niente impronte
+dentro i file, niente formato nuovo, niente da toccare in `data/`.
+
+Alla prima esecuzione ha trovato subito un caso vero, ed era proprio l'ikkyo:
+
+    INDIETRO tachi.katate-dori-ai-hanmi.ikkyo: ... non e' quello che la spec produce oggi
+    (la spec ha 14 violazioni: senza --force non viene riscritto)
+
+Misurata la differenza prima di toccare niente: **geometria identica, scarto massimo 0,000 mm**, e una
+sola riga di testo diversa — l'etichetta del primo keyframe, che la spec aveva aggiornato da «destra avanti
+di taglio» a «destra avanti aperta» e che il file non aveva mai ricevuto. Innocua, ma e' esattamente la
+forma del difetto temuto: la spec dice una cosa, il viewer ne mostra un'altra, e nessuno lo sa. Allineata
+con `--force`; ora il controllo dice «8 allineati, 0 indietro».
+
+Due cose imparate:
+
+- **Un rischio documentato non e' un rischio gestito.** Stava scritto in due posti da settimane. Finche' non
+  c'e' stato un comando che rispondesse «si'» o «no», nessuno ha potuto sapere se fosse successo.
+- **Il confronto migliore e' rifare il lavoro e guardare il risultato**, non registrare un'impronta di
+  quando lo si e' fatto. L'impronta sarebbe stata un secondo dato da tenere allineato — cioe' lo stesso
+  difetto un piano piu' in la'.

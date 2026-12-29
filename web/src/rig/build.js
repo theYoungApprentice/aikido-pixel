@@ -17,6 +17,7 @@ import { checkInvariants, floorDips } from './phases.js';
 import { handSpec, CONTACT_STATES } from './handposes.js';
 import { resolveGrip, gripGap } from './grip.js';
 import { animationPenetrations } from './collision.js';
+import { bodyFor } from './skeleton.js';
 import { sample } from '../anim/player.js';
 
 // Riesportata per chi importa questo modulo gia' impacchettato (la Function su Pages, che non puo'
@@ -26,11 +27,61 @@ export { validateAnimation } from './schema.js';
 const REACH_WARN = 0.03; // m: oltre, il polso non arriva al bersaglio
 const GRIP_WARN = 0.03; // m: oltre, il palmo non appoggia sull'arto afferrato
 const STANCE_MIN = 0.06; // m: sotto, le caviglie sono in linea o incrociate
+/**
+ * m: oltre, un piede dichiarato piantato e' per aria. **Soglia nostra**, scelta sulla misura.
+ *
+ * Misurate le 194 caviglie di tutte le spec, gli scarti fra alzata dichiarata e altezza ottenuta sono
+ * 0,2 / 0,6 / 0,6 / 0,8 poi 1,5 / 3,0 / 4,6 / 9,1 / 10,7 / 13,0 / 13,1 / 15,7 cm, e il resto e' zero
+ * esatto. Il taglio sta nel vuoto fra 0,8 e 1,5: sotto, la gamba e' al proprio limite per qualche
+ * millimetro e il piede resta appoggiato a vederlo; sopra, e' in aria. Non e' un limite fisico, e' il
+ * punto dove la cosa diventa leggibile.
+ */
+const PLANTED_WARN = 0.01;
 
 const norm2 = (v) => {
   const l = Math.hypot(v[0], v[1]) || 1;
   return [v[0] / l, v[1] / l];
 };
+
+/**
+ * Il piede che la spec dichiara piantato e che finisce per aria.
+ *
+ * Buco trovato isolando l'irimi (refs/problemi_e_soluzioni.md, sezione 14) e poi misurato su tutte le
+ * spec: lo fanno 5 su 8, fino a 15,7 cm nel tenshin. Nessun controllo lo guardava. `buildActorPose` mette
+ * la caviglia dove dice la spec (`feet[lato][2]`, l'alzata, zero di default), ma poi `normalizePose` rifa'
+ * la catena con le lunghezze vere del corpo: se il bacino e' piu' lontano di quanto la gamba sia lunga, la
+ * caviglia viene riportata a distanza di gamba, e l'unico posto dove puo' andare e' piu' in alto.
+ *
+ * La causa sta nel messaggio insieme al sintomo, perche' da sola l'alzata non dice cosa fare: sapere che
+ * l'anca chiede 103,1 cm su una gamba di 85,6 dice che o il passo e' troppo lungo, o il piede **scivola** e
+ * va dichiarato. Verificato su tutti i casi trovati: l'eccesso e' sempre positivo e cresce con l'alzata.
+ *
+ * Si guardano i keyframe e basta, non i fotogrammi in mezzo: li' un piede che si alza puo' essere
+ * l'interpolazione, che e' un'altra faccenda (e un altro difetto aperto). Il ramo `kneel` resta fuori: in
+ * ginocchio la caviglia la piazza il ginocchio, non `feet`, quindi non c'e' nessuna alzata da confrontare.
+ */
+function plantedWarnings(id, i, aSpec, pose, actor) {
+  const out = [];
+  if (!aSpec?.feet) return out;
+  const b = bodyFor(aSpec.body ?? actor);
+  for (const side of ['l', 'r']) {
+    const f = aSpec.feet[side];
+    if (!f || aSpec.kneel?.[side]) continue;
+    const base = b.neutral[`${side}Ankle`][1];
+    const chiesta = f[2] ?? 0;
+    const alzata = pose.joints[`${side}Ankle`][1] - base - chiesta;
+    if (alzata <= PLANTED_WARN) continue;
+    const hip = pose.joints[`${side}Hip`];
+    const serve = Math.hypot(hip[0] - f[0], hip[1] - (base + chiesta), hip[2] - f[1]);
+    const gamba = b.boneLength[`${side}Knee`] + b.boneLength[`${side}Ankle`];
+    const quale = side === 'l' ? 'sinistro' : 'destro';
+    out.push(`piede ${id} kf${i} ${actor}.${side}: dichiarato a ${(chiesta * 100).toFixed(1)} cm da terra, `
+      + `la caviglia finisce a ${((alzata + chiesta) * 100).toFixed(1)} cm. Il bacino chiede `
+      + `${(serve * 100).toFixed(1)} cm fra anca e caviglia ${quale}, la gamba ne ha ${(gamba * 100).toFixed(1)}: `
+      + 'o il passo e\' troppo lungo, o il piede scivola e va dichiarato');
+  }
+  return out;
+}
 
 /**
  * Compila una spec e la mette alla prova.
@@ -80,6 +131,7 @@ export function buildSpec(spec, { edits = null } = {}) {
   if (errors.length) return { anim: null, errors, warnings, violations: [], notes, orphans, ok: false };
 
   // Portata delle braccia: il polso arriva dove la spec lo manda?
+  // E portata delle GAMBE: un piede dichiarato a terra ci resta, o il bacino e' troppo lontano?
   s.keyframes.forEach((kf, i) => {
     for (const actor of s.actors) {
       const pose = buildActorPose(kf[actor], actor);
@@ -87,6 +139,7 @@ export function buildSpec(spec, { edits = null } = {}) {
         const err = reachError(kf[actor], pose, side);
         if (err > REACH_WARN) warnings.push(`avviso ${s.id} kf${i} ${actor}.${side}: polso a ${(err * 100).toFixed(1)} cm dal bersaglio`);
       }
+      warnings.push(...plantedWarnings(s.id, i, kf[actor], pose, actor));
     }
   });
 

@@ -114,8 +114,21 @@ nel viewer fra le **varianti** e non fra i movimenti. Serve come pezzo da innest
 Isolarlo lo ha messo alla prova, e un difetto e' saltato fuori: l'entrata avanza di **51,4 cm** con il
 piede dietro dichiarato piantato, ma la gamba e' lunga 85,6 cm e all'arrivo anca-caviglia misura 85,5 — al
 limite — quindi il solutore **alza la caviglia a 20,2 cm** invece dei 7,1 di quando si sta in piedi. Il
-difetto e' dell'irimi-tenkan e c'era da sempre; nessun controllo lo prende, perche' l'alzata dichiarata non
-viene confrontata con quella ottenuta. Vedi `refs/problemi_e_soluzioni.md`, sezione 14.
+difetto e' dell'irimi-tenkan e c'era da sempre. Vedi `refs/problemi_e_soluzioni.md`, sezione 14.
+
+Il controllo che mancava ora c'e', e ha detto che l'irimi non era un caso isolato: **cinque spec su otto**
+dichiarano almeno un piede piantato che finisce per aria, e la peggiore non e' l'irimi ma il **tenshin**,
+che al kf2 chiede il piede destro a terra a 83 cm dal bacino e se lo ritrova a **15,7 cm**. L'avviso dice
+sintomo e causa insieme, perche' il sintomo da solo non dice cosa fare:
+
+    piede tenshin kf2 tori.r: dichiarato a 0.0 cm da terra, la caviglia finisce a 15.7 cm.
+    Il bacino chiede 106.8 cm fra anca e caviglia destro, la gamba ne ha 85.6:
+    o il passo e' troppo lungo, o il piede scivola e va dichiarato
+
+Le due uscite sono davvero due, e la scelta e' dell'istruttore, non del codice: accorciare il passo, oppure
+ammettere che il piede scivola e dichiararlo (la spec ha gia' `slide`, usato nell'uscita dell'ikkyo). La
+soglia dell'avviso e' **nostra**, 1 cm, scelta nel vuoto fra gli scarti misurati (0,8 cm il piu' grande dei
+trascurabili, 1,5 cm il piu' piccolo dei veri). Sezione 16.
 
 Ogni movimento e' una tabella di passi — quale piede si muove, dove arriva, di quanto gira il bacino —
 con due primitive che evitano di indovinare dove finisce il corpo:
@@ -186,6 +199,22 @@ programma d'esame è peggio di nessun elenco.
 L'editor non si apre su queste voci: `practice` non è un tipo di spec (`schema.js`: `combo`, `move`,
 `attack`), quindi offrire «crea la spec» finirebbe in un rifiuto del server a cose fatte.
 
+### Che cosa dice una voce senza animazione
+
+Sono **89 voci su 95**: quasi tutto quello che si può scegliere, perché il catalogo è il programma d'esame
+intero e le animazioni costruite sono sei. Finché la riga diceva «Animazione non ancora disponibile (verrà
+prodotta nel Task 8)» non diceva niente di utile a nessuna delle tre situazioni, e rimandava a un task che
+non esiste in nessun documento. Ora:
+
+- **una tecnica non ancora costruita** dice da dove viene la voce (il programma del dojo) e che dall'editor
+  se ne può creare la spec;
+- **un attacco** dice che non si anima da solo, perché è una parte delle tecniche che lo usano: è in catalogo
+  per filtrarle, non perché manchi qualcosa;
+- **una voce con le armi** non dice niente, perché la scheda accanto lo spiega già col testo del programma.
+
+`check:editor` verifica il testo dei tre casi, e in particolare che non compaia la parola «Task»: un rimando
+a un pezzo di piano interno invecchia da solo. Sezione 18 di `refs/problemi_e_soluzioni.md`.
+
 Due voci restano fuori anche dall'elenco, in `skipped` con la ragione scritta: `REISHIKI` (norme di
 comportamento) e `TEORIA` (prova orale del 4° dan). Non sono movimenti in nessun senso.
 
@@ -231,8 +260,8 @@ il server di authoring, perché il browser da solo non scrive in `data/` (`web/s
   costruito, `POST /build` → 42085 ms e 43905 ms), e una Function non li ha. L'anteprima dell'editor le pose
   ce le ha già in mano, quindi le manda fatte con `PUT /api/authoring/poses` (**99 ms**) e la Function le
   valida e le scrive su R2; `POST /build` risponde **410** in tutti e due i server. Il prezzo è dichiarato in
-  fondo al log del pannello: lì non compaiono più gli avvisi geometrici (portata, prese, gambe incrociate,
-  tatami, compenetrazioni), che restano in `npm run build:poses`.
+  fondo al log del pannello: lì non compaiono più gli avvisi geometrici (portata, prese, piedi piantati,
+  gambe incrociate, tatami, compenetrazioni), che restano in `npm run build:poses`.
 - Le due metà devono rispondere **la stessa forma**, non solo gli stessi indirizzi: `list` tornava il *numero*
   dei keyframe dalla Function e il loro *elenco* dal server di sviluppo, e l'editor moriva su `.map` a ogni
   disegno del pannello — Salva e Compila non partivano nemmeno, in silenzio, per due giorni. Ora `draw()` è
@@ -578,6 +607,26 @@ passano **11,9 cm sotto il pavimento** a t=4,9, le punte dei piedi 6,4 cm, e nei
 cinque la punta sprofonda di 1,8 cm. Ora `build:poses` lo scrive come avviso per ogni attore, e dove una fase
 dichiara `noPenetration` è una violazione come le altre.
 
+I due numeri però **non sono la stessa cosa**, e misurarli fotogramma per fotogramma lo ha mostrato. Le
+ginocchia di uke a 11,9 cm sono nei keyframe: sono pose sbagliate. L'1,8 cm della punta nei tai sabaki no:
+succedeva **solo fra due keyframe**, sempre a metà segmento, e nei keyframe la punta sta 0,8 cm *sopra* il
+tatami. Era l'interpolazione. I giunti si interpolano fra due posizioni e poi si rimettono a lunghezza
+d'osso; quando un osso ruota, la retta fra le due posizioni taglia l'arco e il riallungamento spinge il
+giunto in basso. Scomposto sulla gamba che perna nel tenkan: l'anca sta ferma, il **ginocchio** perde 1,5
+cm, la caviglia eredita 1,6, la punta arriva a 2,6.
+
+Ora la gamba, fra due keyframe, si **ricostruisce** invece di raddrizzarsi: è lo stesso trattamento che le
+braccia hanno già (`solveArm` dentro `sample`), applicato alle gambe. La caviglia va dove la porta
+l'interpolazione delle posizioni, il ginocchio si risolve con l'IK a due ossa, la punta si ricava dalla
+caviglia con la direzione **ruotata attorno alla verticale** — non con uno slerp, che seguendo un cerchio
+massimo piega verso il basso e lasciava 2-3 mm. Nei cinque tai sabaki e nell'irimi **non c'è più niente sotto
+il tatami**; nei due ikkyo il peggiore passa da −6,7 a −1,1 cm e da −4,9 a −0,7. I keyframe restano quelli
+scritti (scarto massimo 1,5 mm) perché la correzione svanisce agli estremi del segmento, e le ossa restano
+esatte (0,000 mm). Dal bacino in su non cambia niente (zero esatto), le braccia si spostano di 0,3-4,2 mm.
+Il limite, dichiarato: «il piede gira attorno alla verticale» è vero per chi sta in piedi e gira, non per una
+gamba in aria durante una caduta, dove la punta di uke si sposta fino a 22 cm — senza compenetrazioni nuove,
+ma senza nemmeno la certezza che la nuova posizione sia quella giusta. Sezione 17.
+
 ### Stati di contatto
 
 Un contatto non è solo una distanza: ha uno stato, e lo stato cambia nel tempo. Che uke molli la presa quando
@@ -706,6 +755,9 @@ python3 tools/build_taxonomy.py          # rigenera data/taxonomy.json dalla cop
 python3 tools/build_taxonomy.py --criteria ../my-dojo/criteria.txt \
                                 --glossary ../my-dojo/docs/glossario_aikido.json
 python3 tools/validate.py [--strict]     # validazione + i due conteggi di copertura (catalogo / animazioni)
+# `validate.py` elenca per nome le voci SENZA glossario (oggi 13 su 37: morote-dori, chudan-tsuki,
+# nikkyo, irimi-tenkan, ...). Si aggiungono nel glossario del DOJO e si rigenera: inventarle qui
+# vorrebbe dire scrivere a nome dell'istruttore, e alla prima rigenerazione sparirebbero comunque.
 python3 -m unittest discover -s tools
 
 # Corpi (solo se si cambiano i fisici)
@@ -718,7 +770,9 @@ npx vite                                 # viewer in sviluppo
 npm test                                 # unit test (scheletro, schema, prese, mani, player, palette)
 node scripts/authoring/ikkyo-omote.mjs   # rigenera la spec di ikkyo omote
 node scripts/authoring/tai-sabaki.mjs   # rigenera le spec dei cinque tai sabaki (un attore solo)
-npm run build:poses                      # compila le spec (avvisa su portata, prese, gambe incrociate, tatami)
+npm run build:poses                      # compila le spec (avvisa su portata, prese, piedi piantati, gambe incrociate, tatami)
+npm run build:poses -- --check           # non scrive: dice se data/poses e' allineato alle spec
+npm run build:poses -- --force           # scrive anche con violazioni (il codice di uscita resta 1)
 npm run check:pixel                      # verifica palette + snapshot con Chromium headless
 npm run check:editor                     # verifica l'editor manuale delle pose (?edit=1) in Chromium headless
 npm run check:pubblicato                 # verifica il sito COSTRUITO (dist + Function) con wrangler e un browser vero
@@ -801,7 +855,7 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   violata. La traccia densa sta in `data/poses/combo/tachi.katate-dori-ai-hanmi.ikkyo.solved.json`.
   Vedi `solver/README.md`.
 - **Editor manuale delle pose** (Task 5): bottone "Editor pose" nel viewer (o `?edit=1`), maniglie
-  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 135 controlli in
+  trascinabili e correzioni salvate a parte dalla spec generata. `npm run check:editor`: 145 controlli in
   Chromium headless, tutti verdi.
 - **Pubblicazione su Cloudflare Pages**: viewer pubblico in sola lettura, editor dietro Cloudflare Access,
   correzioni e pose su R2 (oppure, senza Zero Trust, una parola d'ordine in `EDIT_TOKEN`). La Function sta in
@@ -820,14 +874,19 @@ Il dettaglio completo, file per file, sta in [`LICENSES.md`](LICENSES.md). In br
   rimando). GitHub Pages serve solo la pagina di presentazione e il suo bottone porta a
   <https://aikido-pixel.pages.dev/>; quella copia era ferma al suo ultimo build e dava per vivo del codice
   vecchio.
-- `npm test`: **182 test su 188 passano**. I 6 rossi sono in `src/rig/phases.test.js`: verificano indicazioni
-  **superate** dall'istruttore (il braccio che si alza nell'uscita, il piede dietro immobile), le regole che la
-  tecnica oggi viola e un keyframe (t=2,54) che non esiste più; vanno riscritti sulle regole attuali, vedi
-  `refs/problemi_e_soluzioni.md` sezione 4. (Un settimo, «un giunto sotto il pavimento», va in timeout a 5 s
-  quando gira insieme agli altri e passa da solo in 4,4 s: è lento, non rotto.)
+- `npm test`: **193 test su 197 passano**. I 4 rossi sono in `src/rig/phases.test.js`, ognuno preceduto da un
+  commento `ROSSO ATTESO` che dice su quale domanda è fermo: tre aspettano una risposta dell'istruttore (il
+  braccio che si alza nell'uscita, il piede interno che nel giro ruota o no, i 30 gradi di rotazione del gomito
+  di uke), il quarto è il test di chiusura della tecnica e diventa verde quando spariscono le 14 violazioni.
+  Erano sei: due erano guasti del test — una piega del gomito che nel taglio la tecnica dichiara apposta
+  diversa, e un keyframe `t=2,54` sparito con la temporizzazione — e ora i keyframe si ricavano dalle fasi
+  invece che per tempo. Vedi `refs/problemi_e_soluzioni.md` sezione 4.
 - Prossimo: la **mano di taglio** con l'editor, appena arrivano due risposte dall'istruttore (dove finisce il
   palmo nel ventaglio di ~90°, e se al punto 5 il polso di tori sta sopra quello di uke — oggi sta 2,6-3,0 cm
   sotto); orientamento della mano come **vincolo** del risolutore e non preferenza (oggi scarta fino a 84-92°);
   la sagoma del piede ricavata dal rig (serve per l'equilibrio, vedi "La caduta"); i giunti che sprofondano nel
-  tatami (ginocchia di uke a 11,9 cm a t=4,9); riscrivere i 6 test rossi; poi il resto della tecnica;
-  Task 6 (spike di estrazione pose da video).
+  tatami **nei keyframe** della caduta (ginocchia di uke a 11,8 cm a t=4,9: quelli restano pose da rifare, non
+  interpolazione); i **cinque passi dichiarati piantati** che il nuovo controllo ha trovato (il peggiore è il
+  `tenshin`, 15,7 cm: va deciso con l'istruttore se il passo è più corto o se il piede scivola); il modello del
+  piede fra due keyframe **durante la caduta**, dove «gira attorno alla verticale» non vale; poi il resto della
+  tecnica; Task 6 (spike di estrazione pose da video).

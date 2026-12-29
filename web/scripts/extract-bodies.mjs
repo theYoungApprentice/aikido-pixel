@@ -47,8 +47,19 @@ for (const name of ['tori', 'uke']) {
       restPalm: r3(axes.palm),
     };
   }
-  let mesh;
-  gltf.scene.traverse((o) => { if (o.isSkinnedMesh) mesh = o; });
+  // La mesh da cui si misura l'altezza: deve essercene UNA. Prima qui c'era `traverse(o => { if
+  // (o.isSkinnedMesh) mesh = o; })`, che con due mesh teneva l'ultima trovata, in silenzio e senza un
+  // criterio: aggiungere un vestito al .glb avrebbe fatto misurare l'altezza del corpo sulla mesh del
+  // vestito, e l'unico sintomo sarebbe stato un numero leggermente diverso in data/bodies. Meglio fermarsi
+  // e far scegliere a chi aggiunge la mesh, che sa quale delle due e' il corpo.
+  const skinned = [];
+  gltf.scene.traverse((o) => { if (o.isSkinnedMesh) skinned.push(o); });
+  if (skinned.length !== 1) {
+    const quali = skinned.map((m) => m.name || '(senza nome)').join(', ') || 'nessuna';
+    throw new Error(`${name}.glb: mi aspetto una sola mesh skinnata, ne ho trovate ${skinned.length} (${quali}). `
+      + 'Scegli qui quale e\' il corpo: dalla sua mesh si ricava l\'altezza, e prendere quella sbagliata non da\' errore, da\' un numero sbagliato.');
+  }
+  const [mesh] = skinned;
   const v = new THREE.Vector3();
   let maxY = -Infinity;
   for (let i = 0; i < mesh.geometry.attributes.position.count; i += 5) {

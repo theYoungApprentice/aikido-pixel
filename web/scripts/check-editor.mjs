@@ -190,7 +190,26 @@ try {
         diceCheNonSiAnima: /non ancora rappresentabile/.test(document.querySelector('#scheda').textContent),
         editorAperto: !!window.__app.editor?.spec || !!window.__app.editor?.missing,
       };
+      out.armi.avviso = document.getElementById('notice').textContent;
     }
+    // L'avviso di «niente animazione»: quante voci lo vedono, e che cosa dice. Era una riga sola che
+    // rimandava a un «Task 8» inesistente, su quasi tutto il catalogo.
+    out.avvisi = { senzaAnimazione: 0, totale: 0 };
+    for (const e of [...cat.combos, ...cat.moves, ...cat.attackList, ...cat.practices]) {
+      out.avvisi.totale += 1;
+      if (!e.available) out.avvisi.senzaAnimazione += 1;
+    }
+    const mostra = (kind, filtro) => {
+      scegli(sel('Tipo'), kind);
+      scegli(sel('Grado'), '');
+      if (kind === 'combo') scegli(sel('Attacco'), '');
+      const o = [...sel('Tecnica / voce').options].find((x) => x.value && filtro(x.value));
+      if (!o) return null;
+      scegli(sel('Tecnica / voce'), o.value);
+      return { voce: o.value, avviso: document.getElementById('notice').textContent };
+    };
+    out.avvisi.tecnica = mostra('combo', (v) => !cat.animations.has(v));
+    out.avvisi.attacco = mostra('attack', () => true);
     return out;
   });
   check(programma.gradi.length === programma.tassonomia.gradi.length + 1 && programma.gradi[0].includes('Tutti'),
@@ -214,6 +233,21 @@ try {
     `${programma.armi?.voce}: ${programma.armi?.righeContenuto} righe`);
   check(programma.armi?.editorAperto === false,
     'e l\'editor non si apre su di lei (non e\' un tipo di spec, lo direbbe il server a cose fatte)');
+  // L'avviso di «niente animazione»: con il programma intero lo vedono quasi tutte le voci, quindi quello
+  // che dice conta. Rimandava a un «Task 8» che non esiste in nessun documento del progetto.
+  const avvisi = [programma.avvisi?.tecnica?.avviso, programma.avvisi?.attacco?.avviso, programma.armi?.avviso];
+  check(avvisi.every((a) => a !== undefined && !/Task/i.test(a)),
+    'l\'avviso di «niente animazione» non rimanda a un «Task» inventato',
+    `${programma.avvisi?.senzaAnimazione} voci su ${programma.avvisi?.totale} lo vedono`);
+  check(/programma d.esame/.test(programma.avvisi?.tecnica?.avviso ?? '') && /editor/.test(programma.avvisi?.tecnica?.avviso ?? ''),
+    'su una tecnica non ancora costruita dice da dove viene la voce e che si puo\' crearla',
+    `${programma.avvisi?.tecnica?.voce}: "${programma.avvisi?.tecnica?.avviso}"`);
+  check(/non si anima da solo/.test(programma.avvisi?.attacco?.avviso ?? ''),
+    'e su un attacco dice che e\' una parte delle tecniche, non un movimento a se\'',
+    `${programma.avvisi?.attacco?.voce}: "${programma.avvisi?.attacco?.avviso}"`);
+  check((programma.armi?.avviso ?? 'x') === '',
+    'su una voce con le armi l\'avviso tace: lo dice gia\' la scheda, col testo del programma',
+    `"${programma.armi?.avviso}"`);
 
   // Si rimette la tecnica di prova: i controlli che seguono lavorano sull'editor aperto sull'ikkyo, e
   // questo blocco lo ha portato su una voce con le armi, che un editor non ce l'ha.

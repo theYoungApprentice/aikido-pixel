@@ -68,6 +68,47 @@ describe('interpolazione', () => {
     expect(sample(anim, -5).uke.joints.pelvis[2]).toBeCloseTo(0.5 - Z0, 6);
     expect(sample(anim, 99).uke.joints.pelvis[2]).toBeCloseTo(1.5 - Z0, 6);
   });
+
+  // Il perno: il piede resta dov'e' e gira di 90 gradi sul posto, come in un tenkan. Interpolando i giunti
+  // fra due posizioni e rimettendoli a lunghezza d'osso, la punta finiva SOTTO il tatami a meta' strada —
+  // succedeva in quasi tutte le animazioni, sempre a u = 0,5, e sembravano pose sbagliate (sezione 17 del
+  // diario). Ora la gamba si ricostruisce dalla caviglia (`relaxLeg`), e questi tre controlli tengono
+  // insieme le tre cose che devono valere tutte: niente sotto il tatami, i keyframe intatti, le ossa esatte.
+  describe('un piede che gira sul posto non sprofonda nel tatami', () => {
+    const conPiedi = (feet) => ({ ...buildActorPose({ root: [0, 0], yaw: 0, hip: 0.86, feet }, 'tori'), contacts: [] });
+    const perno = {
+      schemaVersion: 1, id: 'perno', kind: 'move', status: 'draft', actors: ['tori'],
+      keyframes: [
+        { t: 0, label: 'a', tori: conPiedi({ r: [-0.2, 0.25, 0, 0], l: [0.2, -0.2, 0, 0] }), contacts: [] },
+        { t: 1, label: 'b', tori: conPiedi({ r: [-0.2, 0.25, 0, 90], l: [0.2, -0.2, 0, 90] }), contacts: [] },
+      ],
+    };
+
+    it('la punta resta sopra il tatami per tutto il segmento, non solo nei keyframe', () => {
+      const quote = [];
+      for (let t = 0; t <= 1.0001; t += 0.02) quote.push(sample(perno, Math.round(t * 1000) / 1000).tori.joints.rToe[1]);
+      expect(Math.min(...quote)).toBeGreaterThan(0);
+    });
+
+    it('e agli estremi del segmento la posa e\' ancora quella del keyframe', () => {
+      for (const [t, kf] of [[0, perno.keyframes[0]], [1, perno.keyframes[1]]]) {
+        const s = sample(perno, t, { eased: false });
+        for (const j of ['rKnee', 'rAnkle', 'rToe', 'lKnee', 'lAnkle', 'lToe']) {
+          expect(dist(s.tori.joints[j], kf.tori.joints[j])).toBeLessThan(0.002);
+        }
+      }
+    });
+
+    it('e le ossa della gamba restano esatte anche a meta\' strada', () => {
+      const s = sample(perno, 0.5);
+      const L = BODIES.tori.boneLength;
+      for (const side of ['l', 'r']) {
+        expect(dist(s.tori.joints[`${side}Knee`], s.tori.joints[`${side}Hip`])).toBeCloseTo(L[`${side}Knee`], 6);
+        expect(dist(s.tori.joints[`${side}Ankle`], s.tori.joints[`${side}Knee`])).toBeCloseTo(L[`${side}Ankle`], 6);
+        expect(dist(s.tori.joints[`${side}Toe`], s.tori.joints[`${side}Ankle`])).toBeCloseTo(L[`${side}Toe`], 6);
+      }
+    });
+  });
 });
 
 describe('Player', () => {
