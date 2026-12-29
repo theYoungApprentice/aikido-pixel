@@ -23,6 +23,14 @@ quanto costano davvero, come si verifica una modifica qui dentro e le trappole g
   `<tipo>` = `combo` | `move` | `attack`; stato `draft` o `reviewed`.
 - `tools/` – Python: `build_taxonomy.py`, `validate.py` (coverage report), test;
   `tools/blender/make_humans.py` genera i corpi.
+- `refs/` – la raccolta bibliografica dei limiti articolari (che cos'è misurato, che cosa è prescritto da un
+  modello, che cosa è `non trovato`), i difetti già pagati (`problemi_e_soluzioni.md`) e
+  **`approccio_e_alternative.md`**: l'esame del *metodo*, non del codice. Risponde a «come è affrontato il
+  problema, e quali strade esistono»: dove il ciclo di verifica è incompleto, le opzioni per catturare il
+  movimento da prove reali (da una vista sola ai telefoni sincronizzati) con licenze e rischi, le alternative
+  per scrivere le tecniche e per l'editor, la matrice delle cadute con i pezzi mancanti, e le decisioni ancora
+  da prendere. Serve a non ridiscutere da zero scelte già valutate, e dice per ognuna se è misurata o se è un
+  giudizio.
 - `solver/` – risolutore di traiettoria (Drake): la tecnica come un unico problema vincolato invece che un
   fotogramma per volta, con la continuita' fra fotogrammi come vincolo. Vedi `solver/README.md`.
 - `web/` – Vite + Three.js: viewer (retargeting sul rig, mani, pass pixelart, player, UI) e

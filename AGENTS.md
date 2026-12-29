@@ -26,6 +26,7 @@ questa è una scelta, non una mancanza.
 | `README.md` (670 righe) | com'è fatto tutto: pipeline dei corpi, mani, editor, fasi e regole, gradi di libertà, comandi, stato |
 | `docs/deploy.md` | il sito pubblicato su Cloudflare Pages: autorizzazione, R2, che cosa fare quando «non salva» |
 | `refs/problemi_e_soluzioni.md` (502 righe) | **i difetti già trovati e perché**. Leggilo prima di «scoprire» qualcosa |
+| `refs/approccio_e_alternative.md` | l'esame del **metodo**: dove il ciclo di verifica è incompleto, le opzioni di cattura da prove reali con licenze e rischi, le alternative per scrivere le tecniche, la matrice delle cadute, le decisioni aperte. Dice per ogni voce se è misurata o se è un giudizio |
 | `refs/README.md` + `refs/*.csv` | la raccolta bibliografica dei limiti articolari: che cos'è misurato, che cosa è prescritto da un modello, che cosa è `non trovato` |
 | `refs/convenzioni.md` | convenzioni ISB dei sistemi di riferimento articolari, e quali di esse **non** sono verificate sul testo |
 | `refs/conflitti.md` | dove due fonti danno numeri diversi, affiancati, **senza** sceglierne una giusta |
