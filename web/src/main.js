@@ -484,6 +484,25 @@ transport.append(el('span', { className: 'sep' }), el('label', {}, pixelCheck, '
 // prima, sulla versione pubblicata, portava a un pannello vuoto e muto.
 if (params.get('edit') !== '1') transport.append(editBtn);
 
+// Quale commit sta guardando chi ha la pagina davanti.
+//
+// `V` esisteva gia' (vedi `versione()` in vite.config.js) ma viveva solo nelle chiamate all'API e nella
+// traccia del server: dal sito non si poteva sapere se si stava vedendo il deploy nuovo o quello di prima.
+// E' la PRIMA domanda quando una modifica pubblicata «non si vede», ed e' gia' costata un giro a vuoto:
+// un deploy non finito o fallito non e' una pagina rotta, e' una pagina vecchia, e da fuori le due cose
+// sono identiche. Qui la risposta e' scritta, e cliccandola si vede che cosa contiene quel commit.
+if (V !== 'ignota') {
+  transport.append(el('a', {
+    className: 'versione',
+    textContent: `ⓘ ${V}`,
+    href: `https://github.com/theYoungApprentice/aikido-pixel/commit/${V}`,
+    target: '_blank',
+    rel: 'noreferrer',
+    title: `Versione pubblicata: commit ${V}. Se una modifica non si vede, confrontalo con l'ultimo commit`
+      + ' del repository: quando non coincidono, la pagina e\' vecchia e il posto da guardare e\' il log del deploy.',
+  }));
+}
+
 // ---------------------------------------------------------------- avvio
 fillAttacks();
 // Editor manuale delle pose: `?edit=1`. Scrive le correzioni in data/authoring/<tipo>/<id>.edits.json

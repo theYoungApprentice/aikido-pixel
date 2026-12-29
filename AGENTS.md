@@ -54,7 +54,7 @@ Le durate sono misurate su questa macchina, non stimate.
 | `npm test` | 201 test unitari | **2,5-5 min** secondo il carico, 4 rossi **noti** (vedi sotto) |
 | `npm run check:editor` | 145 controlli dell'editor e del viewer in Chromium headless | **~2,5 min** |
 | `npm run check:pixel` | palette + snapshot del rendering; `--update` per rigenerarli | ~1 min |
-| `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 11 controlli | ~2 min |
+| `npm run check:pubblicato` | il sito **costruito** (dist + Function) con wrangler e un browser vero, 13 controlli | ~2 min |
 | `npm run build:poses` | compila le spec in `data/poses/` (avvisi di geometria) | minuti |
 | `npm run build:poses -- --check` | **non scrive niente**: dice se le pose sono allineate alle spec | minuti |
 | `npm run export:r2` | riporta in `data/` quello che si corregge dal sito pubblicato | secondi |

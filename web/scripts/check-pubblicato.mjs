@@ -152,6 +152,22 @@ try {
     && esportabile.oggetti.some((o) => o.chiave.startsWith('poses/')),
     'quello che si e\' scritto si puo\' riportare in git', `${esportabile.oggetti?.length} oggetti su R2`);
 
+  // La pagina dice quale commit sta servendo. Senza, «la modifica non si vede» e «il deploy non e' finito»
+  // sono indistinguibili da fuori, e la differenza la sa solo chi ha accesso al log di Cloudflare.
+  const versione = await page.evaluate(() => {
+    const a = document.querySelector('.versione');
+    return { testo: a?.textContent ?? null, href: a?.getAttribute('href') ?? null };
+  });
+  // Nota sul secondo controllo: la sola `endsWith` passava anche con l'elemento ASSENTE, perche' href e
+  // testo diventano due stringhe vuote e `''.endsWith('')` e' vero. Trovato con la prova inversa, non
+  // ragionando: un controllo che non puo' fallire non si sa se guarda qualcosa. Ora l'indirizzo deve
+  // esserci ed essere fatto come un indirizzo di commit.
+  check(/^ⓘ [0-9a-f]{7,40}$/.test(versione.testo ?? ''),
+    'la pagina dice quale commit sta servendo', versione.testo);
+  check(/\/commit\/[0-9a-f]{7,40}$/.test(versione.href ?? '')
+    && versione.href.endsWith((versione.testo ?? 'assente').replace('ⓘ ', '')),
+    'e il commit e\' un link a quello giusto', versione.href);
+
   check(errori.length === 0, 'nessun errore nella pagina', errori.slice(0, 3).join(' | '));
 } finally {
   chiudi();
