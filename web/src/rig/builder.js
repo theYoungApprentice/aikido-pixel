@@ -7,6 +7,14 @@
 //   yaw: 0,                   gradi, direzione del bacino
 //   hip: 0.9,                 altezza del bacino
 //   lean: [avanti, lato],     gradi di inclinazione del busto (lato positivo = verso sinistra)
+//   pelvisTilt: [avanti, lato],  gradi di inclinazione del BACINO (opzionale). Senza, il bacino e'
+//                             orizzontale e le due anche stanno alla stessa quota: va bene in piedi, non
+//                             in una caduta, dove il bacino rotola e le anche finiscono una verso la testa
+//                             e una verso i piedi. Misurato con il campo assente: anche a 21,8 cm l'una
+//                             dall'altra e dislivello 0,0 cm in ogni posa, anche con il busto coricato a 90°.
+//                             Il nome non e' `tilt` perche' in dof.js `trunk.tilt` e' gia' l'angolo del
+//                             tronco: un termine per concetto. `lean` resta RELATIVO al bacino, quindi una
+//                             spec senza questo campo compila esattamente come prima.
 //   twist: 0,                 gradi di rotazione delle spalle rispetto al bacino (positivo = verso sinistra)
 //   feet: { l: [x, z, lift?, yaw?], r: ... }   caviglie a terra (lift = sollevamento)
 //   kneel: { l: [x, z, yaw?], r: ... }         ginocchio a terra in (x, z); il piede va dietro, in punta
@@ -43,6 +51,23 @@ const norm = (a) => {
 
 const frame = (a) => ({ f: [Math.sin(a), 0, Math.cos(a)], l: [Math.cos(a), 0, -Math.sin(a)] });
 
+/**
+ * Ruota `v` di `ang` radianti attorno all'asse unitario `k` (Rodrigues). Serve per inclinare la terna del
+ * bacino: `frame()` da' solo assi orizzontali, perche' finora il bacino girava e basta.
+ */
+const rotAround = (v, k, ang) => {
+  const c = Math.cos(ang);
+  const s = Math.sin(ang);
+  const kv = k[0] * v[0] + k[1] * v[1] + k[2] * v[2];
+  const kxv = [k[1] * v[2] - k[2] * v[1], k[2] * v[0] - k[0] * v[2], k[0] * v[1] - k[1] * v[0]];
+  return [
+    v[0] * c + kxv[0] * s + k[0] * kv * (1 - c),
+    v[1] * c + kxv[1] * s + k[1] * kv * (1 - c),
+    v[2] * c + kxv[2] * s + k[2] * kv * (1 - c),
+  ];
+};
+const UP = [0, 1, 0];
+
 /** Costruisce { joints, hands } da una spec. `body` = corpo o nome attore. */
 export function buildActorPose(spec, body) {
   const b = bodyFor(spec.body ?? body);
@@ -52,13 +77,39 @@ export function buildActorPose(spec, body) {
   const yaw = (spec.yaw ?? 0) * DEG;
   const hip = spec.hip ?? N.pelvis[1] - 0.03;
   const [leanF = 0, leanS = 0] = spec.lean ?? [0, 0];
+  const [tiltF = 0, tiltS = 0] = spec.pelvisTilt ?? [0, 0];
   const twist = (spec.twist ?? 0) * DEG;
   const hipFrame = frame(yaw);
   const shFrame = frame(yaw + twist);
 
+  // Terna del bacino. Senza `pelvisTilt` sono ESATTAMENTE i valori di prima (stessi oggetti, non ricalcoli):
+  // una spec esistente deve compilare identica, e un giro in piu' di seno e coseno basterebbe a spostare
+  // l'ultimo millimetro. Con il tilt, la verticale del bacino si inclina e tutto quello che era appeso alla
+  // verticale del mondo (anche, busto, polo del ginocchio) la segue.
+  const tilted = tiltF !== 0 || tiltS !== 0;
+  let pUp = UP;
+  let pF = hipFrame.f;
+  let pL = hipFrame.l;
+  let shF = shFrame.f;
+  let shL = shFrame.l;
+  if (tilted) {
+    // Primo l'inclinazione avanti/indietro attorno all'asse laterale, poi quella di lato attorno all'asse
+    // del corpo gia' inclinato: l'ordine conta, e questo e' lo stesso di `lean` (avanti, poi lato).
+    pUp = rotAround(UP, hipFrame.l, tiltF * DEG);
+    pF = rotAround(hipFrame.f, hipFrame.l, tiltF * DEG);
+    if (tiltS) {
+      // Segno: attorno a `f`, una rotazione positiva porta la verticale verso -l (destra). Qui si vuole che
+      // `lato` positivo la porti verso sinistra, come in `lean`, quindi l'angolo va invertito.
+      pUp = rotAround(pUp, pF, -tiltS * DEG);
+      pL = rotAround(pL, pF, -tiltS * DEG);
+    }
+    shF = rotAround(pF, pUp, twist);
+    shL = rotAround(pL, pUp, twist);
+  }
+
   const pelvis = [root[0], hip, root[1]];
-  const up = norm(add(add([0, Math.cos(leanF * DEG) * Math.cos(leanS * DEG), 0], mul(shFrame.f, Math.sin(leanF * DEG))),
-    mul(shFrame.l, Math.sin(leanS * DEG))));
+  const up = norm(add(add(mul(pUp, Math.cos(leanF * DEG) * Math.cos(leanS * DEG)), mul(shF, Math.sin(leanF * DEG))),
+    mul(shL, Math.sin(leanS * DEG))));
   // Busto: offset di riposo (piccola curvatura) ruotati sull'asse inclinato.
   const spine = add(pelvis, mul(up, L.spine));
   const neck = add(spine, mul(up, L.neck));
@@ -66,11 +117,11 @@ export function buildActorPose(spec, body) {
   // `head` guarda dove dice la spec (direzione nel mondo dal collo alla testa): e' l'unico modo per
   // avere una maniglia della testa che comandi qualcosa, perche' prima la sua direzione era scritta qui
   // e basta. L'assenza del campo da' esattamente la stessa posa di prima.
-  const head = add(neck, mul(spec.head ? norm(spec.head) : norm(add(up, mul(shFrame.f, 0.25))), L.head));
+  const head = add(neck, mul(spec.head ? norm(spec.head) : norm(add(up, mul(shF, 0.25))), L.head));
 
   // Spalle: stessa posizione relativa al busto del corpo di riposo (avanti/alto/lato).
   const restSh = sub(N.lShoulder, N.spine);
-  const shoulder = (s) => add(add(add(spine, mul(shFrame.l, restSh[0] * s)), mul(up, restSh[1])), mul(shFrame.f, restSh[2]));
+  const shoulder = (s) => add(add(add(spine, mul(shL, restSh[0] * s)), mul(up, restSh[1])), mul(shF, restSh[2]));
   const lShoulder = shoulder(1);
   const rShoulder = shoulder(-1);
 
@@ -83,15 +134,15 @@ export function buildActorPose(spec, body) {
     // Braccio rilassato: pende per gravita' (non lungo l'asse del busto, che piegato in avanti lo manderebbe
     // dentro le cosce), appena in fuori e in avanti.
     const down = [0, -1, 0];
-    const elbow = add(sh, add(add(mul(down, l1 * 0.99), mul(shFrame.l, 0.03 * s)), mul(shFrame.f, -0.01)));
-    const wrist = add(elbow, add(mul(down, l2 * 0.99), mul(shFrame.f, 0.06)));
+    const elbow = add(sh, add(add(mul(down, l1 * 0.99), mul(shL, 0.03 * s)), mul(shF, -0.01)));
+    const wrist = add(elbow, add(mul(down, l2 * 0.99), mul(shF, 0.06)));
     return { elbow, wrist };
   };
   const lArm = arm(1, lShoulder);
   const rArm = arm(-1, rShoulder);
 
   const restHip = sub(N.lHip, N.pelvis);
-  const hipJoint = (s) => add(add(pelvis, mul(hipFrame.l, restHip[0] * s)), [0, restHip[1], 0]);
+  const hipJoint = (s) => add(add(pelvis, mul(pL, restHip[0] * s)), mul(pUp, restHip[1]));
   const leg = (s) => {
     const key = s > 0 ? 'l' : 'r';
     const hj = hipJoint(s);
@@ -114,7 +165,7 @@ export function buildActorPose(spec, body) {
     const fy = (f[3] ?? spec.yaw ?? 0) * DEG;
     const ankleY = N[`${key}Ankle`][1];
     const ankle = [f[0], ankleY + lift, f[1]];
-    const pole = spec.knee?.[key] ?? add(mul(hipFrame.f, 1), [0, 0.05, 0]);
+    const pole = spec.knee?.[key] ?? add(mul(pF, 1), mul(pUp, 0.05));
     const knee = twoBoneIK(hj, ankle, pole, l1, l2);
     const toeH = N[`${key}Toe`][1] - N[`${key}Ankle`][1];
     const horiz = Math.sqrt(Math.max(lt * lt - toeH * toeH, 0));

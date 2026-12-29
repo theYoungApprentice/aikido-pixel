@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { BODIES, BONE_LENGTH, JOINTS, PARENT, REST_POSE, dist, normalizePose, restPoseAt } from './skeleton.js';
 import { validateAnimation, validatePoseActor } from './schema.js';
+import { buildActorPose } from './builder.js';
 
 const example = JSON.parse(
   readFileSync(new URL('../../../data/examples/two-poses.json', import.meta.url), 'utf8'),
@@ -75,5 +76,48 @@ describe('schema', () => {
     const errs = validateAnimation(bad);
     expect(errs.some((e) => e.includes('deve crescere'))).toBe(true);
     expect(errs.some((e) => e.includes('contacts'))).toBe(true);
+  });
+});
+
+// `pelvisTilt`: l'inclinazione del bacino, che serve alle cadute. Finora il bacino girava soltanto
+// (`frame(yaw)` da' assi orizzontali) e le anche stavano per forza alla stessa quota: in piedi va bene,
+// in un ukemi no. I numeri qui sotto sono misurati con scripts/tmp-probe-ukemi.mjs sul corpo di tori.
+describe('pelvisTilt', () => {
+  const base = {
+    root: [0, 0], yaw: 0, hip: 0.5,
+    feet: { r: [-0.2, 0.1, 0, 0], l: [0.2, 0.1, 0, 0] },
+  };
+  const poseOf = (extra) => buildActorPose({ ...base, ...extra }, 'tori').joints;
+
+  it('senza il campo la posa e identica a com era: nessuna spec esistente si sposta', () => {
+    const senza = poseOf({ hip: 0.86, lean: [4, 0] });
+    const zero = poseOf({ hip: 0.86, lean: [4, 0], pelvisTilt: [0, 0] });
+    for (const j of JOINTS) expect(zero[j]).toEqual(senza[j]);
+  });
+
+  it('inclinato indietro corica il busto e lascia le anche alla stessa quota', () => {
+    // Il pitch ruota attorno all'asse laterale, che e' l'asse stesso della rotazione: le due anche
+    // restano pari (e' il roll a farle salire e scendere, vedi il test dopo). Quello che cambia e'
+    // dove va il busto, che eredita la verticale del bacino.
+    const dritto = poseOf({});
+    const indietro = poseOf({ pelvisTilt: [-90, 0] });
+    expect(indietro.lHip[1]).toBeCloseTo(indietro.rHip[1], 6);
+    // Busto coricato: il collo finisce dietro al bacino invece che sopra.
+    expect(indietro.neck[1]).toBeLessThan(dritto.neck[1] - 0.3);
+    expect(indietro.neck[2]).toBeLessThan(indietro.pelvis[2] - 0.3);
+  });
+
+  it('inclinato di lato porta le anche a quote diverse, verso sinistra se positivo', () => {
+    const p = poseOf({ pelvisTilt: [0, 30] });
+    // Misurato: anca sinistra 44,1 cm, destra 55,0 cm. Con il bacino orizzontale il dislivello e' 0.
+    expect(p.rHip[1] - p.lHip[1]).toBeGreaterThan(0.08);
+    expect(poseOf({}).lHip[1] - poseOf({}).rHip[1]).toBeCloseTo(0, 9);
+  });
+
+  it('le ossa restano della loro lunghezza anche con il bacino coricato', () => {
+    const p = normalizePose(poseOf({ hip: 0.14, pelvisTilt: [-90, 20] }));
+    for (const j of JOINTS) {
+      if (PARENT[j]) expect(dist(p[j], p[PARENT[j]])).toBeCloseTo(BONE_LENGTH[j], 6);
+    }
   });
 });
